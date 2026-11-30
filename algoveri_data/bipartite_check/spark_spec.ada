@@ -1,3 +1,4 @@
+with Ada.Containers;
 with Interfaces;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 with SPARK.Containers.Formal.Unbounded_Vectors;
@@ -10,8 +11,9 @@ package Bipartite_Check with SPARK_Mode is
    subtype Usize is Interfaces.Unsigned_64;
    --  Machine-sized zero-based vertex identifiers.
    use type Usize;
-   subtype Index is Interfaces.Integer_64 range 1 .. Interfaces.Integer_64'Last;
-   --  One-based storage indices.
+   subtype Index is Interfaces.Integer_64 range
+     1 .. Interfaces.Integer_64 (Ada.Containers.Count_Type'Last);
+   --  One-based indices spanning the SPARKlib vector capacity.
    use type Interfaces.Integer_64;
    package Counts is new Signed_Conversions (Interfaces.Integer_64);
    --  Mathematical interpretation of storage lengths and indices.
@@ -47,7 +49,8 @@ package Bipartite_Check with SPARK_Mode is
    --  Return whether every adjacency entry names a vertex.
    function Has_Edge (G : Graph; U, V : Usize) return Boolean is
      (U < Usize (Size (G)) and then
-        (for some W of Adjacencies.Element (G.Adj, Index (U) + 1) => W = V));
+        (for some W of Adjacencies.Element
+           (G.Adj, Interfaces.Integer_64 (U) + 1) => W = V));
    --  Return whether an outgoing edge connects U to V.
    function Is_Valid_Coloring (G : Graph; Colors : Colorings.Sequence)
      return Boolean is
