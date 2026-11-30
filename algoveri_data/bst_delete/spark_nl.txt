@@ -1,0 +1,18 @@
+Implement and verify deletion from a binary search tree of unsigned 64-bit
+values in SPARK. Children are uniquely owned access values; null corresponds
+to None and an allocated node corresponds to Some(Box<Node>).
+
+Delete consumes and replaces the caller's owned root through an in out
+parameter. The input is a strict BST. The result remains a strict BST and
+contains exactly the old set of values with the requested value removed.
+Deleting an absent value preserves the set. Deleting the sole stored value
+produces an empty tree. Values uses SPARKlib functional sets. There is no
+height or element bound beyond the original u64 range.
+
+Fill the code block and add any needed helpers or proofs inside their tagged
+blocks. Preserve the supplied preamble and contract.
+
+Candidate acceptance requires a complete termination proof. The evaluator
+analyzes Delete with Always_Terminates => True while preserving its supplied
+precondition, postcondition and model definitions. Supply proved variants for
+unbounded loops and recursion. Every unproved check rejects the candidate.
