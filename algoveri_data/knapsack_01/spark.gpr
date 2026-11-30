@@ -1,0 +1,15 @@
+--  FSF GNATprove 16.1.0 and SPARKlib 16.1.0.
+with "sparklib";
+
+project Spark is
+   for Source_Dirs use (external ("SPARK_SOURCE_DIR", "."));
+   for Object_Dir use "obj";
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnata", "-gnato");
+   end Compiler;
+   package Prove is
+      for Switches ("Ada") use
+        ("-j1", "--level=2", "--timeout=10", "--report=all",
+         "--checks-as-errors=on");
+   end Prove;
+end Spark;
