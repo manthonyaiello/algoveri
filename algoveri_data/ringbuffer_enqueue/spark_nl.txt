@@ -1,0 +1,13 @@
+Implement and verify overwriting enqueue for a circular buffer in SPARK.
+The element type is generic. The backing vector is a SPARKlib sequence;
+its one-based indices correspond to zero-based Verus storage indices plus one.
+Head, length, and capacity have the full 64-bit usize range. Capacity is
+positive, the backing vector has exactly that capacity, head is below capacity,
+and length is at most capacity.
+
+When space remains, append the new value to the logical sequence. When full,
+discard the oldest logical element and append the new value. Preserve validity
+and capacity. Element_At expresses the logical sequence pointwise, using
+mathematical arithmetic for the circular index just as the Verus view does.
+Fill the code block, adding any needed helpers and proofs in their tagged
+blocks, and preserve the preamble and contract.

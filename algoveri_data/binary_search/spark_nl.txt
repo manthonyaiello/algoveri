@@ -1,0 +1,9 @@
+Implement lower-bound binary search in SPARK over a sorted vector of signed
+32-bit integers. Return the zero-based boundary k: each element before k is
+strictly below the target, and each element at or after k is at least the
+target. The vector may contain up to 2,147,483,647 elements. The SPARKlib vector
+uses one-based indices, so element i represents Verus element i - 1.
+
+Use a shrinking binary-search window and prove both partition invariants.
+Fill the tagged code block and add any needed helpers or proof declarations
+inside their tagged blocks. Preserve the supplied preamble and contract.
