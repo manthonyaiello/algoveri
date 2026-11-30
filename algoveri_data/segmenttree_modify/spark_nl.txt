@@ -1,0 +1,15 @@
+Given a valid owned segment tree with unsigned 64-bit values and endpoints,
+return a valid tree covering the same half-open interval after changing the
+leaf at Index to Value. Index lies in the input interval. Every other leaf
+retains its input value. Each internal node stores the maximum of its children.
+
+View is a SPARKlib functional map of leaf indices to values. Validity requires
+exactly the interval as its domain and bounds all leaf values by the stored
+maximum. The pointwise postcondition over that finite interval, together with
+result validity and equal endpoints, states equality to the input map with
+Index replaced. Integer keys outside the unsigned range cannot occur in View.
+
+Use Ada 2022 and FSF GNATprove 16.1.0 with SPARKlib 16.1.0. Prove all runtime,
+functional and termination checks. Functions have implicit termination
+requirements. Keep the preamble and operation contract fixed; place candidate
+helpers and proofs in their designated sections.
