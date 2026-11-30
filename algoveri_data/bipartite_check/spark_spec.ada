@@ -1,7 +1,6 @@
-with Ada.Containers;
 with Interfaces;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
-with SPARK.Containers.Formal.Unbounded_Vectors;
+with SPARK.Containers.Functional.Vectors;
 with SPARK.Containers.Functional.Infinite_Sequences;
 
 package Bipartite_Check with SPARK_Mode is
@@ -11,20 +10,19 @@ package Bipartite_Check with SPARK_Mode is
    subtype Usize is Interfaces.Unsigned_64;
    --  Machine-sized zero-based vertex identifiers.
    use type Usize;
-   subtype Index is Interfaces.Integer_64 range
-     1 .. Interfaces.Integer_64 (Ada.Containers.Count_Type'Last);
-   --  One-based indices spanning the SPARKlib vector capacity.
-   use type Interfaces.Integer_64;
-   package Counts is new Signed_Conversions (Interfaces.Integer_64);
+   type Index is range 1 .. 2 ** 64 - 1;
+   --  One-based storage spanning every machine-sized vector length.
+   package Counts is new Signed_Conversions (Index'Base);
    --  Mathematical interpretation of storage lengths and indices.
-   package Vertices is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Index, Element_Type => Usize);
+   package Vertices is new SPARK.Containers.Functional.Vectors
+     (Index_Type => Index, Element_Type => Usize, Use_Logical_Equality => True);
    --  An adjacency list of zero-based vertex identifiers.
-   package Adjacencies is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Index, Element_Type => Vertices.Vector, "=" => Vertices."=");
+   package Adjacencies is new SPARK.Containers.Functional.Vectors
+     (Index_Type => Index, Element_Type => Vertices.Sequence, "=" => Vertices."=",
+      Use_Logical_Equality => True);
    --  One adjacency list per vertex.
    type Graph is record
-      Adj : Adjacencies.Vector;
+      Adj : Adjacencies.Sequence;
       --  Outgoing adjacency lists.
    end record;
    --  A graph with vertices numbered from zero.
@@ -41,16 +39,15 @@ package Bipartite_Check with SPARK_Mode is
    end record;
    --  Some(colors) or None.
    function Size (G : Graph) return Adjacencies.Extended_Index is
-     (Adjacencies.Last_Index (G.Adj));
+     (Adjacencies.Last (G.Adj));
    --  Return the vertex count.
    function Well_Formed (G : Graph) return Boolean is
      (for all U in 1 .. Size (G) =>
-        (for all V of Adjacencies.Element (G.Adj, U) => V < Usize (Size (G))));
+        (for all V of Adjacencies.Get (G.Adj, U) => V < Usize (Size (G))));
    --  Return whether every adjacency entry names a vertex.
    function Has_Edge (G : Graph; U, V : Usize) return Boolean is
      (U < Usize (Size (G)) and then
-        (for some W of Adjacencies.Element
-           (G.Adj, Interfaces.Integer_64 (U) + 1) => W = V));
+        (for some W of Adjacencies.Get (G.Adj, Index'Base (U) + 1) => W = V));
    --  Return whether an outgoing edge connects U to V.
    function Is_Valid_Coloring (G : Graph; Colors : Colorings.Sequence)
      return Boolean is
