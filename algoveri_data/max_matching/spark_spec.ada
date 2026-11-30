@@ -1,6 +1,7 @@
 with Interfaces;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 with SPARK.Containers.Formal.Unbounded_Vectors;
+with SPARK.Containers.Functional.Infinite_Sequences;
 with SPARK.Containers.Functional.Sets;
 
 package Max_Matching with SPARK_Mode is
@@ -12,11 +13,11 @@ package Max_Matching with SPARK_Mode is
    use type Usize;
    package Sizes is new Unsigned_Conversions (Usize);
    --  Mathematical interpretation of machine sizes and vertex indices.
-   package Neighbors is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Positive, Element_Type => Usize);
-   --  One-based storage of zero-based right vertices, including duplicates.
+   package Neighbors is new SPARK.Containers.Functional.Infinite_Sequences
+     (Element_Type => Usize, Use_Logical_Equality => True);
+   --  Mathematical sequences of zero-based right vertices, including duplicates.
    package Adjacencies is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Positive, Element_Type => Neighbors.Vector,
+     (Index_Type => Positive, Element_Type => Neighbors.Sequence,
       "=" => Neighbors."=");
    --  One adjacency vector for each left vertex.
    type Bipartite_Graph is record
@@ -40,23 +41,25 @@ package Max_Matching with SPARK_Mode is
    --  The Verus Set<(int, int)> matching representation.
    subtype Matching is Matchings.Set;
    --  A finite set of edges.
-   function Degree (Graph : Bipartite_Graph; U : Positive) return Natural is
-     (Neighbors.Last_Index (Adjacencies.Element (Graph.Adj, U)))
+   function Degree (Graph : Bipartite_Graph; U : Positive) return Big_Natural is
+     (Neighbors.Length (Adjacencies.Element (Graph.Adj, U)))
      with Pre => U <= Adjacencies.Last_Index (Graph.Adj);
    --  Return the length of the adjacency list at storage index U.
    function Neighbor
-     (Graph : Bipartite_Graph; U, I : Positive) return Usize is
-     (Neighbors.Element (Adjacencies.Element (Graph.Adj, U), I))
+     (Graph : Bipartite_Graph; U : Positive; I : Big_Integer) return Usize is
+     (Neighbors.Get (Adjacencies.Element (Graph.Adj, U), I))
      with Pre => U <= Adjacencies.Last_Index (Graph.Adj)
-       and then I <= Degree (Graph, U);
+       and then 1 <= I and then I <= Degree (Graph, U);
    --  Return the zero-based right vertex at adjacency position I.
    function Well_Formed (Graph : Bipartite_Graph) return Boolean is
      (Usize (Adjacencies.Last_Index (Graph.Adj)) = Graph.Left_Size
       and then
         (for all U in 1 .. Adjacencies.Last_Index (Graph.Adj) =>
-           (for all I in 1 .. Degree (Graph, U) =>
-              Neighbor (Graph, U, I) < Graph.Right_Size)));
-   --  Return whether the lists match the left size and all targets are valid.
+           Degree (Graph, U) <= Sizes.To_Big_Integer (Usize'Last)
+           and then
+             (for all V of Adjacencies.Element (Graph.Adj, U) =>
+                V < Graph.Right_Size)));
+   --  Return whether sizes, machine row lengths and targets fit the graph.
    function Size_Bounded (Graph : Bipartite_Graph) return Boolean is
      (Graph.Left_Size <= 1000 and then Graph.Right_Size <= 1000);
    --  Return whether both vertex counts satisfy the original safety bound.
@@ -64,9 +67,8 @@ package Max_Matching with SPARK_Mode is
      (0 <= E.U
       and then E.U < To_Big_Integer (Adjacencies.Last_Index (Graph.Adj))
       and then
-        (for some I in 1 .. Degree (Graph, To_Integer (E.U) + 1) =>
-           Sizes.To_Big_Integer
-             (Neighbor (Graph, To_Integer (E.U) + 1, I)) = E.V))
+        (for some V of Adjacencies.Element (Graph.Adj, To_Integer (E.U) + 1) =>
+           Sizes.To_Big_Integer (V) = E.V))
      with Ghost => SPARKlib_Full;
    --  Return whether an adjacency entry supplies E, the bounded edge witness.
    function Matching_Valid_Edges

@@ -1,6 +1,8 @@
 Implement a function returning the size of a maximum bipartite matching.
 The input stores left and right vertex counts as unsigned 64-bit machine
 integers and an adjacency vector of vectors of zero-based right vertices.
+Adjacency rows use SPARKlib mathematical sequences, bounded only by the
+original unsigned 64-bit vector-length range.
 Both vertex counts are at most 1000. The adjacency vector has one entry
 per left vertex, and every listed right vertex is below the right size.
 Adjacency lists may contain duplicate targets, and either side may be empty.
