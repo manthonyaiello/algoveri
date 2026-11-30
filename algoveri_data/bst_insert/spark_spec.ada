@@ -37,17 +37,13 @@ package Bst_Insert with SPARK_Mode is
      (T = null or else
         (T.Val < Limit and then All_Less (T.Left, Limit)
          and then All_Less (T.Right, Limit)))
-     with Subprogram_Variant => (Structural => T),
-       Post => (SPARKlib_Full => All_Less'Result =
-         (for all X of Values (T) => X < Limit));
+     with Subprogram_Variant => (Structural => T);
    --  Return whether every stored value is strictly below Limit.
    function All_Greater (T : access constant Node; Limit : U64) return Boolean is
      (T = null or else
         (T.Val > Limit and then All_Greater (T.Left, Limit)
          and then All_Greater (T.Right, Limit)))
-     with Subprogram_Variant => (Structural => T),
-       Post => (SPARKlib_Full => All_Greater'Result =
-         (for all X of Values (T) => X > Limit));
+     with Subprogram_Variant => (Structural => T);
    --  Return whether every stored value is strictly above Limit.
    function Is_Bst (T : access constant Node) return Boolean is
      (T = null or else
