@@ -1,0 +1,25 @@
+Implement and verify deletion from an owned byte trie in SPARK.
+Keys are unbounded SPARKlib byte sequences and View is a SPARKlib set of keys.
+The root and each child are owned access values; null represents None.
+
+The Verus children vector is represented by a fixed array indexed by all
+256 byte values. This is a representation exception to using SPARKlib for
+Vec: well_formed requires exactly 256 children recursively, so the array
+preserves every admitted input and output length, while SPARKlib containers
+reject access-to-variable elements.
+
+Delete replaces the caller's owned root through an in out parameter.
+Initially and finally, every present node must be recursively well formed
+and nonempty. A node is empty exactly when it has neither a terminal marker
+nor any present child. The output view must be exactly the input view minus
+the requested key, including deletion of the empty key and absent keys.
+There is no bound on key length or trie depth.
+
+Fill the code block and add helpers or proofs inside their tagged blocks.
+Preserve the supplied model and contract.
+
+Candidate acceptance requires a complete termination proof. The evaluator
+analyzes the entry with Always_Terminates => True while preserving the supplied
+preconditions, postconditions, and model definitions. Supply proved variants
+for unbounded loops and recursion; finite discrete for loops may terminate
+structurally. Every unproved check rejects the candidate.
