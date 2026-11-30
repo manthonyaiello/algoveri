@@ -25,7 +25,8 @@ package Binary_Search with SPARK_Mode is
    procedure Lower_Bound
      (Seq : Vectors.Vector; Target : Int32; Result : out Natural)
      with Always_Terminates => False,
-       Pre => Is_Sorted (Seq),
+       Pre => Vectors.Last_Index (Seq) <= 16#7FFF_FFFF#
+         and then Is_Sorted (Seq),
        Post =>
          Result <= Vectors.Last_Index (Seq)
          and then
