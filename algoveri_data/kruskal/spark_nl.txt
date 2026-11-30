@@ -5,6 +5,7 @@ each triple as undirected.
 
 The input is a simple adjacency graph with at least one and at most 100,000
 vertices. Each outgoing target is in range and occurs at most once in its row.
+Rows may contain self-loops.
 Every edge weight lies between -100,000 and 100,000 inclusive. Every ordered
 vertex pair must have a directed path in the input. Symmetry of adjacency lists
 and of reverse-edge weights is not a formal precondition in the source specs.
