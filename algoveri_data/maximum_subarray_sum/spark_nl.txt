@@ -1,0 +1,14 @@
+Implement Max_Subarray_Sum for a nonempty vector of at most 100,000 signed
+32-bit integers. Return the maximum contiguous subarray sum as a signed
+64-bit integer. Empty subarrays are allowed, so the result is at least zero.
+
+Spec_Sum uses mathematical integers for sums over zero-based half-open
+intervals. The postcondition requires both an upper bound for every interval
+and an interval attaining the result. The element and result types follow
+the Verus machine types; the three original contracts agree on the bounds
+and on allowing empty intervals.
+
+Fill the helpers, proofs and code sections without changing the preamble or
+spec. Prove every check, including termination of all functions and helpers.
+Do not use assumptions, imported axioms, proof suppression, SPARK_Mode Off,
+or assertion-policy changes. The project uses Ada 2022.
