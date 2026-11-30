@@ -28,7 +28,6 @@ package Scc_Tarjan with SPARK_Mode is
    package Paths is new SPARK.Containers.Functional.Infinite_Sequences
      (Element_Type => Usize, Use_Logical_Equality => True);
    --  Unbounded sequences of zero-based vertices, indexed from one.
-   use type Paths.Sequence;
    function Size (G : Graph) return Natural is
      (Vertex_Lists.Last_Index (G.Adj));
    --  Return the number of vertices in G.
