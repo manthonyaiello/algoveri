@@ -1,0 +1,26 @@
+Implement and verify the push-relabel algorithm for maximum flow in SPARK.
+The graph uses SPARKlib adjacency vectors with zero-based machine vertex
+indices and signed 64-bit capacities. Targets are valid vertices, outgoing
+targets are distinct, the graph has at most 1,000 vertices, and capacities
+are between 0 and 100,000. The source and sink are valid and distinct.
+
+Maintain a preflow and vertex heights. Push excess along admissible residual
+edges and relabel active vertices until every intermediate vertex conserves
+flow. Return the maximum flow value as a signed 64-bit integer.
+
+The contract is stated in Skolem form. Implement Max_Flow_Value, the ghost
+Witness_Flow returning a valid flow attaining that value, and the ghost
+Lemma_No_Larger_Flow proving that every valid competing flow has at most
+that value. Flow maps are SPARKlib functional maps with mathematical integer
+keys and values. Missing entries denote zero. Incoming flow sums over all
+vertices; outgoing flow sums over the adjacency list.
+
+Fill the code block, adding helpers and proofs in the tagged blocks, while
+preserving the preamble and contract. Candidate acceptance requires complete
+termination proofs for every entry and helper. The evaluator sets
+Always_Terminates => True on the entries in its analysis copy. Supply proved
+variants for unbounded loops and recursion; finite discrete for loops may
+terminate structurally. Every unproved check rejects the candidate.
+
+Use Ada 2022 with SPARKlib 16.1.0 in full mode. Functional map iteration
+requires the SPARKlib_Full ghost level; the project omits -gnata.

@@ -1,0 +1,226 @@
+with Interfaces;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
+with SPARK.Containers.Formal.Unbounded_Vectors;
+with SPARK.Containers.Functional.Maps;
+
+package Push_Relabel with SPARK_Mode is
+   --  Maximum flow value in a simple directed graph with edge capacities.
+
+   --  <preamble>
+   subtype Usize is Interfaces.Unsigned_64;
+   --  The full 64-bit machine vertex-index range.
+   subtype I64 is Interfaces.Integer_64;
+   --  Signed 64-bit capacities and the returned flow value.
+   use type Usize, I64;
+   package Vertex_Numbers is new Unsigned_Conversions (Usize);
+   --  Mathematical interpretation of machine vertex indices.
+   package Amounts is new Signed_Conversions (I64);
+   --  Mathematical interpretation of signed machine integers.
+   type Edge is record
+      Target : Usize;
+      --  Zero-based destination vertex.
+      Capacity : I64;
+      --  Signed edge capacity.
+   end record;
+   --  An outgoing edge with its capacity.
+   package Edges is new SPARK.Containers.Formal.Unbounded_Vectors
+     (Index_Type => Positive, Element_Type => Edge);
+   --  Outgoing edges of a vertex, in arbitrary order.
+   package Adjacencies is new SPARK.Containers.Formal.Unbounded_Vectors
+     (Index_Type => Positive, Element_Type => Edges.Vector, "=" => Edges."=");
+   --  One-based adjacency storage for zero-based graph vertices.
+   type Capacity_Graph is record
+      Adj : Adjacencies.Vector;
+      --  Outgoing adjacency vectors.
+   end record;
+   --  A graph whose vertex count is the adjacency vector length.
+   type Edge_Key is record
+      U : Big_Integer;
+      --  Tail of the pair.
+      V : Big_Integer;
+      --  Head of the pair.
+   end record;
+   --  A pair of mathematical integers: the key (u, v) of a flow map.
+   package Flow_Maps is new SPARK.Containers.Functional.Maps
+     (Key_Type => Edge_Key, Element_Type => Big_Integer);
+   --  Finite maps from pairs of integers to integers.
+   subtype Flow_Map is Flow_Maps.Map;
+   --  A finite assignment of mathematical flow amounts to vertex pairs.
+   function Size (Graph : Capacity_Graph) return Natural is
+     (Adjacencies.Last_Index (Graph.Adj));
+   --  Return the number of vertices.
+   function Out_Degree (Graph : Capacity_Graph; U : Positive) return Natural is
+     (Edges.Last_Index (Adjacencies.Element (Graph.Adj, U)))
+     with Pre => U <= Size (Graph);
+   --  Return the number of edges stored for the vertex at storage index U.
+   function Edge_At (Graph : Capacity_Graph; U, I : Positive) return Edge is
+     (Edges.Element (Adjacencies.Element (Graph.Adj, U), I))
+     with Pre => U <= Size (Graph) and then I <= Out_Degree (Graph, U);
+   --  Return the I-th edge stored for the vertex at storage index U.
+   function Well_Formed (Graph : Capacity_Graph) return Boolean is
+     ((for all U in 1 .. Size (Graph) =>
+         (for all I in 1 .. Out_Degree (Graph, U) =>
+            Edge_At (Graph, U, I).Target < Usize (Size (Graph))))
+      and then
+        (for all U in 1 .. Size (Graph) =>
+           (for all I in 1 .. Out_Degree (Graph, U) =>
+              (for all J in 1 .. Out_Degree (Graph, U) =>
+                 (if I /= J then
+                    Edge_At (Graph, U, I).Target /= Edge_At (Graph, U, J).Target)))));
+   --  Return whether every target is a vertex and no vertex has two edges
+   --  to the same target.
+   function Fits_Capacity
+     (Graph : Capacity_Graph; U, V, Amount : Big_Integer) return Boolean is
+     (0 <= U and then U < To_Big_Integer (Size (Graph))
+      and then
+        (for some I in 1 .. Out_Degree (Graph, To_Integer (U) + 1) =>
+           Vertex_Numbers.To_Big_Integer
+             (Edge_At (Graph, To_Integer (U) + 1, I).Target) = V
+           and then Amount <= Amounts.To_Big_Integer
+             (Edge_At (Graph, To_Integer (U) + 1, I).Capacity)))
+     with Ghost;
+   --  Return whether U has an edge to V whose capacity is at least Amount.
+   --  Verus quantifies over a capacity C with has_capacity (g, u, v, C) and
+   --  Amount <= C; the edge found here supplies it.
+   function Get_Flow (F : Flow_Map; U, V : Big_Integer) return Big_Integer is
+     (if Flow_Maps.Has_Key (F, (U, V)) then Flow_Maps.Get (F, (U, V)) else 0)
+     with Ghost;
+   --  Return the flow F assigns to (U, V), zero where F has no entry.
+   function Respects_Capacity
+     (Graph : Capacity_Graph; F : Flow_Map) return Boolean is
+     (for all K of F =>
+        (if Flow_Maps.Get (F, K) > 0 then
+           Fits_Capacity (Graph, K.U, K.V, Flow_Maps.Get (F, K))))
+     with Ghost;
+   --  Return whether every positive entry of F lies on an edge and is at
+   --  most its capacity.
+   function Sum_Flow_Out
+     (Graph : Capacity_Graph; F : Flow_Map; U, Idx : Natural)
+      return Big_Integer is
+     (if Idx = 0 then 0
+      else Sum_Flow_Out (Graph, F, U, Idx - 1)
+        + Get_Flow
+            (F, To_Big_Integer (U),
+             Vertex_Numbers.To_Big_Integer (Edge_At (Graph, U + 1, Idx).Target)))
+     with Ghost,
+       Pre => U < Size (Graph) and then Idx <= Out_Degree (Graph, U + 1),
+       Subprogram_Variant => (Decreases => Idx);
+   --  Return the flow F sends from vertex U along its first Idx edges.
+   function Sum_Flow_In
+     (F : Flow_Map; U, V_Idx : Natural) return Big_Integer is
+     (if V_Idx = 0 then 0
+      else Sum_Flow_In (F, U, V_Idx - 1)
+        + Get_Flow (F, To_Big_Integer (V_Idx - 1), To_Big_Integer (U)))
+     with Ghost, Subprogram_Variant => (Decreases => V_Idx);
+   --  Return the flow F sends into vertex U from the vertices below V_Idx.
+   function Total_Flow_Out
+     (Graph : Capacity_Graph; F : Flow_Map; U : Natural) return Big_Integer is
+     (Sum_Flow_Out (Graph, F, U, Out_Degree (Graph, U + 1)))
+     with Ghost, Pre => U < Size (Graph);
+   --  Return the flow F sends out of vertex U along its edges.
+   function Total_Flow_In
+     (Graph : Capacity_Graph; F : Flow_Map; U : Natural) return Big_Integer is
+     (Sum_Flow_In (F, U, Size (Graph)))
+     with Ghost;
+   --  Return the flow F sends into vertex U from every vertex.
+   function Is_Conserved
+     (Graph : Capacity_Graph; F : Flow_Map; S, T : Natural) return Boolean is
+     (for all U in 0 .. Size (Graph) - 1 =>
+        (if U /= S and then U /= T then
+           Total_Flow_In (Graph, F, U) = Total_Flow_Out (Graph, F, U)))
+     with Ghost;
+   --  Return whether flow in equals flow out at every vertex but S and T.
+   function Is_Valid_Flow
+     (Graph : Capacity_Graph; F : Flow_Map; S, T : Natural) return Boolean is
+     (Respects_Capacity (Graph, F)
+      and then Is_Conserved (Graph, F, S, T)
+      and then (for all K of F => Flow_Maps.Get (F, K) >= 0))
+     with Ghost;
+   --  Return whether F is a flow from S to T: within capacity, conserved
+   --  and nonnegative.
+   function Flow_Val
+     (Graph : Capacity_Graph; F : Flow_Map; S : Natural) return Big_Integer is
+     (Total_Flow_Out (Graph, F, S) - Total_Flow_In (Graph, F, S))
+     with Ghost, Pre => S < Size (Graph);
+   --  Return the net flow F sends out of S.
+   function Capacities_Bounded (Graph : Capacity_Graph) return Boolean is
+     (Size (Graph) <= 1000
+      and then
+        (for all U in 1 .. Size (Graph) =>
+           (for all I in 1 .. Out_Degree (Graph, U) =>
+              Edge_At (Graph, U, I).Capacity in 0 .. 100_000)));
+   --  Return whether the graph has at most 1,000 vertices and every edge
+   --  capacity is between 0 and 100,000.
+   --  </preamble>
+
+   --  <helpers>
+   --  </helpers>
+   --  <proofs>
+   --  </proofs>
+
+   --  <spec>
+   function Max_Flow_Value
+     (Graph : Capacity_Graph; S, T : Usize) return I64
+     with Pre => Well_Formed (Graph)
+         and then Capacities_Bounded (Graph)
+         and then S < Usize (Size (Graph))
+         and then T < Usize (Size (Graph))
+         and then S /= T;
+   --  Return the value of a maximum flow from S to T. Witness_Flow and
+   --  Lemma_No_Larger_Flow state that property of the result.
+
+   function Witness_Flow
+     (Graph : Capacity_Graph; S, T : Usize) return Flow_Map
+     with Ghost,
+       Pre => Well_Formed (Graph)
+         and then Capacities_Bounded (Graph)
+         and then S < Usize (Size (Graph))
+         and then T < Usize (Size (Graph))
+         and then S /= T,
+       Post => Is_Valid_Flow
+           (Graph, Witness_Flow'Result, Natural (S), Natural (T))
+         and then Flow_Val (Graph, Witness_Flow'Result, Natural (S))
+           = Amounts.To_Big_Integer (Max_Flow_Value (Graph, S, T));
+   --  Return a valid flow from S to T whose value is the reported value:
+   --  the reported value is attained.
+
+   procedure Lemma_No_Larger_Flow
+     (Graph : Capacity_Graph; S, T : Usize; Other : Flow_Map)
+     with Ghost,
+       Always_Terminates,
+       Pre => Well_Formed (Graph)
+         and then Capacities_Bounded (Graph)
+         and then S < Usize (Size (Graph))
+         and then T < Usize (Size (Graph))
+         and then S /= T
+         and then Is_Valid_Flow (Graph, Other, Natural (S), Natural (T)),
+       Post => Flow_Val (Graph, Other, Natural (S))
+         <= Amounts.To_Big_Integer (Max_Flow_Value (Graph, S, T));
+   --  Prove that any valid flow from S to T has at most the reported value:
+   --  no flow is larger.
+   --  </spec>
+end Push_Relabel;
+
+package body Push_Relabel with SPARK_Mode is
+   --  <code>
+   function Max_Flow_Value
+     (Graph : Capacity_Graph; S, T : Usize) return I64 is
+   begin
+      raise Program_Error;
+      return 0;
+   end Max_Flow_Value;
+
+   function Witness_Flow
+     (Graph : Capacity_Graph; S, T : Usize) return Flow_Map is
+   begin
+      raise Program_Error;
+      return Flow_Maps.Empty_Map;
+   end Witness_Flow;
+
+   procedure Lemma_No_Larger_Flow
+     (Graph : Capacity_Graph; S, T : Usize; Other : Flow_Map) is
+   begin
+      raise Program_Error;
+   end Lemma_No_Larger_Flow;
+   --  </code>
+end Push_Relabel;
