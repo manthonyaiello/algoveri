@@ -1,0 +1,23 @@
+Implement and verify linking union-find roots in SPARK. Parent entries and ranks
+use the unsigned 64-bit usize range. SPARKlib functional vectors use one-based
+storage: entry K represents node K - 1, while parent values remain zero-based.
+The storage index type covers lengths through 2**64 - 1. Ada 2022 declare
+expressions name the parent selected by the recursive model.
+
+Link_Roots takes a valid forest and two indices that are already roots, and
+returns the updated forest. The roots may be identical. Validity requires equal
+parent/rank lengths, in-range parents and ranks, and strictly increasing ranks
+along nonroot edges. Spec_Find follows the guarded recursive definition from
+the original contract, decreasing the remaining rank measure.
+
+The result must be valid and retain the original parent length. Its two input
+roots must have the same Spec_Find representative. Every original root other
+than those two must remain a root. These are the original formal requirements;
+they impose no additional rank or nonroot frame condition. The quantifier ranges
+over finite node indices and needs no Skolem lemma or witness function.
+
+Fill the code block and add helpers or proofs inside their tagged blocks.
+Preserve the supplied preamble and contract. Candidate acceptance requires a
+complete termination proof. SPARK functions must terminate; supply proved
+variants for unbounded loops and recursion. Every unproved check rejects the
+candidate.
