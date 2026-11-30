@@ -1,0 +1,7 @@
+Given a rod length n and a vector of prices, return the maximum revenue obtainable by cutting the rod into positive integer lengths. The price for length k is the vector entry at zero-based index k - 1. The prices vector has at least n entries, n is at most 1000, and every price is at most 10000. The length is an unsigned 64-bit machine index; prices and the result are unsigned 64-bit integers.
+
+A valid strategy is an unbounded sequence of mathematical integers: every piece is positive, every piece has a price entry, and the sum of its lengths equals n. Revenue sums the prices of all its pieces. The empty strategy is valid for n = 0 and earns zero.
+
+Implement Rod_Cutting, the ghost function Witness_Cuts, and the ghost procedure Lemma_Upper_Bound. Witness_Cuts supplies a valid strategy whose revenue equals Rod_Cutting's result. Lemma_Upper_Bound proves, for any supplied valid strategy, that its revenue is at most that result. Together they express existence and universal optimality in Skolem form. All three entries must terminate; helper recursion and its variants belong in solver sections.
+
+Use Ada 2022 and SPARKlib. Complete only the helpers, proofs and code sections. The preamble and specification are fixed. Solver sections must not use pragma Assume, Annotate, SPARK_Mode (Off), Import or assertion-policy changes.
