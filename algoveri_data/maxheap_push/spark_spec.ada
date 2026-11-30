@@ -5,8 +5,8 @@ with SPARK.Containers.Functional.Multisets;
 package Maxheap_Push with SPARK_Mode is
    --  Insertion into a binary max heap with separate backing storage.
 
-   --  Candidate acceptance requires a complete termination proof for Push
-   --  and every helper. The analysis entry procedure has Always_Terminates.
+   --  Candidate acceptance requires proving Push's implicit termination
+   --  obligation, including termination of every helper it calls.
 
    --  <preamble>
    subtype U32 is Interfaces.Unsigned_32;
@@ -19,7 +19,7 @@ package Maxheap_Push with SPARK_Mode is
    package Sequences is new SPARK.Containers.Functional.Vectors
      (Index_Type => Storage_Index, Element_Type => U32,
       Use_Logical_Equality => True);
-   --  SPARKlib backing vectors with the full usize length domain.
+   --  Functional vectors support backing lengths through 2 ** 64 - 1.
    package Bags is new SPARK.Containers.Functional.Multisets
      (Element_Type => U32);
    --  Mathematical multisets of stored values, including multiplicity.

@@ -11,5 +11,5 @@ i > 1 is i / 2. The element and logical length types cover the full u32 and
 
 Implement Push in <code>. Put helper declarations in <helpers> and their
 bodies in <code>. Preserve <preamble> and <spec>. Candidate acceptance
-requires a complete proof, including all helper termination checks. The
-analysis entry procedure calls Push with Always_Terminates => True.
+requires proving Push's implicit function termination obligation, including
+termination of every helper it calls.
