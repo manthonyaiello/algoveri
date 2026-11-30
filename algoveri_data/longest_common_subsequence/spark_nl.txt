@@ -1,0 +1,5 @@
+Given two vectors s and t of Unicode scalar values, each of length at most 3000, return the length of a longest sequence appearing as a subsequence of both. The result is an unsigned 64-bit machine integer, corresponding to Verus usize.
+
+The mathematical definition is zero if either sequence is empty. Otherwise, if their last elements match, it is one plus the value for both sequences with their last elements removed. If they differ, it is the maximum of the values obtained by removing the last element from either sequence. Lcs_Spec states this recurrence using prefix lengths into the SPARKlib sequence models; Max is mathematical maximum. The implementation must equal this definition on the full input lengths.
+
+Candidate acceptance requires proof of termination as well as every functional and run-time check. SPARK functions require termination implicitly; Always_Terminates applies only to procedures. The template uses Ada 2022.
