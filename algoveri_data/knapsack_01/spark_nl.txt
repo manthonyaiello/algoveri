@@ -1,22 +1,22 @@
-Implement and verify 0/1 knapsack in SPARK. Weights, values, capacity, and the
-result are unsigned 64-bit machine integers. The vectors have equal lengths
-at most 100; capacity, each weight, and each value are at most 1000. Each item
-can be selected at most once, including zero-weight items.
+Implement and verify 0/1 knapsack in SPARK. Weights, values, capacity, and
+the result are unsigned 64-bit machine integers. Input vectors have equal
+lengths at most 100; capacity, each weight, and each value are at most 1000.
+Each item can be selected at most once, including zero-weight items.
 
-Return an attainable maximum: every feasible Boolean selection has total
-value at most the result, and some feasible selection attains it. The contract
-quantifies all 2**N Boolean selections through their finite enumeration
-indices. Selection decodes each index to a SPARKlib Boolean sequence; Total
-sums its selected weights or values using mathematical integers. The selection
-index is a logical enumeration device; its lower N bits describe the N choices.
-These are ghost specification functions. SPARKlib vector index i corresponds
-to Verus index i - 1.
+Solve returns the maximum attainable value. Implement and prove the two
+ghost entries that characterize it in Skolem form:
 
-Fill the tagged code block, adding helpers or proofs inside the corresponding
-blocks. Preserve the supplied preamble, bounds, and contract.
+- Witness_Selection returns a SPARKlib Boolean sequence with one choice per
+  item, total weight within capacity, and total value equal to Solve.
+- Lemma_Upper_Bound accepts an arbitrary Boolean sequence and proves that,
+  if it is a valid selection, its total value is at most Solve.
 
-Candidate acceptance requires a complete termination proof. The evaluator
-analyzes the entry with Always_Terminates => True while preserving the supplied
-preconditions, postconditions, and model definitions. Supply proved variants
-for unbounded loops and recursion; finite discrete for loops may terminate
-structurally. Every unproved check rejects the candidate.
+Total_Weight and Total_Value sum using mathematical integers. SPARKlib
+index i corresponds to Verus index i - 1. The main function, ghost witness,
+and lemma must terminate. Functions have mandatory termination in SPARK;
+the lemma carries Always_Terminates. Preserve the supplied variants and
+prove all termination checks, including those of candidate helpers.
+
+Fill the tagged code block, adding helpers or proofs inside their tagged
+blocks. Preserve the supplied preamble, bounds, and contracts. Every
+unproved check rejects the candidate.
