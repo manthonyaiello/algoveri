@@ -17,8 +17,8 @@ vertices; outgoing flow sums over the adjacency list.
 
 Fill the code block, adding helpers and proofs in the tagged blocks, while
 preserving the preamble and contract. Candidate acceptance requires complete
-termination proofs for every entry and helper. The evaluator sets
-Always_Terminates => True on the entries in its analysis copy. Supply proved
+termination proofs for every entry and helper. Functions must terminate;
+procedure entries are checked with Always_Terminates => True. Supply proved
 variants for unbounded loops and recursion; finite discrete for loops may
 terminate structurally. Every unproved check rejects the candidate.
 
