@@ -1,0 +1,19 @@
+Implement and verify search in an owned ternary search tree in SPARK.
+Node characters and key elements use the full unsigned 8-bit range. Keys
+are unbounded SPARKlib sequences. Null represents an absent tree.
+
+Require recursive structural validity, pruning of empty children, strict
+first-character ordering in the left and right branches, and a nonempty
+root when present. Heads projects represented keys onto their first bytes;
+the finite byte quantifiers express the original child-key ordering.
+
+Return exactly membership in the optional tree's view. Contains unfolds
+that membership as in the Verus and Dafny definitions: follow the left or
+right branch without consuming a byte, or the middle branch after a matching
+byte. An empty key is absent, and a matching final byte uses Is_End.
+
+Fill the code block, adding needed helpers and proofs in their tagged blocks.
+Preserve the preamble and contract. Use Ada 2022. Candidate acceptance
+requires complete termination proofs for the main function, model functions,
+and all supplied helpers. Supply proved variants for recursion and unbounded
+loops. Every unproved check rejects the candidate.
