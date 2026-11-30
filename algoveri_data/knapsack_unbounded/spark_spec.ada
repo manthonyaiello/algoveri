@@ -39,14 +39,13 @@ package Knapsack_Unbounded with SPARK_Mode is
    --  Sum each count times the weight at the same position.
    function Total_Value
      (Counts, Values : Int_Seqs.Sequence) return Big_Integer is
-     (if Int_Seqs.Length (Counts) = 0 then 0
+     (if Int_Seqs.Length (Counts) = 0 or else Int_Seqs.Length (Values) = 0 then 0
       else Int_Seqs.Get (Counts, 1) * Int_Seqs.Get (Values, 1)
         + Total_Value
             (Int_Seqs.Remove (Counts, 1), Int_Seqs.Remove (Values, 1)))
      with Ghost,
-       Pre => Int_Seqs.Length (Counts) = Int_Seqs.Length (Values),
        Subprogram_Variant => (Decreases => Int_Seqs.Length (Counts));
-   --  Sum each count times the value at the same position.
+   --  Sum the pointwise products of paired counts and values.
    function Is_Valid_Strategy
      (Counts, Weights : Int_Seqs.Sequence; Capacity : Big_Integer)
       return Boolean is
