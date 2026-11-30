@@ -1,0 +1,115 @@
+with Interfaces;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
+with SPARK.Containers.Functional.Sets;
+
+package Lca with SPARK_Mode is
+   --  Lowest common ancestor in an owned binary tree with distinct values.
+
+   --  <preamble>
+   subtype U64 is Interfaces.Unsigned_64;
+   --  The full Verus u64 value range.
+   use type U64;
+   package Sets is new SPARK.Containers.Functional.Sets (Element_Type => U64);
+   --  Mathematical sets of node values.
+   function Include (S : Sets.Set; V : U64) return Sets.Set is
+     (if Sets.Contains (S, V) then S else Sets.Add (S, V))
+     with Ghost => SPARKlib_Full;
+   --  Return S with V included.
+   type Node;
+   --  A node completed by its owned child subtrees.
+   type Tree is access Node;
+   --  An owned subtree; null represents None.
+   type Node is record
+      Val : U64;
+      --  Value identifying this node.
+      Left : Tree;
+      --  Owned left subtree.
+      Right : Tree;
+      --  Owned right subtree.
+   end record;
+   --  A binary tree node with ownership of its children.
+   type Optional_Value (Present : Boolean := False) is record
+      case Present is
+         when True =>
+            Value : U64;
+            --  The returned node value.
+         when False => null;
+      end case;
+   end record;
+   --  An optional node value, preserving Some and None.
+   function Values (T : access constant Node) return Sets.Set is
+     (if T = null then Sets.Empty_Set
+      else Include (Sets.Union (Values (T.Left), Values (T.Right)), T.Val))
+     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
+   --  Return the set of all values in T.
+   function Contains (T : access constant Node; Target : U64) return Boolean is
+     (T /= null and then
+        (T.Val = Target or else Contains (T.Left, Target)
+         or else Contains (T.Right, Target)))
+     with Subprogram_Variant => (Structural => T);
+   --  Return whether T contains Target.
+   function Distinct (T : access constant Node) return Boolean is
+     (T = null or else
+        (Distinct (T.Left) and then Distinct (T.Right)
+         and then not Contains (T.Left, T.Val)
+         and then not Contains (T.Right, T.Val)
+         and then Sets.Is_Empty
+           (Sets.Intersection (Values (T.Left), Values (T.Right)))))
+     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
+   --  Return whether every node value occurs exactly once.
+   function Get_Depth (T : access constant Node; Target : U64)
+     return Big_Integer is
+     (if T = null then -1
+      elsif T.Val = Target then 0
+      elsif Get_Depth (T.Left, Target) >= 0 then Get_Depth (T.Left, Target) + 1
+      elsif Get_Depth (T.Right, Target) >= 0 then Get_Depth (T.Right, Target) + 1
+      else -1)
+     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
+   --  Return Target's mathematical depth, or -1 for None.
+   function Get_Subtree (T : access constant Node; Target : U64)
+     return access constant Node is
+     (if T = null or else T.Val = Target then T
+      elsif Get_Subtree (T.Left, Target) /= null then Get_Subtree (T.Left, Target)
+      else Get_Subtree (T.Right, Target))
+     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
+   --  Return the subtree rooted at Target, searching left before right.
+   function Is_Common_Ancestor
+     (T : access constant Node; Anc, P, Q : U64) return Boolean is
+     (Contains (Get_Subtree (T, Anc), P)
+      and then Contains (Get_Subtree (T, Anc), Q))
+     with Ghost => SPARKlib_Full;
+   --  Return whether the subtree rooted at Anc contains both P and Q.
+   --  </preamble>
+
+   --  <helpers>
+   --  </helpers>
+   --  <proofs>
+   --  </proofs>
+
+   --  <spec>
+   function Lowest_Common_Ancestor
+     (Root : access constant Node; P, Q : U64) return Optional_Value
+     with Pre => Contains (Root, P) and then Contains (Root, Q)
+         and then Distinct (Root),
+       Post => Lowest_Common_Ancestor'Result.Present
+         and then Is_Common_Ancestor
+           (Root, Lowest_Common_Ancestor'Result.Value, P, Q)
+         and then
+           (for all X in U64 =>
+              (if Is_Common_Ancestor (Root, X, P, Q) then
+                 Get_Depth (Root, X)
+                   <= Get_Depth (Root, Lowest_Common_Ancestor'Result.Value)));
+   --  Return a common ancestor at least as deep as every common ancestor.
+   --  </spec>
+end Lca;
+
+package body Lca with SPARK_Mode is
+   --  <code>
+   function Lowest_Common_Ancestor
+     (Root : access constant Node; P, Q : U64) return Optional_Value is
+   begin
+      raise Program_Error;
+      return (Present => False);
+   end Lowest_Common_Ancestor;
+   --  </code>
+end Lca;

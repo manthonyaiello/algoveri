@@ -1,0 +1,1 @@
+Given an owned binary tree with distinct unsigned 64-bit node values and two values p and q that both occur in the tree, return Some(a), where a identifies their lowest common ancestor. The subtree rooted at a must contain both p and q, and every common ancestor must have depth at most the depth of a. A node is its own ancestor, and p and q may be equal. The tree is unchanged.
