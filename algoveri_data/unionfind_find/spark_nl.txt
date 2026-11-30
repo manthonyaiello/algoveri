@@ -18,7 +18,6 @@ The representative-stability quantifier ranges over the finite node indices.
 Fill the code block and add any needed helpers or proofs inside their tagged
 blocks. Preserve the supplied preamble and contract.
 
-Candidate acceptance requires a complete termination proof. The evaluator
-analyzes Find with Always_Terminates => True while preserving its preconditions,
-postconditions, and model definitions. Supply proved variants for unbounded
-loops and recursion; every unproved check rejects the candidate.
+Candidate acceptance requires a complete termination proof. SPARK functions
+must terminate. Supply proved variants for unbounded loops and recursion;
+every unproved check rejects the candidate.

@@ -4,9 +4,8 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 package Unionfind_Find with SPARK_Mode is
    --  Representative lookup in a rank-ordered union-find forest.
 
-   --  Candidate acceptance requires a complete termination proof with
-   --  Always_Terminates => True set on the entry in an analysis copy.
-   --  Every termination check must be proved.
+   --  Candidate acceptance requires a complete termination proof.
+   --  Functions must terminate; every termination check must be proved.
 
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
@@ -67,7 +66,7 @@ package Unionfind_Find with SPARK_Mode is
             then Spec_Find (UF, P)
             else I))
       else I)
-     with Ghost, Always_Terminates,
+     with Ghost,
        Subprogram_Variant => (Decreases => Measure (UF, I));
    --  Follow precisely the guarded, increasing-rank edges of the Verus model.
    --  </preamble>
@@ -79,8 +78,7 @@ package Unionfind_Find with SPARK_Mode is
 
    --  <spec>
    function Find (UF : Union_Find; I : Usize) return Find_Result
-     with Always_Terminates => False,
-       Pre => Is_Valid (UF)
+     with Pre => Is_Valid (UF)
          and then I < Usize (Vectors.Last_Index (UF.Parent)),
        Post => Is_Valid (Find'Result.Forest)
          and then Find'Result.Root = Spec_Find (Find'Result.Forest, I)
