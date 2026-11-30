@@ -5,6 +5,8 @@ indices are those vertex indices plus one. Repeated edges, self-loops,
 cycles and disconnected vertices are permitted. Every edge destination is
 a graph vertex, the graph has at most 10,000 vertices, and both Start and
 Target are graph vertices. Return an optional unsigned 64-bit distance.
+Adjacency rows use functional vectors with the full usize length range;
+the signed Edge_Index type represents one-based positions in that range.
 
 For Some(distance), supply a nonempty path from Start to Target with
 distance edges and prove that every such path has at least distance edges.

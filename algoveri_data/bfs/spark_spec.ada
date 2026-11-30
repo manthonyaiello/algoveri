@@ -1,6 +1,7 @@
 with Interfaces;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 with SPARK.Containers.Formal.Unbounded_Vectors;
+with SPARK.Containers.Functional.Vectors;
 with SPARK.Containers.Functional.Infinite_Sequences;
 
 package BFS with SPARK_Mode is
@@ -12,11 +13,16 @@ package BFS with SPARK_Mode is
    use type Usize;
    package Integers is new Unsigned_Conversions (Usize);
    --  Mathematical interpretation of unsigned machine integers.
-   package Edges is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Positive, Element_Type => Usize);
+   type Edge_Index is range 1 .. 2 ** 64 - 1;
+   --  One-based positions supporting every usize-length adjacency row.
+   subtype Edge_Count is Edge_Index'Base range 0 .. Edge_Index'Last;
+   --  Row lengths, including the empty-row length.
+   package Edges is new SPARK.Containers.Functional.Vectors
+     (Index_Type => Edge_Index, Element_Type => Usize,
+      Use_Logical_Equality => True);
    --  Outgoing zero-based destinations, including repeated destinations.
    package Adjacencies is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Positive, Element_Type => Edges.Vector, "=" => Edges."=");
+     (Index_Type => Positive, Element_Type => Edges.Sequence, "=" => Edges."=");
    --  One-based adjacency storage for zero-based graph vertices.
    type Graph is record
       Adj : Adjacencies.Vector;
@@ -39,12 +45,12 @@ package BFS with SPARK_Mode is
    function Size (G : Graph) return Natural is
      (Adjacencies.Last_Index (G.Adj));
    --  Return the number of vertices.
-   function Out_Degree (G : Graph; U : Positive) return Natural is
-     (Edges.Last_Index (Adjacencies.Element (G.Adj, U)))
+   function Out_Degree (G : Graph; U : Positive) return Edge_Count is
+     (Edges.Last (Adjacencies.Element (G.Adj, U)))
      with Pre => U <= Size (G);
    --  Return the number of edges at storage index U.
-   function Edge_At (G : Graph; U, I : Positive) return Usize is
-     (Edges.Element (Adjacencies.Element (G.Adj, U), I))
+   function Edge_At (G : Graph; U : Positive; I : Edge_Index) return Usize is
+     (Edges.Get (Adjacencies.Element (G.Adj, U), I))
      with Pre => U <= Size (G) and then I <= Out_Degree (G, U);
    --  Return the I-th destination at storage index U.
    function Well_Formed (G : Graph) return Boolean is
