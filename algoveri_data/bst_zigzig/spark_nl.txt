@@ -1,0 +1,12 @@
+Implement Zig_Zig on a nonempty owned binary search tree with unsigned
+64-bit values and a nonempty left child and left grandchild. Perform the
+zig-zig operation by two right rotations, promoting the left grandchild
+to the root. Preserve strict BST ordering and exactly the original set
+of values.
+
+Use the supplied owning access types and SPARKlib functional sets. Put
+helper declarations in <helpers>, proof declarations in <proofs>, and
+implementations in <code>. Prove termination as well as all runtime checks
+and postconditions; acceptance sets Always_Terminates => True on Zig_Zig
+in an analysis copy. The project uses Ada 2022. SPARKlib_Full ghost code
+requires compilation without -gnata.
