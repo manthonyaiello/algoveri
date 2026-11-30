@@ -1,0 +1,21 @@
+Implement and verify shortest-path breadth-first search in SPARK.
+The directed graph uses SPARKlib vectors of vectors of unsigned 64-bit
+vertex indices. Graph vertices are numbered from zero; vector storage
+indices are those vertex indices plus one. Repeated edges, self-loops,
+cycles and disconnected vertices are permitted. Every edge destination is
+a graph vertex, the graph has at most 10,000 vertices, and both Start and
+Target are graph vertices. Return an optional unsigned 64-bit distance.
+
+For Some(distance), supply a nonempty path from Start to Target with
+distance edges and prove that every such path has at least distance edges.
+For None, prove that there is no path from Start to Target. Paths may be
+arbitrarily long and may repeat vertices. Witness_Path supplies the
+existential path; Lemma_No_Shorter accepts an arbitrary path, stating both
+the shortest-distance and unreachable cases without bounding the path length.
+
+Fill the code block and add helpers or proofs in the tagged blocks while
+preserving the preamble and contracts. Use Ada 2022. Prove termination of
+every operation, including ghost functions and lemmas. The universal lemma
+has Always_Terminates and no prescribed recursion variant; put any recursive
+induction in a helper with its own proved variant. Functions must terminate
+under SPARK's function rules. Every unproved check rejects the candidate.
