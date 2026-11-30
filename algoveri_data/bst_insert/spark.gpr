@@ -8,7 +8,7 @@ project Spark is
       for Default_Switches ("Ada") use ("-gnat2022", "-gnata", "-gnato");
    end Compiler;
    package Prove is
-      for Switches ("Ada") use
+      for Proof_Switches ("Ada") use
         ("-j1", "--level=2", "--timeout=10", "--report=all",
          "--checks-as-errors=on");
    end Prove;
