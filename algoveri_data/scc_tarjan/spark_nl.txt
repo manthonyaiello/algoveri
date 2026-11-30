@@ -18,8 +18,10 @@ existential path witnesses and universal maximality property.
 Fill the code block and add any needed helpers and proofs in their tagged
 blocks, preserving the preamble and contract. Ada 2022 is enabled.
 Candidate acceptance requires complete termination proofs, including the
-operation, every ghost witness function, and the maximality lemma. The
-evaluator requires Always_Terminates => True on the entry in an analysis copy,
-with the supplied preconditions, postconditions, and model definitions frozen.
-Supply proved variants for recursion and unbounded loops. The spec lemma's
-recursion strategy belongs in helper lemmas, not in its public declaration.
+operation, every ghost witness function, and the maximality lemma. Functions
+have SPARK's function termination obligations. The procedure lemma carries
+unconditional Always_Terminates; procedure helpers must also terminate. The
+evaluator preserves the supplied preconditions, postconditions, and model
+definitions. Supply proved variants for recursion and unbounded loops. The
+spec lemma's recursion strategy belongs in helper lemmas, not in its public
+declaration.
