@@ -1,0 +1,24 @@
+Implement and verify construction of an owned segment tree in SPARK.
+Values and interval endpoints have the full unsigned 64-bit range. Each
+child is an owned access value; null corresponds to None.
+
+A valid tree has a nonempty half-open interval [Low, High). A leaf has
+High = Low + 1. An internal node has two valid children partitioning its
+interval at the mathematical midpoint (Low + High) / 2, and stores the
+maximum of their values. View is the SPARKlib functional map of leaf
+indices to values. Its domain is exactly the node's interval, and every
+mapped value is at most the node's stored maximum. Merge expresses the
+left-biased map union in the original recursive view definition.
+
+Build receives L < R. Return a valid non-null tree with Low = L, High = R,
+and every leaf value in [L, R) equal to zero. The initialization quantifier
+ranges over the bounded scalar interval L .. R - 1; indices outside it
+cannot satisfy the original bounds. Midpoints are computed without
+machine overflow as Low + (High - Low) / 2.
+
+Fill the code block and add any needed helpers or proofs inside their tagged
+blocks. Preserve the supplied preamble and contract. The project uses Ada 2022.
+
+Candidate acceptance requires a complete termination proof. Functions have
+an implicit Always_Terminates => True contract. Supply proved variants for
+unbounded loops and recursion. Every unproved check rejects the candidate.
