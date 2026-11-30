@@ -1,0 +1,10 @@
+Implement quicksort for a SPARKlib vector of signed 32-bit integers. There
+are no input preconditions. Return a nondecreasing vector and implement the
+ghost Witness_Permutation function proving that the result has precisely
+the original values, including their multiplicities. The certificate is a
+SPARKlib infinite sequence of mathematical integers: its zero-based values
+form a bijection of the original positions, while sequence storage is
+one-based. Prove all runtime checks and termination of every entry and
+helper. Put helper declarations, proof material and implementations in the
+corresponding editable sections. Do not use assumptions, imports, proof
+annotations, SPARK exclusions or assertion-policy changes.
