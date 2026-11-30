@@ -99,6 +99,8 @@ package Llrbt_Delete with SPARK_Mode is
    --  </spec>
 end Llrbt_Delete;
 
+with Ada.Unchecked_Deallocation;
+
 package body Llrbt_Delete with SPARK_Mode is
    --  <code>
    procedure Delete (T : in out Tree; Value : U64) is
