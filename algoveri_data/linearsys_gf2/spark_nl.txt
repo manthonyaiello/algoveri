@@ -1,0 +1,25 @@
+Solve a nonempty rectangular binary linear system over GF(2), using Gaussian
+elimination. The matrix has between 1 and 100 rows and between 1 and 100
+columns. Its entries and the right-hand-side vector's entries are u64 values
+equal to zero or one. The right-hand-side vector has one entry per row.
+
+Return Some(X) with a binary u64 vector X of length equal to the column count
+such that each row's dot product with X, reduced modulo two, equals the
+corresponding right-hand-side entry. Return None exactly when no binary
+assignment satisfies all equations. Lemma_No_Solution states the latter
+universal obligation for an arbitrary binary candidate X.
+
+The vector indices are one-based. Dot_Product_Gf2's K denotes a prefix length,
+corresponding to the original zero-based last index K - 1. Binary mathematical
+sequences of the required length correspond exactly to the binary u64 vectors
+accepted by the lemma. Parity is preserved by u64 addition and multiplication,
+so their modulo-two helpers have the same mathematical meaning.
+
+The rectangular-input and binary-output requirements follow Verus and Dafny.
+Lean permits ragged rows and does not require a returned assignment to be
+binary. The SPARK template follows the majority for these differences.
+
+Every solver declaration must terminate. Functions have implicit termination
+obligations; the ghost lemma explicitly carries Always_Terminates. Candidate
+helper lemmas may choose their own variants. Use Ada 2022 with the pinned
+FSF GNATprove and SPARKlib 16.1.0 toolchain.
