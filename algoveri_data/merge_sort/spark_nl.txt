@@ -1,0 +1,10 @@
+Implement merge sort on signed 32-bit elements using SPARKlib vectors.
+Return a nondecreasing vector containing exactly the input elements, including
+their multiplicities. Supply a ghost index-permutation witness that relates
+each output position to a distinct input position. SPARKlib indices are
+one-based; subtracting one recovers the zero-based Verus permutation.
+
+The main function and ghost witness must terminate, and every check must prove.
+Helper declarations, lemmas, loop invariants and termination measures belong in
+the solver sections. Do not use Assume, Annotate, Import, SPARK_Mode Off or
+assertion-policy changes in those sections.
