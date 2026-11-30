@@ -1,0 +1,15 @@
+Return Some(order) for a well-formed directed graph exactly when it is acyclic.
+The order contains every zero-based vertex exactly once; no edge goes from a
+later position to an earlier position. Return None exactly when a cycle exists,
+including a self-loop. Repeated edges and an empty graph are permitted.
+
+Implement Sort, Witness_Cycle, and Lemma_No_Cycle. Witness_Cycle supplies a
+closed path with at least one edge for None. Lemma_No_Cycle excludes every
+arbitrary mathematical path as a cycle for Some. Paths have arbitrary finite
+length; machine vertex values and graph lengths retain the full 64-bit domain.
+
+Use Ada 2022 with FSF GNATprove 16.1.0 and SPARKlib 16.1.0. Candidate acceptance
+requires termination of every helper, witness, and ghost lemma, with
+Always_Terminates => True on procedures in an analysis copy. Prove every check.
+Do not use pragma Assume, Annotate, SPARK_Mode (Off), Import, or assertion-policy
+changes in solver sections.
