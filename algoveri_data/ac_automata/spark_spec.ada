@@ -6,6 +6,11 @@ with SPARK.Containers.Functional.Vectors;
 package Ac_Automata with SPARK_Mode is
    --  All occurrences of every byte pattern in a byte text.
 
+   --  Candidate acceptance requires a complete termination proof in an
+   --  analysis copy. The function's implicit Always_Terminates => True
+   --  and Lemma_Complete's explicit Always_Terminates must both prove.
+   --  Every termination check must be proved.
+
    --  <preamble>
    subtype U8 is Interfaces.Unsigned_8;
    --  The 8-bit machine byte.
