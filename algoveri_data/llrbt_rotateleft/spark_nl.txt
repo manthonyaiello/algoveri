@@ -1,0 +1,17 @@
+Implement Fixup_Rotate_Left on the owning tree. The input is a nonempty BST
+whose right child exists and is red. Perform the left rotation and color
+transfer: promote the right child, give it the old root color, and color the
+old root red. Preserve the stored value set, BST ordering and black height,
+including the invalid-height value -1. The result has a red left child.
+
+Use the full unsigned 64-bit value range. Null represents an absent child;
+the ghost models use SPARKlib functional sets and mathematical black heights.
+The precondition imposes no red-black balance or red-property invariant.
+
+Supply helper declarations in <helpers>, proof bodies in <proofs>, and the
+implementation in <code>. Preserve the preamble and operation contract.
+Acceptance requires proving an analysis copy with Always_Terminates => True,
+including termination of every helper and model. Do not use assumptions,
+imports, annotations, SPARK_Mode Off, or assertion-policy changes in solver
+sections. Ada 2022 is enabled. SPARKlib_Full ghost models require compiling
+without -gnata; runtime validation must evaluate the contract independently.
