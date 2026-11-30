@@ -75,15 +75,18 @@ package Trie_Delete with SPARK_Mode is
      with Ghost => SPARKlib_Full, Pre => Count <= 256,
        Subprogram_Variant => (Decreases => Count);
    --  Return the union of the first Count sets in byte order.
+   function View (T : access constant Node) return Key_Sets.Set
+     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
+   --  Return the set of keys stored in T; empty for an absent subtree.
+   function Child_Views (Children : Child_Array) return Key_Set_Array is
+     (Key_Set_Array'(for I in Byte => Prefix (View (Children (I)), I)))
+     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => Children);
+   --  Return each child's view with its byte prepended.
    function View (T : access constant Node) return Key_Sets.Set is
      (if T = null then Key_Sets.Empty_Set
       else Key_Sets.Union
         ((if T.Is_End then Key_Sets.Add (Key_Sets.Empty_Set, Keys.Empty_Sequence)
-          else Key_Sets.Empty_Set),
-         Union_First
-           (Key_Set_Array'(for I in Byte => Prefix (View (T.Children (I)), I)), 256)))
-     with Ghost => SPARKlib_Full,
-       Subprogram_Variant => (Structural => T);
+          else Key_Sets.Empty_Set), Union_First (Child_Views (T.Children), 256)));
    --  Return the set of keys stored in T; empty for an absent subtree.
    --  </preamble>
 
