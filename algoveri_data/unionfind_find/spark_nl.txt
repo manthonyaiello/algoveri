@@ -1,7 +1,9 @@
 Implement and verify union-find representative lookup in SPARK. Parent entries
-and ranks use the full unsigned 64-bit usize range. The SPARKlib vectors use
+and ranks use the full unsigned 64-bit usize range. SPARKlib functional vectors use
 one-based storage: element J represents the original node J - 1, and each
 parent value remains a zero-based node index.
+The storage index type covers lengths through 2**64 - 1; its wider signed base
+allows the empty-vector index zero. Ada 2022 declare expressions name model parents.
 
 Find takes a valid forest and an existing node index, and returns a record
 containing the representative and the updated forest. Validity requires equal
