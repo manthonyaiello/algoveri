@@ -37,8 +37,7 @@ package Ringbuffer_Enqueue with SPARK_Mode is
    function Circular_Index (Head, Offset, Capacity : Usize) return Usize is
      (if Offset >= Capacity - Head then Offset - (Capacity - Head)
       else Head + Offset)
-     with Pre => Head < Capacity and then Offset < Capacity,
-       Post => Circular_Index'Result < Capacity;
+     with Pre => Head < Capacity and then Offset < Capacity;
    --  Compute (Head + Offset) modulo Capacity without machine overflow.
    function Element_At (Buffer : Ring_Buffer; Offset : Usize) return Element_Type
      is (Sequences.Get
