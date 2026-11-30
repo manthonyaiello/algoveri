@@ -1,0 +1,23 @@
+Implement cycle detection for a well-formed directed graph in SPARK. Return
+true exactly when some nonempty directed path of more than one vertex
+occurrence starts and ends at the same vertex. Self-loops count as cycles;
+parallel edges are permitted. Search the whole graph, including disconnected
+components. There are no additional graph-size or degree restrictions.
+
+Vertex values use the full unsigned 64-bit usize range. SPARKlib functional
+vectors represent Vec containers, using one-based storage indices and lengths
+up to usize::MAX; stored vertex values remain zero-based. The signed storage
+index type uses the compiler's wider integer representation. Mathematical
+paths use SPARKlib infinite sequences, without a machine length bound.
+
+The contract is in Skolem form: Has_Cycle is the main function;
+Witness_Cycle supplies a closed path if the answer is true; Lemma_No_Cycle
+excludes each arbitrary path if the answer is false. Together they state
+the same equivalence as graph_has_cycle in the original specifications.
+No certificate or particular detection algorithm is supplied by the contract.
+
+Fill the tagged code block and add needed helper declarations and proof code
+inside their tagged blocks. Preserve the preamble and contracts. Ada 2022 is
+enabled. Every function must terminate, including ghost witness functions;
+Lemma_No_Cycle explicitly requires termination. Prove termination of all
+candidate helpers and loops. Every unproved check rejects the candidate.
