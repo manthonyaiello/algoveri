@@ -40,7 +40,7 @@ package Bellman_Ford with SPARK_Mode is
          when False => null;
       end case;
    end record;
-   --  Some(distance) or None, preserving the Verus option distinction.
+   --  Some(distance) or None.
    package Distances is new SPARK.Containers.Formal.Unbounded_Vectors
      (Index_Type => Positive, Element_Type => Optional_Distance);
    --  One optional distance for each graph vertex.
@@ -95,8 +95,7 @@ package Bellman_Ford with SPARK_Mode is
         (for some I in 1 .. Out_Degree (Graph, Natural (U) + 1) =>
            Edge_At (Graph, Natural (U) + 1, I).Target = V))
      with Ghost;
-   --  Return whether U has an edge to V. Verus quantifies over a weight W
-   --  with Has_Edge (Graph, U, V, W); the edge found here supplies it.
+   --  Return whether U has an edge to V.
    function Is_Path (Graph : Weighted_Graph; P : Paths.Sequence) return Boolean is
      (Paths.Length (P) > 0
       and then
@@ -120,10 +119,8 @@ package Bellman_Ford with SPARK_Mode is
                     Out_Degree (Graph, Natural (U) + 1))
       else 0)
      with Ghost;
-   --  Return the weight of the edge from U to V. Verus chooses any W with
-   --  Has_Edge (Graph, U, V, W). In a well-formed graph a vertex has at most
-   --  one edge to V, so the search finds the only such W; where no edge
-   --  exists, Verus leaves the value unspecified and no contract reads it.
+   --  Search U's outgoing edges for the weight of an edge to V, returning
+   --  zero if none exists. Well-formed graphs have at most one such edge.
    function Path_Weight
      (Graph : Weighted_Graph; P : Paths.Sequence) return Big_Integer is
      (if Paths.Length (P) < 2 then 0
