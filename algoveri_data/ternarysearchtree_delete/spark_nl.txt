@@ -1,0 +1,20 @@
+Implement and verify deletion from an owned ternary search tree of bytes.
+Each node stores one byte, a terminal marker, and left, middle and right
+children. Left and right children represent alternative first characters;
+the middle child represents the remaining suffix after this character.
+
+The input is absent or recursively well formed, with no empty present node.
+Every represented key in a left branch starts with a smaller byte; every
+represented key in a right branch starts with a larger byte. Keys are
+unbounded SPARKlib byte sequences, including the empty sequence.
+
+Replace the owned root through an in out procedure, preserving validity
+and removing exactly the requested key from the represented SPARKlib set.
+Prune every node that loses its terminal marker and all three children.
+The empty key is absent from every tree, so deleting it preserves the set.
+Prove termination of the operation and all helpers.
+
+The model uses finite sets of first bytes for branch ordering and a
+recursive prefix image for the key set. The only quantified variables are
+bytes; no quantifier ranges over arbitrary sequences. Use Ada 2022 and
+SPARKlib_Full ghost models with the project's assertion settings.
