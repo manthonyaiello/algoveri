@@ -5,6 +5,10 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 package Dijkstra with SPARK_Mode is
    --  Shortest distances in a simple directed graph with nonnegative weights.
 
+   --  Candidate acceptance requires a complete termination proof with
+   --  Always_Terminates => True set on the entry in an analysis copy.
+   --  Every termination check must be proved.
+
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  The full 64-bit machine vertex-index range.

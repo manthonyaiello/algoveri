@@ -7,6 +7,10 @@ with SPARK.Lemmas.Integer_Arithmetic;
 package Knapsack_01 with SPARK_Mode is
    --  The 0/1 knapsack optimum over machine-sized weights and values.
 
+   --  Candidate acceptance requires a complete termination proof with
+   --  Always_Terminates => True set on the entry in an analysis copy.
+   --  Every termination check must be proved.
+
    --  <preamble>
    subtype U64 is Interfaces.Unsigned_64;
    --  The full Verus u64 range.

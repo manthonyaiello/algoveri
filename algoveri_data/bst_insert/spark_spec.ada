@@ -5,6 +5,10 @@ package Bst_Insert with SPARK_Mode is
    --  Insertion into an owned binary search tree.
    pragma Unevaluated_Use_Of_Old (Allow);
 
+   --  Candidate acceptance requires a complete termination proof with
+   --  Always_Terminates => True set on the entry in an analysis copy.
+   --  Every termination check must be proved.
+
    --  <preamble>
    subtype U64 is Interfaces.Unsigned_64;
    --  The full Verus u64 element range.

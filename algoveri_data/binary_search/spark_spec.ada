@@ -3,6 +3,10 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 package Binary_Search with SPARK_Mode is
    --  Lower-bound search over signed 32-bit elements.
 
+   --  Candidate acceptance requires a complete termination proof with
+   --  Always_Terminates => True set on the entry in an analysis copy.
+   --  Every termination check must be proved.
+
    --  <preamble>
    type Int32 is range -2 ** 31 .. 2 ** 31 - 1;
    --  Values represented by the Verus i32 type.

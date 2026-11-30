@@ -7,3 +7,9 @@ uses one-based indices, so element i represents Verus element i - 1.
 Use a shrinking binary-search window and prove both partition invariants.
 Fill the tagged code block and add any needed helpers or proof declarations
 inside their tagged blocks. Preserve the supplied preamble and contract.
+
+Candidate acceptance requires a complete termination proof. The evaluator
+analyzes the entry with Always_Terminates => True while preserving the supplied
+preconditions, postconditions, and model definitions. Supply proved variants
+for unbounded loops and recursion; finite discrete for loops may terminate
+structurally. Every unproved check rejects the candidate.
