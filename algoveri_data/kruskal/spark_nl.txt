@@ -7,10 +7,8 @@ The input is a simple adjacency graph with at least one and at most 100,000
 vertices. Each outgoing target is in range and occurs at most once in its row.
 Rows may contain self-loops.
 Every edge weight lies between -100,000 and 100,000 inclusive. Every ordered
-vertex pair must have a directed path in the input. Symmetry of adjacency lists
-and of reverse-edge weights is not a formal precondition in the source specs.
-The Verus and Dafny prohibition on duplicate adjacency targets takes precedence
-over the Lean condition, which permits identical repeated adjacency entries.
+vertex pair must have a directed path in the input. Adjacency rows may be
+asymmetric, and reverse edges may have different weights.
 
 Usize and I64 retain the full unsigned and signed 64-bit machine ranges.
 SPARKlib functional vectors hold adjacency lists and selected edges with
