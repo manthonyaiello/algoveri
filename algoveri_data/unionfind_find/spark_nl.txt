@@ -1,0 +1,24 @@
+Implement and verify union-find representative lookup in SPARK. Parent entries
+and ranks use the full unsigned 64-bit usize range. The SPARKlib vectors use
+one-based storage: element J represents the original node J - 1, and each
+parent value remains a zero-based node index.
+
+Find takes a valid forest and an existing node index, and returns a record
+containing the representative and the updated forest. Validity requires equal
+parent/rank lengths, in-range parents and ranks, and strictly increasing rank
+along every nonroot parent edge.
+
+The returned forest must be valid. The returned root equals Spec_Find of that
+forest at the queried index. Every node must retain its original representative,
+the parent length must stay the same, and the rank vector must be unchanged.
+These requirements allow path compression. Spec_Find follows the original
+guarded recursive model, terminating as the remaining rank measure decreases.
+The representative-stability quantifier ranges over the finite node indices.
+
+Fill the code block and add any needed helpers or proofs inside their tagged
+blocks. Preserve the supplied preamble and contract.
+
+Candidate acceptance requires a complete termination proof. The evaluator
+analyzes Find with Always_Terminates => True while preserving its preconditions,
+postconditions, and model definitions. Supply proved variants for unbounded
+loops and recursion; every unproved check rejects the candidate.
