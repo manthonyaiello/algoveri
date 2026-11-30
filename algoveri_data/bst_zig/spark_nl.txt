@@ -1,0 +1,19 @@
+Implement and verify the zig operation, a single right rotation of an owned
+binary search tree with unsigned 64-bit values. Null represents None; an
+allocated node represents Some(Box<Node>). Zig consumes and replaces the
+caller’s owned root through an in out parameter.
+
+The input is a nonempty strict BST with a nonempty left child. The result
+must be a nonempty strict BST with exactly the same set of values. Its root
+value must be the old left child's value. Its right child must exist and
+have the old root's value. Values uses SPARKlib functional sets; the
+recursive ordering predicates express the original membership quantifiers.
+There is no additional bound on height or values.
+
+Fill the code block and add any needed helpers or proofs inside their tagged
+blocks. Preserve the supplied preamble and contract.
+
+Candidate acceptance requires a complete termination proof. The evaluator
+analyzes Zig with Always_Terminates => True while preserving all supplied
+preconditions, postconditions and model definitions. Supply proved variants
+for unbounded loops and recursion. Every unproved check rejects the candidate.
