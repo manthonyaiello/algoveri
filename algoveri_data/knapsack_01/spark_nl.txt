@@ -4,11 +4,11 @@ at most 100; capacity, each weight, and each value are at most 1000. Each item
 can be selected at most once, including zero-weight items.
 
 Return an attainable maximum: every feasible Boolean selection has total
-value at most the result, and some feasible selection attains it. Optimum
-expresses this through the equivalent include/exclude recurrence: all
-selections partition by whether their final item is selected. The empty
-selection supplies the base case. SPARKlib vector index i corresponds to
-Verus index i - 1. Optimum is ghost specification code.
+value at most the result, and some feasible selection attains it. The contract
+quantifies all 2**N Boolean selections through their finite enumeration
+indices. Selection decodes each index to a SPARKlib Boolean sequence; Total
+sums its selected weights or values. These are ghost specification functions.
+SPARKlib vector index i corresponds to Verus index i - 1.
 
 Fill the tagged code block, adding helpers or proofs inside the corresponding
 blocks. Preserve the supplied preamble, bounds, and contract.
