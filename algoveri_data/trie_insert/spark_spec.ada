@@ -99,7 +99,8 @@ package Trie_Insert with SPARK_Mode is
      with Always_Terminates => False,
        Pre => Opt_Well_Formed (T),
        Post => T /= null and then Well_Formed (T) and then not Is_Empty (T)
-         and then View (T) = Key_Sets.Add (View (T)'Old, Key);
+         and then View (T) = Key_Sets.Union
+           (View (T)'Old, Key_Sets.Add (Key_Sets.Empty_Set, Key));
    --  Insert Key into the owned trie, preserving every existing key.
    --  </spec>
 end Trie_Insert;
