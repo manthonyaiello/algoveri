@@ -1,0 +1,15 @@
+Implement and verify Poly_Multiply using recursive Karatsuba multiplication:
+split both inputs in half, compute three recursive products, and combine
+the low, cross and high terms. Inputs and outputs use signed 64-bit machine
+coefficients and SPARKlib vectors in ascending degree order.
+
+Both inputs are nonempty, have equal power-of-two lengths, and have at most
+1000 coefficients in total. Every input coefficient lies between -1000000
+and 1000000 inclusive. Return exactly A.Length + B.Length - 1 coefficients,
+each equal to the mathematical convolution coefficient in the contract.
+
+Prove absence of runtime errors, every postcondition, and termination of
+all executable and ghost code. Functions terminate implicitly; any helper
+lemma procedure must also have a proved termination obligation. Add helpers,
+lemmas and invariants only in the designated solver sections. Do not use
+Assume, Annotate, Import, SPARK_Mode Off, or assertion-policy changes.
