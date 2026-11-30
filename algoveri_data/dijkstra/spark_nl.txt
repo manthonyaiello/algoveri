@@ -1,0 +1,26 @@
+Implement and verify single-source shortest paths using Dijkstra's algorithm
+in SPARK. Graph vertices are zero-based unsigned 64-bit indices. Adjacency
+storage uses one-based SPARKlib vectors. Weights and distances are signed
+64-bit integers. The graph is simple and directed, has at most 100,000
+vertices, and every edge weight is between 0 and 100,000. Start is in range.
+
+Return one optional distance per vertex, with None exactly for unreachable
+vertices. The supplied contract states a shortest-path certificate: the
+source has distance zero, every finite distance has a tight source path,
+and every outgoing edge from a finite vertex reaches a finite vertex whose
+distance satisfies the triangle inequality.
+Mathematical sums in the certificate avoid machine overflow in specification
+arithmetic. Tight_Path and Tight_Edge are ghost specification functions.
+
+A bounded comparison against a path-based oracle found zero mismatches across
+989 small graphs and 490,848 candidate result vectors. This evidence does not
+prove that the certificate matches the original contract on every allowed graph.
+
+Fill the code block and add helpers and proofs inside their tagged blocks.
+Preserve the supplied preamble, bounds, and contract.
+
+Candidate acceptance requires a complete termination proof. The evaluator
+analyzes the entry with Always_Terminates => True while preserving the supplied
+preconditions, postconditions, and model definitions. Supply proved variants
+for unbounded loops and recursion; finite discrete for loops may terminate
+structurally. Every unproved check rejects the candidate.

@@ -27,6 +27,7 @@ We use the following specific verifiers:
 * Dafny: 4.11
 * Verus: 0.2025.01.13.da1c777
 * Lean: 4.25.0-rc2
+* SPARK pilot (five problems): FSF GNATprove 16.1.0 and SPARKlib 16.1.0
 
 ### Install verifiers
 
