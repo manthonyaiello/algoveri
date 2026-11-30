@@ -1,0 +1,12 @@
+Implement Longest_Palindromic_Substring on a SPARKlib byte vector of at most
+1,000,000 elements. Return a zero-based start and length of a longest
+palindromic contiguous substring. The result must lie within the input,
+its symmetric bytes must agree, and every palindromic substring must have
+length at most the returned length. Any maximizing start is accepted.
+The empty input admits an empty substring. U8 represents Verus u8 and
+Usize represents 64-bit usize; vector storage indices are one-based.
+
+Supply solver helpers and proofs in their marked sections and replace the
+code stub. Prove every check, including termination of all functions and
+helpers. Do not use Assume, Annotate, Import, SPARK_Mode Off, or assertion
+policy changes in solver sections. The project uses Ada 2022.
