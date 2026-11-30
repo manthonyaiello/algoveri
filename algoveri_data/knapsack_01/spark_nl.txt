@@ -7,8 +7,10 @@ Return an attainable maximum: every feasible Boolean selection has total
 value at most the result, and some feasible selection attains it. The contract
 quantifies all 2**N Boolean selections through their finite enumeration
 indices. Selection decodes each index to a SPARKlib Boolean sequence; Total
-sums its selected weights or values. These are ghost specification functions.
-SPARKlib vector index i corresponds to Verus index i - 1.
+sums its selected weights or values using mathematical integers. The selection
+index is a logical enumeration device; its lower N bits describe the N choices.
+These are ghost specification functions. SPARKlib vector index i corresponds
+to Verus index i - 1.
 
 Fill the tagged code block, adding helpers or proofs inside the corresponding
 blocks. Preserve the supplied preamble, bounds, and contract.
