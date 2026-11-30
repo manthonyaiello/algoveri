@@ -14,8 +14,9 @@ ghost entries that characterize it in Skolem form:
 Total_Weight and Total_Value sum using mathematical integers. SPARKlib
 index i corresponds to Verus index i - 1. The main function, ghost witness,
 and lemma must terminate. Functions have mandatory termination in SPARK;
-the lemma carries Always_Terminates. Preserve the supplied variants and
-prove all termination checks, including those of candidate helpers.
+the lemma carries Always_Terminates. Choose helper and loop termination
+measures and prove every termination check, including those of candidate
+helpers.
 
 Fill the tagged code block, adding helpers or proofs inside their tagged
 blocks. Preserve the supplied preamble, bounds, and contracts. Every

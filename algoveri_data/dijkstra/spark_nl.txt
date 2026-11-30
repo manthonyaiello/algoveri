@@ -19,6 +19,8 @@ that you must also implement and prove:
 Paths are SPARKlib functional sequences of vertices, and path weights are
 mathematical integers. Shortest_Paths is a function, so its loops must be
 shown to terminate, and the lemma and the witness must terminate too.
+Choose helper and loop termination measures; the supplied spec leaves the
+recursion strategy to the candidate.
 
 Fill the code block and add helpers and proofs inside their tagged blocks.
 Preserve the supplied preamble, bounds, and contracts.

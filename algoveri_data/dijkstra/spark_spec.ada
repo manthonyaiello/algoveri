@@ -159,7 +159,6 @@ package Dijkstra with SPARK_Mode is
    function Witness_Path
      (Graph : Weighted_Graph; Start, V : Usize) return Paths.Sequence
      with Ghost,
-       Subprogram_Variant => (Decreases => Size (Graph)),
        Pre => Well_Formed (Graph)
          and then Start < Usize (Size (Graph))
          and then Weights_Non_Negative (Graph)
@@ -182,7 +181,6 @@ package Dijkstra with SPARK_Mode is
      (Graph : Weighted_Graph; Start : Usize; P : Paths.Sequence)
      with Ghost,
        Always_Terminates,
-       Subprogram_Variant => (Decreases => Paths.Length (P)),
        Pre => Well_Formed (Graph)
          and then Start < Usize (Size (Graph))
          and then Weights_Non_Negative (Graph)

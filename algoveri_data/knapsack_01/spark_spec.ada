@@ -75,7 +75,6 @@ package Knapsack_01 with SPARK_Mode is
    function Witness_Selection
      (Weights, Values : Vectors.Vector; Capacity : U64) return Selections.Sequence
      with Ghost,
-       Subprogram_Variant => (Decreases => Vectors.Last_Index (Weights)),
        Pre => Vectors.Last_Index (Weights) = Vectors.Last_Index (Values)
          and then Vectors.Last_Index (Weights) <= 100
          and then Capacity <= 1000
@@ -92,7 +91,6 @@ package Knapsack_01 with SPARK_Mode is
      (Weights, Values : Vectors.Vector; Capacity : U64; Selected : Selections.Sequence)
      with Ghost,
        Always_Terminates,
-       Subprogram_Variant => (Decreases => Selections.Length (Selected)),
        Pre => Vectors.Last_Index (Weights) = Vectors.Last_Index (Values)
          and then Vectors.Last_Index (Weights) <= 100
          and then Capacity <= 1000
