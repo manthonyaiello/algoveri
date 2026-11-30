@@ -28,10 +28,6 @@ package Ternarysearchtree_Delete with SPARK_Mode is
      (if Sets.Contains (S, K) then S else Sets.Add (S, K))
      with Ghost => SPARKlib_Full;
    --  Return S with K included.
-   function Exclude (S : Sets.Set; K : Keys.Sequence) return Sets.Set is
-     (if Sets.Contains (S, K) then Sets.Remove (S, K) else S)
-     with Ghost => SPARKlib_Full;
-   --  Return S with K removed if present.
    function Include_Byte (S : Bytes.Set; C : Byte) return Bytes.Set is
      (if Bytes.Contains (S, C) then S else Bytes.Add (S, C))
      with Ghost => SPARKlib_Full;
@@ -125,7 +121,9 @@ package Ternarysearchtree_Delete with SPARK_Mode is
      with Always_Terminates => True,
        Pre => Optional_Well_Formed (T),
        Post => Optional_Well_Formed (T)
-         and then View (T) = Exclude (View (T)'Old, Key);
+         and then View (T) =
+           (if Sets.Contains (View (T)'Old, Key)
+            then Sets.Remove (View (T)'Old, Key) else View (T)'Old);
    --  Remove exactly Key and prune nodes that become empty.
    --  </spec>
 end Ternarysearchtree_Delete;
