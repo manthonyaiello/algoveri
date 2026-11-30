@@ -28,6 +28,9 @@ Submit independent problems as separate actions (`--detach`, then
 that more parallelism would help, ask Tony to bring an IOD node up. Local
 builds and compile-only checks (`gprbuild -gnatc`) need no grid.
 
+Grid's `fsf` environment is FSF gnatprove 16.1.0 but does not install
+SPARKlib: a proof action must carry SPARKlib in its snapshot.
+
 ## Gate
 
 For each SPARK problem the change touches: the spec builds, and its witness
