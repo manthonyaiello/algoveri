@@ -57,6 +57,7 @@ package Unionfind_Find with SPARK_Mode is
           < Usize (Vectors.Last_Index (UF.Parent))
       then
         (declare P : constant Usize := Vectors.Element (UF.Parent, Natural (I) + 1);
+         --  Parent selected by the model's outer guards.
          begin
            (if P /= I and then P < Usize (Vectors.Last_Index (UF.Rank))
               and then Vectors.Element (UF.Rank, Natural (P) + 1)
