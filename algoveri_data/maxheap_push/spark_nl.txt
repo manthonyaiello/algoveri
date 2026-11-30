@@ -1,0 +1,15 @@
+Given a binary max heap with u32 values and a separate usize logical length,
+insert a value and return the updated heap. The input active prefix is a max
+heap, its length is less than 1023, and its backing storage has a spare slot.
+The result must be a max heap, have logical length exactly one greater, and
+have the input active multiset with exactly one additional occurrence of the
+inserted value. Inactive storage is outside the multiset.
+
+The SPARKlib backing sequence uses one-based indices: the parent of position
+i > 1 is i / 2. The element and logical length types cover the full u32 and
+64-bit usize domains. The backing sequence permits every usize length.
+
+Implement Push in <code>. Put helper declarations in <helpers> and their
+bodies in <code>. Preserve <preamble> and <spec>. Candidate acceptance
+requires a complete proof, including all helper termination checks. The
+analysis entry procedure calls Push with Always_Terminates => True.
