@@ -5,9 +5,6 @@ with SPARK.Containers.Functional.Maps;
 package Segmenttree_Build with SPARK_Mode is
    --  Construction of an owned zero-initialized segment tree.
 
-   --  Candidate acceptance requires every termination check to be proved.
-   --  Functions have an implicit Always_Terminates => True contract.
-
    --  <preamble>
    subtype U64 is Interfaces.Unsigned_64;
    --  The full Verus u64 range for values and interval endpoints.
