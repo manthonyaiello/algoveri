@@ -1,0 +1,5 @@
+Implement quick selection by pivot partitioning, preserving the signed 32-bit input multiset and returning the zero-based kth smallest element. The unsigned 64-bit index must be less than the input length. Return the rearranged input and the selected value in Selection_Result.
+
+The two index witnesses discharge the existential permutations in the original contract. Their elements are mathematical, zero-based input indices; SPARKlib sequence positions start at one. Witness_Sorted supplies the existential sorted sequence, and Witness_Sorted_Permutation certifies that it is a permutation of the original input. Together these ghost entries state exactly the original sorted-permutation definition of the kth element.
+
+Fill only the helpers, proofs and code sections. Prove all checks and termination for the main function and every ghost witness. Functions terminate implicitly in SPARK. Do not use assumptions, imported bodies, annotations, disabled SPARK, or assertion-policy changes in solver sections. The project uses Ada 2022 and FSF GNATprove/SPARKlib 16.1.0.
