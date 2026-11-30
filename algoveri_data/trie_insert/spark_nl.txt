@@ -1,0 +1,25 @@
+Implement and verify insertion into an owned byte trie in SPARK.
+Keys are unbounded SPARKlib byte sequences and View is a SPARKlib set of keys.
+The root and each child are owned access values; null represents None.
+
+The Verus children vector is represented by a fixed array indexed by all
+256 byte values. This is a representation exception to using SPARKlib for
+Vec: well_formed requires exactly 256 children recursively, so the array
+preserves every admitted input and output length, while SPARKlib containers
+reject access-to-variable elements.
+
+Insert replaces the caller's owned root through an in out parameter.
+Initially, every present node must be recursively well formed and nonempty.
+The resulting root must be present, recursively well formed and nonempty.
+Its view must be exactly the input view with the requested key included,
+including insertion of the empty key and insertion of an existing key.
+There is no bound on key length or trie depth.
+
+Fill the code block and add helpers or proofs inside their tagged blocks.
+Preserve the supplied model and contract.
+
+Candidate acceptance requires a complete termination proof. The evaluator
+analyzes the entry with Always_Terminates => True while preserving the supplied
+preconditions, postconditions, and model definitions. Supply proved variants
+for unbounded loops and recursion; finite discrete for loops may terminate
+structurally. Every unproved check rejects the candidate.
