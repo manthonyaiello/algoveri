@@ -1,0 +1,20 @@
+Implement and verify the Jump Game greedy algorithm in SPARK using Ada 2022,
+FSF GNATprove 16.1.0 and SPARKlib 16.1.0.
+
+The nonempty vector has at most 10,000 unsigned 64-bit elements, each at
+most 10,000. An element is the maximum permitted forward jump from its
+zero-based position. Return whether the final position can be reached from
+position zero by strictly forward jumps. A singleton vector is reachable.
+
+The path-existence equivalence is stated in Skolem form. Implement Can_Jump,
+the ghost Witness_Path constructing a valid path when the result is True,
+and the ghost Lemma_Reachable proving the result True for every supplied
+valid path. The mathematical path elements are zero-based even though the
+SPARKlib input vector and path sequence are indexed from one.
+
+Prove all run-time checks, contracts and termination, including every ghost
+entry and helper. Spec lemmas have Always_Terminates; functions terminate
+implicitly. Supply any required recursive measures on private helpers.
+Keep the preamble and specification fixed. Put helper declarations and
+proofs in the editable regions. Do not use Assume, Annotate, Import,
+SPARK_Mode Off or assertion-policy changes in solver regions.
