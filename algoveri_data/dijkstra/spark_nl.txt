@@ -1,26 +1,26 @@
 Implement and verify single-source shortest paths using Dijkstra's algorithm
 in SPARK. Graph vertices are zero-based unsigned 64-bit indices. Adjacency
 storage uses one-based SPARKlib vectors. Weights and distances are signed
-64-bit integers. The graph is simple and directed, has at most 100,000
-vertices, and every edge weight is between 0 and 100,000. Start is in range.
+64-bit integers. The graph is well formed (every edge target is a vertex and
+no vertex has two edges to the same target), every edge weight is
+nonnegative and at most 100,000, the graph has at most 100,000 vertices, and
+Start is in range.
 
-Return one optional distance per vertex, with None exactly for unreachable
-vertices. The supplied contract states a shortest-path certificate: the
-source has distance zero, every finite distance has a tight source path,
-and every outgoing edge from a finite vertex reaches a finite vertex whose
-distance satisfies the triangle inequality.
-Mathematical sums in the certificate avoid machine overflow in specification
-arithmetic. Tight_Path and Tight_Edge are ghost specification functions.
+Shortest_Paths returns one optional distance per vertex: the weight of a
+shortest path from Start, or None for a vertex no path reaches. SPARK cannot
+quantify over paths, so that property is stated by two ghost subprograms
+that you must also implement and prove:
 
-A bounded comparison against a path-based oracle found zero mismatches across
-989 small graphs and 490,848 candidate result vectors. This evidence does not
-prove that the certificate matches the original contract on every allowed graph.
+- Witness_Path returns, for a vertex with a reported distance, a path from
+  Start to it whose weight is that distance.
+- Lemma_No_Shorter proves, for any path from Start, that its last vertex has
+  a reported distance and that the path weighs at least that distance.
+
+Paths are SPARKlib functional sequences of vertices, and path weights are
+mathematical integers. Shortest_Paths is a function, so its loops must be
+shown to terminate, and the lemma and the witness must terminate too.
+Choose helper and loop termination measures; the supplied spec leaves the
+recursion strategy to the candidate.
 
 Fill the code block and add helpers and proofs inside their tagged blocks.
-Preserve the supplied preamble, bounds, and contract.
-
-Candidate acceptance requires a complete termination proof. The evaluator
-analyzes the entry with Always_Terminates => True while preserving the supplied
-preconditions, postconditions, and model definitions. Supply proved variants
-for unbounded loops and recursion; finite discrete for loops may terminate
-structurally. Every unproved check rejects the candidate.
+Preserve the supplied preamble, bounds, and contracts.
