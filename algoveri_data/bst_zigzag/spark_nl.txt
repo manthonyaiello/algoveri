@@ -1,0 +1,23 @@
+Implement and verify the left-right zig-zag rotation of a binary search tree
+of unsigned 64-bit values in SPARK. Each child is an owned access value;
+null corresponds to None and an allocated node to Some(Box<Node>).
+
+Zig_Zag consumes and replaces the caller's owned root through an in out
+parameter. The input is a strict BST whose root has a non-null left child
+and whose left child has a non-null right child. The resulting tree must
+be non-null, remain a strict BST, preserve exactly the set of stored values,
+and have the original left-right grandchild's value at its root.
+
+Values uses SPARKlib functional sets. The contract imposes no height or
+value bound beyond the original u64 range. Ada 2022 is enabled. The model
+functions use ghost level SPARKlib_Full for quantified functional sets.
+
+Fill the code block and add needed helpers or proofs inside their tagged
+blocks. Preserve the supplied preamble and contract. Solver sections must
+not use pragma Assume, Annotate, SPARK_Mode (Off), Import or assertion-policy
+changes.
+
+Candidate acceptance requires a complete termination proof. The evaluator
+analyzes Zig_Zag with Always_Terminates => True while preserving the supplied
+preconditions, postconditions and model definitions. Supply proved variants
+for unbounded loops and recursion. Every unproved check rejects the candidate.
