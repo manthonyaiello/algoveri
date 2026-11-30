@@ -5,8 +5,10 @@ the tree must remain unchanged.
 
 Lowest_Common_Ancestor returns Some(A), where A identifies a node whose
 subtree contains both P and Q. Every common ancestor must have depth at
-most the depth of A. A node is its own ancestor. The postcondition ranges
-over all unsigned 64-bit values.
+most the depth of A. A node is its own ancestor. The postcondition checks
+optimality over the tree's value set using the executable SPARKlib iterator.
+Every common ancestor is a value in that set, so this states the same
+optimality requirement as ranging over all unsigned 64-bit values.
 
 Trees use owned access values for their child subtrees, with null
 representing None. Value sets use SPARKlib functional sets. Depths are

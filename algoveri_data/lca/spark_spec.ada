@@ -13,7 +13,7 @@ package Lca with SPARK_Mode is
    --  Mathematical sets of node values.
    function Include (S : Sets.Set; V : U64) return Sets.Set is
      (if Sets.Contains (S, V) then S else Sets.Add (S, V))
-     with Ghost => SPARKlib_Full;
+     with Ghost;
    --  Return S with V included.
    type Node;
    --  A node completed by its owned child subtrees.
@@ -40,7 +40,7 @@ package Lca with SPARK_Mode is
    function Values (T : access constant Node) return Sets.Set is
      (if T = null then Sets.Empty_Set
       else Include (Sets.Union (Values (T.Left), Values (T.Right)), T.Val))
-     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
+     with Ghost, Subprogram_Variant => (Structural => T);
    --  Return the set of all values in T.
    function Contains (T : access constant Node; Target : U64) return Boolean is
      (T /= null and then
@@ -55,7 +55,7 @@ package Lca with SPARK_Mode is
          and then not Contains (T.Right, T.Val)
          and then Sets.Is_Empty
            (Sets.Intersection (Values (T.Left), Values (T.Right)))))
-     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
+     with Ghost, Subprogram_Variant => (Structural => T);
    --  Return whether every node value occurs exactly once.
    function Get_Depth (T : access constant Node; Target : U64)
      return Big_Integer is
@@ -64,20 +64,20 @@ package Lca with SPARK_Mode is
       elsif Get_Depth (T.Left, Target) >= 0 then Get_Depth (T.Left, Target) + 1
       elsif Get_Depth (T.Right, Target) >= 0 then Get_Depth (T.Right, Target) + 1
       else -1)
-     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
+     with Ghost, Subprogram_Variant => (Structural => T);
    --  Return Target's mathematical depth, or -1 for None.
    function Get_Subtree (T : access constant Node; Target : U64)
      return access constant Node is
      (if T = null or else T.Val = Target then T
       elsif Get_Subtree (T.Left, Target) /= null then Get_Subtree (T.Left, Target)
       else Get_Subtree (T.Right, Target))
-     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
+     with Ghost, Subprogram_Variant => (Structural => T);
    --  Return the subtree rooted at Target, searching left before right.
    function Is_Common_Ancestor
      (T : access constant Node; Anc, P, Q : U64) return Boolean is
      (Contains (Get_Subtree (T, Anc), P)
       and then Contains (Get_Subtree (T, Anc), Q))
-     with Ghost => SPARKlib_Full;
+     with Ghost;
    --  Return whether the subtree rooted at Anc contains both P and Q.
    --  </preamble>
 
@@ -95,7 +95,7 @@ package Lca with SPARK_Mode is
          and then Is_Common_Ancestor
            (Root, Lowest_Common_Ancestor'Result.Value, P, Q)
          and then
-           (for all X in U64 =>
+           (for all X of Sets.Iterate (Values (Root)) =>
               (if Is_Common_Ancestor (Root, X, P, Q) then
                  Get_Depth (Root, X)
                    <= Get_Depth (Root, Lowest_Common_Ancestor'Result.Value)));
