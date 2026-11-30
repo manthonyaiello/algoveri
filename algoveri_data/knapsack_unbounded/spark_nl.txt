@@ -1,0 +1,26 @@
+Implement and verify unbounded knapsack in SPARK. Weights, values, capacity
+and result are unsigned 64-bit machine integers. The equally sized vectors
+are nonempty. Capacity and each value are at most 1000; each weight is in
+1 .. 1000. Each item may be used any nonnegative integer number of times.
+
+Return the maximum total value whose total weight is at most capacity.
+Witness_Counts returns a SPARKlib sequence of mathematical integer counts
+attaining that value. Lemma_Upper_Bound proves that every feasible count
+sequence has value at most the returned maximum. These two ghost contracts
+state the existential and universal parts of the optimum in Skolem form.
+The recursive totals peel the first entry, matching the source definitions.
+SPARKlib index i corresponds to source index i - 1. Functional vectors
+preserve the full unsigned 64-bit source length domain.
+
+Fill the tagged code block and add helpers or proofs in their tagged blocks.
+Preserve the supplied preamble, preconditions and postconditions. Solver
+sections must contain no Assume, Annotate, SPARK_Mode (Off), Import or
+assertion-policy changes. Ada 2022 is enabled.
+
+Candidate acceptance requires a complete termination proof. Functions have
+an implicit termination obligation under the pinned toolchain.
+Every helper, witness and lemma must terminate. Supply proved variants for
+recursion and unbounded loops in solver code; finite for loops terminate
+structurally. The supplied universal lemma has no variant so it leaves the
+choice of recursive proof structure to the solver. Every unproved check
+rejects the candidate.
