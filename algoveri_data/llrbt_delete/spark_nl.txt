@@ -1,0 +1,15 @@
+Implement deletion from a left-leaning red-black tree of unsigned 64-bit values.
+
+The owned root T may be null. A nonempty input is strictly ordered as a
+binary search tree, has equal black height on every path (counting null
+as one), has no red right child, and has no red left child whose own left
+child is red. The root may be red or black.
+
+Replace T with a tree satisfying the same invariant whose value set is
+exactly the input value set with Value removed. An absent value leaves
+the value set unchanged; deleting the sole value produces null.
+
+Use an in out procedure for the owned root. Values and model predicates
+use SPARKlib functional sets at ghost level SPARKlib_Full. The compiler
+uses Ada 2022. Candidate acceptance requires proof of termination with
+Always_Terminates => True in the analysis copy.
