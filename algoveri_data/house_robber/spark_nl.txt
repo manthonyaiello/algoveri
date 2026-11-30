@@ -1,0 +1,21 @@
+Implement and verify House Robber in SPARK. Nums is a one-based SPARKlib
+vector of unsigned 64-bit house values. It has at most 100 elements, each
+at most 10,000; the empty input is allowed.
+
+Rob returns the maximum total value obtainable by choosing nonadjacent
+houses. A valid robbery plan is an unbounded SPARKlib sequence of
+mathematical integers: zero-based house indices in increasing order,
+with a gap of at least two between consecutive choices. Total_Loot sums
+the corresponding input values as mathematical integers.
+
+Implement and prove the two ghost entries stating the optimum in Skolem
+form, as well as Rob:
+- Witness_Houses returns a valid plan whose loot equals Rob (Nums).
+- Lemma_Upper_Bound proves for any valid plan that its loot is at most
+  Rob (Nums).
+
+All three entries and every helper must terminate. The ghost procedure
+carries Always_Terminates; recursive helpers supply their own variants.
+Use Ada 2022 and the pinned FSF GNATprove 16.1.0 / SPARKlib 16.1.0 switches.
+Fill the code block and add helpers and proofs inside their tagged blocks.
+Preserve the supplied preamble, bounds and contracts.
