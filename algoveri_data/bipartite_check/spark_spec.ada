@@ -6,6 +6,10 @@ with SPARK.Containers.Functional.Infinite_Sequences;
 package Bipartite_Check with SPARK_Mode is
    --  Two-coloring of a directed adjacency-list graph.
 
+   --  Candidate acceptance requires a complete termination proof.
+   --  SPARK functions require termination without an additional aspect.
+   --  The ghost lemma carries Always_Terminates and a Subprogram_Variant.
+
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  Machine-sized zero-based vertex identifiers.
