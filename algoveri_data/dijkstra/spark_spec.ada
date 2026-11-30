@@ -1,13 +1,10 @@
 with Interfaces;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 with SPARK.Containers.Formal.Unbounded_Vectors;
+with SPARK.Containers.Functional.Infinite_Sequences;
 
 package Dijkstra with SPARK_Mode is
    --  Shortest distances in a simple directed graph with nonnegative weights.
-
-   --  Candidate acceptance requires a complete termination proof with
-   --  Always_Terminates => True set on the entry in an analysis copy.
-   --  Every termination check must be proved.
 
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
@@ -47,52 +44,99 @@ package Dijkstra with SPARK_Mode is
    package Distances is new SPARK.Containers.Formal.Unbounded_Vectors
      (Index_Type => Positive, Element_Type => Optional_Distance);
    --  One optional distance for each graph vertex.
+   package Paths is new SPARK.Containers.Functional.Infinite_Sequences
+     (Element_Type => Usize, Use_Logical_Equality => True);
+   --  Unbounded sequences of zero-based vertices, indexed from one.
+   use type Paths.Sequence;
    function Size (Graph : Weighted_Graph) return Natural is
      (Adjacencies.Last_Index (Graph.Adj));
    --  Return the number of vertices.
+   function Out_Degree (Graph : Weighted_Graph; U : Positive) return Natural is
+     (Edges.Last_Index (Adjacencies.Element (Graph.Adj, U)))
+     with Pre => U <= Size (Graph);
+   --  Return the number of edges stored for the vertex at storage index U.
+   function Edge_At (Graph : Weighted_Graph; U, I : Positive) return Edge is
+     (Edges.Element (Adjacencies.Element (Graph.Adj, U), I))
+     with Pre => U <= Size (Graph) and then I <= Out_Degree (Graph, U);
+   --  Return the I-th edge stored for the vertex at storage index U.
    function Well_Formed (Graph : Weighted_Graph) return Boolean is
+     ((for all U in 1 .. Size (Graph) =>
+         (for all I in 1 .. Out_Degree (Graph, U) =>
+            Edge_At (Graph, U, I).Target < Usize (Size (Graph))))
+      and then
+        (for all U in 1 .. Size (Graph) =>
+           (for all I in 1 .. Out_Degree (Graph, U) =>
+              (for all J in 1 .. Out_Degree (Graph, U) =>
+                 (if I /= J then
+                    Edge_At (Graph, U, I).Target /= Edge_At (Graph, U, J).Target)))));
+   --  Return whether every target is a vertex and no vertex has two edges
+   --  to the same target.
+   function Has_Edge
+     (Graph : Weighted_Graph; U, V : Usize; W : I64) return Boolean is
+     (U < Usize (Size (Graph))
+      and then
+        (for some I in 1 .. Out_Degree (Graph, Natural (U) + 1) =>
+           Edge_At (Graph, Natural (U) + 1, I).Target = V
+           and then Edge_At (Graph, Natural (U) + 1, I).Weight = W))
+     with Ghost;
+   --  Return whether U has an edge to V of weight W.
+   function Connected (Graph : Weighted_Graph; U, V : Usize) return Boolean is
+     (U < Usize (Size (Graph))
+      and then
+        (for some I in 1 .. Out_Degree (Graph, Natural (U) + 1) =>
+           Edge_At (Graph, Natural (U) + 1, I).Target = V))
+     with Ghost;
+   --  Return whether U has an edge to V. Verus quantifies over a weight W
+   --  with Has_Edge (Graph, U, V, W); the edge found here supplies it.
+   function Is_Path (Graph : Weighted_Graph; P : Paths.Sequence) return Boolean is
+     (Paths.Length (P) > 0
+      and then
+        (for all I in P =>
+           (if I < Paths.Last (P) then
+              Connected (Graph, Paths.Get (P, I), Paths.Get (P, I + 1)))))
+     with Ghost;
+   --  Return whether P is nonempty and each vertex has an edge to the next.
+   function Weight_To
+     (Row : Edges.Vector; V : Usize; Last : Natural) return I64 is
+     (if Last = 0 then 0
+      elsif Edges.Element (Row, Last).Target = V then Edges.Element (Row, Last).Weight
+      else Weight_To (Row, V, Last - 1))
+     with Ghost,
+       Pre => Last <= Edges.Last_Index (Row),
+       Subprogram_Variant => (Decreases => Last);
+   --  Return the weight of an edge to V among the first Last edges of Row.
+   function Edge_Weight (Graph : Weighted_Graph; U, V : Usize) return I64 is
+     (if U < Usize (Size (Graph)) then
+         Weight_To (Adjacencies.Element (Graph.Adj, Natural (U) + 1), V,
+                    Out_Degree (Graph, Natural (U) + 1))
+      else 0)
+     with Ghost;
+   --  Return the weight of the edge from U to V. Verus chooses any W with
+   --  Has_Edge (Graph, U, V, W). In a well-formed graph a vertex has at most
+   --  one edge to V, so the search finds the only such W; where no edge
+   --  exists, Verus leaves the value unspecified and no contract reads it.
+   function Path_Weight
+     (Graph : Weighted_Graph; P : Paths.Sequence) return Big_Integer is
+     (if Paths.Length (P) < 2 then 0
+      else Path_Weight (Graph, Paths.Remove (P, Paths.Last (P)))
+        + Integers.To_Big_Integer
+            (Edge_Weight (Graph, Paths.Get (P, Paths.Last (P) - 1),
+                          Paths.Get (P, Paths.Last (P)))))
+     with Ghost, Subprogram_Variant => (Decreases => Paths.Length (P));
+   --  Return the mathematical sum of the weights of the edges along P.
+   function Weights_Non_Negative (Graph : Weighted_Graph) return Boolean is
+     (for all U in 1 .. Size (Graph) =>
+        (for all I in 1 .. Out_Degree (Graph, U) =>
+           Edge_At (Graph, U, I).Weight >= 0));
+   --  Return whether every edge weight is nonnegative.
+   function Weights_And_Size_Bounded (Graph : Weighted_Graph) return Boolean is
      (Size (Graph) <= 100_000
       and then
         (for all U in 1 .. Size (Graph) =>
-           (for all I in 1 .. Edges.Last_Index (Adjacencies.Element (Graph.Adj, U)) =>
-              Edges.Element (Adjacencies.Element (Graph.Adj, U), I).Target < Usize (Size (Graph))
-              and then Edges.Element (Adjacencies.Element (Graph.Adj, U), I).Weight in 0 .. 100_000
-              and then
-                (for all J in 1 .. Edges.Last_Index (Adjacencies.Element (Graph.Adj, U)) =>
-                   (if I /= J then
-                      Edges.Element (Adjacencies.Element (Graph.Adj, U), I).Target
-                      /= Edges.Element (Adjacencies.Element (Graph.Adj, U), J).Target)))));
-   --  Return the combined Verus well-formedness, weight, and size conditions.
-   function Tight_Edge
-     (Graph : Weighted_Graph; Res : Distances.Vector; U, V : Positive) return Boolean is
-     (Distances.Element (Res, U).Present
-      and then Distances.Element (Res, V).Present
-      and then
-        (for some I in 1 .. Edges.Last_Index (Adjacencies.Element (Graph.Adj, U)) =>
-           Edges.Element (Adjacencies.Element (Graph.Adj, U), I).Target = Usize (V - 1)
-           and then Integers.To_Big_Integer (Distances.Element (Res, V).Distance)
-             = Integers.To_Big_Integer (Distances.Element (Res, U).Distance)
-               + Integers.To_Big_Integer
-                   (Edges.Element (Adjacencies.Element (Graph.Adj, U), I).Weight)))
-     with Ghost,
-       Pre => Well_Formed (Graph) and then Distances.Last_Index (Res) = Size (Graph)
-         and then U <= Size (Graph) and then V <= Size (Graph);
-   --  Return whether an edge realizes equality between finite endpoint distances.
-   function Tight_Path
-     (Graph : Weighted_Graph; Res : Distances.Vector; Start, V : Positive;
-      Steps : Natural) return Boolean is
-     (if V = Start then
-         Distances.Element (Res, V).Present
-         and then Distances.Element (Res, V).Distance = 0
-      elsif Steps = 0 then False
-      else (for some U in 1 .. Size (Graph) =>
-              Tight_Edge (Graph, Res, U, V)
-              and then Tight_Path (Graph, Res, Start, U, Steps - 1)))
-     with Ghost,
-       Pre => Well_Formed (Graph) and then Distances.Last_Index (Res) = Size (Graph)
-         and then Start <= Size (Graph) and then V <= Size (Graph),
-       Subprogram_Variant => (Decreases => Steps);
-   --  Return whether a tight path of at most Steps edges reaches V from Start.
+           (for all I in 1 .. Out_Degree (Graph, U) =>
+              Edge_At (Graph, U, I).Weight in -100_000 .. 100_000)));
+   --  Return whether the graph has at most 100,000 vertices and every edge
+   --  weight has absolute value at most 100,000.
    --  </preamble>
 
    --  <helpers>
@@ -101,40 +145,85 @@ package Dijkstra with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   procedure Shortest_Paths
-     (Graph : Weighted_Graph; Start : Usize; Res : out Distances.Vector)
-     with Always_Terminates => False,
-       Pre => Well_Formed (Graph) and then Start < Usize (Size (Graph)),
-       Post => Distances.Last_Index (Res) = Size (Graph)
-         and then Distances.Element (Res, Natural (Start) + 1).Present
-         and then Distances.Element (Res, Natural (Start) + 1).Distance = 0
-         and then
-           (for all V in 1 .. Size (Graph) =>
-              (if Distances.Element (Res, V).Present then
-                 Tight_Path (Graph, Res, Natural (Start) + 1, V, Size (Graph) - 1)))
-         and then
-           (for all U in 1 .. Size (Graph) =>
-              (if Distances.Element (Res, U).Present then
-                 (for all I in 1 .. Edges.Last_Index (Adjacencies.Element (Graph.Adj, U)) =>
-                    Distances.Element
-                      (Res, Natural (Edges.Element (Adjacencies.Element (Graph.Adj, U), I).Target) + 1).Present
-                    and then
-                      Integers.To_Big_Integer
-                        (Distances.Element
-                          (Res, Natural (Edges.Element (Adjacencies.Element (Graph.Adj, U), I).Target) + 1).Distance)
-                      <= Integers.To_Big_Integer (Distances.Element (Res, U).Distance)
-                        + Integers.To_Big_Integer
-                            (Edges.Element (Adjacencies.Element (Graph.Adj, U), I).Weight))));
-   --  Return attainable shortest distances, with None exactly for unreachable vertices.
+   function Shortest_Paths
+     (Graph : Weighted_Graph; Start : Usize) return Distances.Vector
+     with Pre => Well_Formed (Graph)
+         and then Start < Usize (Size (Graph))
+         and then Weights_Non_Negative (Graph)
+         and then Weights_And_Size_Bounded (Graph),
+       Post => Distances.Last_Index (Shortest_Paths'Result) = Size (Graph);
+   --  Return one optional distance per vertex: the weight of a shortest path
+   --  from Start, or None for a vertex no path reaches. Witness_Path and
+   --  Lemma_No_Shorter state that property of the result.
+
+   function Witness_Path
+     (Graph : Weighted_Graph; Start, V : Usize) return Paths.Sequence
+     with Ghost,
+       Subprogram_Variant => (Decreases => Size (Graph)),
+       Pre => Well_Formed (Graph)
+         and then Start < Usize (Size (Graph))
+         and then Weights_Non_Negative (Graph)
+         and then Weights_And_Size_Bounded (Graph)
+         and then V < Usize (Size (Graph))
+         and then Distances.Element
+           (Shortest_Paths (Graph, Start), Natural (V) + 1).Present,
+       Post => Is_Path (Graph, Witness_Path'Result)
+         and then Paths.Get (Witness_Path'Result, 1) = Start
+         and then Paths.Get
+           (Witness_Path'Result, Paths.Last (Witness_Path'Result)) = V
+         and then Path_Weight (Graph, Witness_Path'Result)
+           = Integers.To_Big_Integer
+               (Distances.Element
+                  (Shortest_Paths (Graph, Start), Natural (V) + 1).Distance);
+   --  Return a path from Start to V whose weight is the distance reported
+   --  for V: every reported distance is attained.
+
+   procedure Lemma_No_Shorter
+     (Graph : Weighted_Graph; Start : Usize; P : Paths.Sequence)
+     with Ghost,
+       Always_Terminates,
+       Subprogram_Variant => (Decreases => Paths.Length (P)),
+       Pre => Well_Formed (Graph)
+         and then Start < Usize (Size (Graph))
+         and then Weights_Non_Negative (Graph)
+         and then Weights_And_Size_Bounded (Graph)
+         and then Is_Path (Graph, P)
+         and then Paths.Get (P, 1) = Start,
+       Post => Paths.Get (P, Paths.Last (P)) < Usize (Size (Graph))
+         and then Distances.Element
+           (Shortest_Paths (Graph, Start),
+            Natural (Paths.Get (P, Paths.Last (P))) + 1).Present
+         and then Path_Weight (Graph, P)
+           >= Integers.To_Big_Integer
+                (Distances.Element
+                   (Shortest_Paths (Graph, Start),
+                    Natural (Paths.Get (P, Paths.Last (P))) + 1).Distance);
+   --  Prove that any path from Start ends at a vertex with a reported
+   --  distance, and weighs at least that distance: no path is shorter, and
+   --  a vertex reported as None is reached by no path.
    --  </spec>
 end Dijkstra;
 
 package body Dijkstra with SPARK_Mode is
    --  <code>
-   procedure Shortest_Paths
-     (Graph : Weighted_Graph; Start : Usize; Res : out Distances.Vector) is
+   function Shortest_Paths
+     (Graph : Weighted_Graph; Start : Usize) return Distances.Vector is
    begin
       raise Program_Error;
+      return Distances.Empty_Vector;
    end Shortest_Paths;
+
+   function Witness_Path
+     (Graph : Weighted_Graph; Start, V : Usize) return Paths.Sequence is
+   begin
+      raise Program_Error;
+      return Paths.Empty_Sequence;
+   end Witness_Path;
+
+   procedure Lemma_No_Shorter
+     (Graph : Weighted_Graph; Start : Usize; P : Paths.Sequence) is
+   begin
+      raise Program_Error;
+   end Lemma_No_Shorter;
    --  </code>
 end Dijkstra;
