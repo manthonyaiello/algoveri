@@ -4,9 +4,11 @@ with SPARK.Containers.Functional.Maps;
 
 package Segmenttree_Modify with SPARK_Mode is
    --  Point updates on an owned segment tree of unsigned 64-bit values.
+   pragma Unevaluated_Use_Of_Old (Allow);
 
-   --  Candidate acceptance requires every termination check to be proved.
-   --  Functions have an implicit Always_Terminates => True contract.
+   --  Candidate acceptance requires a complete termination proof with
+   --  Always_Terminates => True set on the entry in an analysis copy.
+   --  Every termination check must be proved.
 
    --  <preamble>
    subtype U64 is Interfaces.Unsigned_64;
@@ -79,26 +81,26 @@ package Segmenttree_Modify with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Modify (T : access constant Node; Index, Value : U64) return Tree
-     with Pre => Is_Segment_Tree (T)
+   procedure Modify (T : in out Tree; Index, Value : U64)
+     with Always_Terminates => False,
+       Pre => Is_Segment_Tree (T)
          and then T.Low <= Index and then Index < T.High,
-       Post => Is_Segment_Tree (Modify'Result)
-         and then Modify'Result.Low = T.Low
-         and then Modify'Result.High = T.High
+       Post => Is_Segment_Tree (T)
+         and then T.Low = T.Low'Old
+         and then T.High = T.High'Old
          and then
-           (for all K in U64 range T.Low .. T.High - 1 =>
-              Maps.Get (View (Modify'Result), K) =
-                (if K = Index then Value else Maps.Get (View (T), K)));
-   --  Return a valid tree with Index updated and every other leaf preserved.
+           (for all K in U64 range T.Low'Old .. T.High'Old - 1 =>
+              Maps.Get (View (T), K) =
+                (if K = Index then Value else Maps.Get (View (T)'Old, K)));
+   --  Replace the owned tree with a valid tree whose selected leaf is updated.
    --  </spec>
 end Segmenttree_Modify;
 
 package body Segmenttree_Modify with SPARK_Mode is
    --  <code>
-   function Modify (T : access constant Node; Index, Value : U64) return Tree is
+   procedure Modify (T : in out Tree; Index, Value : U64) is
    begin
       raise Program_Error;
-      return null;
    end Modify;
    --  </code>
 end Segmenttree_Modify;

@@ -1,15 +1,29 @@
-Given a valid owned segment tree with unsigned 64-bit values and endpoints,
-return a valid tree covering the same half-open interval after changing the
-leaf at Index to Value. Index lies in the input interval. Every other leaf
-retains its input value. Each internal node stores the maximum of its children.
+Implement and verify a point update on an owned segment tree in SPARK.
+Values, leaf indices and interval endpoints have the full unsigned 64-bit
+range. Each child is an owned access value; null corresponds to None.
 
-View is a SPARKlib functional map of leaf indices to values. Validity requires
-exactly the interval as its domain and bounds all leaf values by the stored
-maximum. The pointwise postcondition over that finite interval, together with
-result validity and equal endpoints, states equality to the input map with
-Index replaced. Integer keys outside the unsigned range cannot occur in View.
+A valid tree has a nonempty half-open interval [Low, High). A leaf has
+High = Low + 1. An internal node has two valid children whose intervals
+partition its interval at the mathematical midpoint (Low + High) / 2,
+and stores the maximum of their values. View is the SPARKlib functional
+map of leaf indices to values; its domain is exactly the node's interval,
+and all its values are at most the node's stored maximum. Merge expresses
+the left-biased map union in the original recursive view definition.
 
-Use Ada 2022 and FSF GNATprove 16.1.0 with SPARKlib 16.1.0. Prove all runtime,
-functional and termination checks. Functions have implicit termination
-requirements. Keep the preamble and operation contract fixed; place candidate
-helpers and proofs in their designated sections.
+Modify takes ownership of the valid non-null tree through an in out
+parameter, corresponding to the original box passed by value. Index lies
+in the input tree's interval. Replace that tree with a valid tree covering
+the same interval, whose leaf at Index has Value and whose other leaves
+retain their input values. The contract permits reusing the owned nodes.
+The old endpoints and View (T)'Old describe the input tree before the call.
+Together, validity, equal endpoints and the bounded pointwise postcondition
+state the original extensional map-update equality. Integer keys outside
+the unsigned range cannot occur in a view.
+
+Fill the code block and add any needed helpers or proofs inside their tagged
+blocks. Preserve the supplied preamble and contract. The project uses Ada 2022.
+
+Candidate acceptance requires a complete termination proof with
+Always_Terminates => True set on Modify in an analysis copy. Supply proved
+variants for unbounded loops and recursion; finite discrete for loops may
+terminate structurally. Every unproved check rejects the candidate.
