@@ -1,0 +1,8 @@
+Implement binary search tree membership search. Preserve the public declarations and contracts. Use the BST ordering to follow only the left or right child when the query differs from the current value. The input tree is borrowed and must remain unchanged.
+
+Values use the full unsigned 64-bit machine range. Null represents an empty tree. Values is the SPARKlib set union of the child views with the current value included. All_Less and All_Greater state the original strict subtree ordering recursively.
+
+Prove the result equals membership in Values for every input satisfying Is_Bst, including the empty tree. Supply any private helper contracts, lemmas and termination measures in the solver sections. Prove termination of every operation and helper. Do not use assumptions, verification bypasses, imports or assertion-policy changes in solver sections.
+
+The project uses Ada 2022 and FSF GNATprove 16.1.0 with SPARKlib 16.1.0.
+
