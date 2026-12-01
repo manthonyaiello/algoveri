@@ -1,0 +1,17 @@
+Implement and verify dequeue for a circular buffer in SPARK. Return a record
+containing the removed element and the updated buffer. The element type is
+generic. The backing vector is a SPARKlib sequence with one-based indices;
+head, length and capacity have the full 64-bit usize range.
+
+The input buffer is valid and nonempty: capacity is positive, backing storage
+has exactly that capacity, head is below capacity, and length is at most
+capacity. Return the first element of the old logical sequence. The returned
+buffer must be valid, with logical sequence equal to the old sequence with
+its first element removed. Length and pointwise suffix equality express that
+sequence equality. Circular_Index implements mathematical addition modulo
+capacity without machine overflow.
+
+Fill the code block and add any needed helpers and proofs in their tagged
+blocks. Preserve the preamble and contract. Prove every check, including
+termination of the operation and any helpers. Functions terminate implicitly;
+use proved variants for unbounded loops or recursion as needed.
