@@ -1,0 +1,17 @@
+Implement and verify matrix multiplication in SPARK.
+
+A and B are rectangular matrices of unsigned 64-bit elements. Each has
+between one and ten rows. A's column count equals B's row count; B has
+between zero and ten columns. Every input element is at most 100.
+
+Return a matrix with A's row count and B's column count. Every result cell
+equals the mathematical dot product of the corresponding row of A and
+column of B. Dot_Product sums the first K products using mathematical
+integers. Rows and matrices use SPARKlib vectors with one-based indices.
+
+Fill the code block and add any needed helpers or proofs inside their tagged
+blocks. Preserve the supplied preamble and contract. The project uses Ada 2022.
+
+Candidate acceptance requires a complete termination proof. Functions have
+an implicit Always_Terminates => True contract. Supply proved variants for
+unbounded loops and recursion. Every unproved check rejects the candidate.
