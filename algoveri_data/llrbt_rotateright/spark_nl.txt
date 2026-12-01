@@ -1,0 +1,5 @@
+Implement Fixup_Rotate_Right by rotating the owned tree right around its red left child. Preserve the strict BST order, the mathematical set of u64 values, black height (including the invalid sentinel -1), and the old root color. The old root becomes a red right child.
+
+The precondition requires only a nonempty BST with a red left child; it does not require a valid red-black tree. Verus and Dafny agree on this contract. Lean uses a conditional black-height guarantee; the majority contract requires unconditional equality.
+
+Use the full u64 range and the supplied SPARKlib set model. Fill the helpers, proofs and code sections without changing the preamble or contract. Prove all checks, including the termination required by Always_Terminates. Do not use Assume, Annotate, Import, SPARK_Mode (Off), or assertion-policy changes. Ada 2022 is enabled. SPARKlib_Full ghost definitions require compilation without -gnata.
