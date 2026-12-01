@@ -29,22 +29,22 @@ package Stack_Push with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Push
-     (Stack : Verifiable_Stack; Value : Element_Type) return Verifiable_Stack
-     with Pre => Is_Valid (Stack),
-       Post => Is_Valid (Push'Result)
-         and then View (Push'Result) = Sequences.Add (View (Stack), Value);
-   --  Return Stack with Value appended at the top.
+   procedure Push
+     (Stack : in out Verifiable_Stack; Value : Element_Type)
+     with Always_Terminates,
+       Pre => Is_Valid (Stack),
+       Post => Is_Valid (Stack)
+         and then View (Stack) = Sequences.Add (View (Stack'Old), Value);
+   --  Append Value at the top of Stack.
    --  </spec>
 end Stack_Push;
 
 package body Stack_Push with SPARK_Mode is
    --  <code>
-   function Push
-     (Stack : Verifiable_Stack; Value : Element_Type) return Verifiable_Stack is
+   procedure Push
+     (Stack : in out Verifiable_Stack; Value : Element_Type) is
    begin
       raise Program_Error;
-      return Stack;
    end Push;
    --  </code>
 end Stack_Push;
