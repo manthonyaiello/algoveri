@@ -1,0 +1,9 @@
+Implement and verify Aho-Corasick search for all occurrences of multiple byte patterns in a byte text. Build a trie, compute longest proper suffix failure links by breadth-first traversal, and scan the text through trie transitions and failure links, reporting terminal patterns on the failure chain.
+
+The text length, number of patterns, and each individual pattern length are strictly less than 1,000,000; there is at least one pattern. Bytes use the full unsigned 8-bit range. Pattern identifiers and match offsets use unsigned 64-bit machine integers. Input vectors use one-based SPARKlib storage; returned identifiers and offsets are zero-based. Results use SPARKlib functional vectors with 64-bit storage indices to accommodate the full permitted output population.
+
+Ac_Automata_Search is a function returning (pattern identifier, start offset) pairs. Its postcondition states soundness: each pair names an existing pattern equal to the text slice at that offset. Lemma_Complete is a terminating ghost procedure taking mathematical pattern and offset parameters; it states completeness for every valid occurrence. Its existential ranges over the finite result vector. Prove termination of the operation and all ghost code as part of acceptance.
+
+Empty patterns match at every boundary, including the end of the text. Duplicate patterns retain their distinct identifiers, and overlapping occurrences must be found. The contract imposes no result ordering or uniqueness requirement. The original formal contracts agree on these conditions. Their per-pattern bounds, rather than a bound on the sum of pattern lengths in the original prose, govern this template.
+
+The preamble defines only types, input bounds, and the matching relation. Put implementation helpers in the helper section and their proofs in the proof or code sections. Use Ada 2022. Solver sections must contain no Assume, Annotate, SPARK_Mode (Off), Import, or assertion-policy changes.
