@@ -1,0 +1,14 @@
+Implement and verify insertion sort over signed 32-bit values. Return a
+nondecreasing permutation of the input, including for empty vectors and
+duplicate values. Use the full machine element range with no input bounds.
+
+The existential index permutation is expressed in Skolem form:
+Witness_Permutation returns an unbounded mathematical sequence of distinct
+one-based source positions relating Sort (V) to V. Subtract one from each
+certificate value to obtain the zero-based permutation in the Verus spec.
+
+Fill the helpers, proofs and code sections while preserving the preamble
+and public contracts. Prove every check, including termination of the main
+function, ghost witness, helpers and loops. Verification bypasses such as
+Assume, Import, Annotate, disabling SPARK, or assertion-policy changes are
+not permitted in solver sections.
