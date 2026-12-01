@@ -1,0 +1,28 @@
+Implement and verify the maximum flow value of a directed graph with edge
+capacities, using the Edmonds-Karp algorithm, in SPARK. Graph vertices are
+zero-based unsigned 64-bit indices. Adjacency storage uses one-based SPARKlib
+vectors. Capacities and the returned value are signed 64-bit integers. The
+graph is well formed (every edge target is a vertex and no vertex has two
+edges to the same target), it has at most 1,000 vertices, every capacity is
+between 0 and 100,000, and the source S and sink T are distinct vertices.
+
+Max_Flow_Value returns the value of a maximum flow from S to T: the net flow
+out of S in a valid flow that no valid flow exceeds. A flow is a SPARKlib
+functional map from pairs of mathematical integers to mathematical integers;
+it is valid when every entry is nonnegative, every positive entry lies on an
+edge within its capacity, and flow in equals flow out at every vertex but S
+and T. SPARK cannot quantify over flow maps, so that property is stated by
+two ghost subprograms that you must also implement and prove:
+
+- Witness_Flow returns a valid flow whose value is the returned value.
+- Lemma_No_Larger_Flow proves, for any valid flow, that its value is at most
+  the returned value.
+
+Algorithm: follow the Edmonds-Karp strategy, which repeatedly finds a
+shortest augmenting path from S to T in the residual graph by breadth-first
+search and sends as much flow as it allows. Max_Flow_Value is a function, so
+its loops must be shown to terminate, and the lemma and the witness must
+terminate too.
+
+Fill the code block and add helpers and proofs inside their tagged blocks.
+Preserve the supplied preamble, bounds, and contracts.
