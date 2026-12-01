@@ -6,6 +6,7 @@ generic
 package Queue_Enqueue with SPARK_Mode is
    --  A queue whose logical order is its backing sequence order.
    --  Enqueue extends the queue in place and always terminates.
+   pragma Unevaluated_Use_Of_Old (Allow);
 
    --  <preamble>
    package Sequences is new SPARK.Containers.Functional.Infinite_Sequences
