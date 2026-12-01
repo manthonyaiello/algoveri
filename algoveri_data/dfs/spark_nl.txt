@@ -2,4 +2,4 @@ Implement Dfs_Check_Reachability to return True exactly when the directed adjace
 
 The main operation is a function. The unbounded existential over paths is stated by the terminating ghost function Witness_Path: whenever the result is True, it supplies a nonempty path with the required endpoints. The converse is stated by the terminating ghost procedure Lemma_Reachable: for any supplied nonempty path with those endpoints, the result is True. A singleton path establishes reachability from a vertex to itself.
 
-Supply bodies for all three entries and any needed helpers or proofs in the tagged solver regions. Prove all checks, including termination, with Always_Terminates => True on procedure entries in an analysis copy. SPARK requires function termination automatically; FSF 16.1.0 accepts Always_Terminates only on procedures. The project uses Ada 2022 and SPARKlib 16.1.0.
+Supply bodies for all three entries and any needed helpers or proofs in the tagged solver regions. Prove all checks, including termination: SPARK requires function termination, and Lemma_Reachable carries Always_Terminates. The project uses Ada 2022 and SPARKlib 16.1.0.

@@ -5,10 +5,6 @@ with SPARK.Containers.Functional.Infinite_Sequences;
 package Dfs with SPARK_Mode is
    --  Reachability in a directed adjacency-list graph.
 
-   --  Candidate acceptance requires a complete termination proof with
-   --  Always_Terminates => True on procedure entries in an analysis copy.
-   --  Function termination is required by SPARK.
-
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  The full 64-bit machine vertex range.
@@ -90,7 +86,6 @@ package Dfs with SPARK_Mode is
    function Witness_Path
      (G : Graph; Start, Target : Usize) return Vertices.Sequence
      with Ghost,
-       Subprogram_Variant => (Decreases => Size (G)),
        Pre => Well_Formed (G)
          and then Start < Usize (Size (G))
          and then Target < Usize (Size (G))
@@ -104,7 +99,6 @@ package Dfs with SPARK_Mode is
    procedure Lemma_Reachable
      (G : Graph; Start, Target : Usize; P : Vertices.Sequence)
      with Ghost, Always_Terminates,
-       Subprogram_Variant => (Decreases => Vertices.Length (P)),
        Pre => Well_Formed (G)
          and then Start < Usize (Size (G))
          and then Target < Usize (Size (G))
