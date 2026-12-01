@@ -1,0 +1,20 @@
+Implement and verify the Euclidean algorithm for the greatest common divisor
+of two unsigned 64-bit integers. Inputs cover the full u64 range; there is
+no precondition on them. Return zero for (0, 0).
+
+Witness_Factor supplies a nonnegative mathematical quotient for each input
+by the returned divisor. Lemma_Greatest states the universal greatest-divisor
+property for an arbitrary natural D. Divides expresses natural divisibility
+using remainder: zero divides exactly zero; a positive D divides N exactly
+when N mod D is zero. The corresponding existential factor is N / D (zero
+when D is zero). These contracts characterize the unique greatest common
+divisor on nonzero input pairs, as in Verus and Dafny, and Nat.gcd in Lean.
+
+Fill the code block and add needed helpers and proofs in their tagged
+blocks. Preserve the supplied preamble and contracts. The project uses
+Ada 2022 and SPARKlib mathematical integers.
+
+Candidate acceptance requires a complete termination proof. Functions
+terminate implicitly, and the public ghost lemma carries Always_Terminates.
+Supply proved loop and recursive helper variants without adding a variant
+to the public lemma. Every unproved check rejects the candidate.
