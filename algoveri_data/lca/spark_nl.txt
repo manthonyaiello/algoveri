@@ -1,0 +1,24 @@
+Implement and verify lowest common ancestor search in SPARK. The input is a
+binary tree with distinct unsigned 64-bit node values. Both queried values
+P and Q occur in the tree; they may be equal. The root is read-only, and
+the tree must remain unchanged.
+
+Lowest_Common_Ancestor returns Some(A), where A identifies a node whose
+subtree contains both P and Q. Every common ancestor must have depth at
+most the depth of A. A node is its own ancestor. The postcondition checks
+optimality over the tree's value set using the executable SPARKlib iterator.
+Every common ancestor is a value in that set, so this states the same
+optimality requirement as ranging over all unsigned 64-bit values.
+
+Trees use owned access values for their child subtrees, with null
+representing None. Value sets use SPARKlib functional sets. Depths are
+mathematical integers, with -1 representing an absent node.
+
+The main function and every candidate helper must terminate. Functions
+have mandatory termination in SPARK. Ghost lemma procedures must carry
+Always_Terminates. Choose helper and loop termination measures and prove
+every termination check; the supplied contract leaves the recursion
+strategy to the candidate. Every unproved check rejects the candidate.
+
+Fill the tagged code block and add helpers and proofs only inside their
+tagged blocks. Preserve the supplied preamble, bounds, and contracts.
