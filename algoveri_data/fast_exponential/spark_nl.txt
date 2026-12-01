@@ -1,0 +1,13 @@
+Implement exponentiation by squaring in SPARK with O(log e) arithmetic
+operations. The base b and exponent e are unsigned 64-bit integers. The
+precondition requires the mathematical power b^e to fit in unsigned 64 bits;
+return that exact value. The zeroth power, including 0^0, is one.
+
+Fill the tagged code block and add any needed helper or proof declarations
+inside their tagged blocks. Preserve the supplied preamble and contract.
+The recursive mathematical definition uses arbitrary-precision natural
+values and the machine exponent domain of the operation.
+
+Candidate acceptance requires a complete proof, including termination.
+Supply proved variants for unbounded loops and recursion. Functions
+terminate implicitly. Every unproved check rejects the candidate.
