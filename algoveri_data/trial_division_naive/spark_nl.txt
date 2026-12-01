@@ -1,0 +1,8 @@
+Implement and verify Check_Prime by naively testing divisibility for every
+integer from 2 through N - 1, returning False as soon as a divisor is found.
+Return False for 0 and 1, and True exactly for primes. N spans the full
+unsigned 64-bit range. Prove absence of runtime errors and termination.
+
+Preserve the preamble and the main contract. Put implementation and proof
+annotations in the code, helpers and proofs sections. Do not use Assume,
+Annotate, SPARK_Mode Off, Import or assertion-policy changes.
