@@ -91,7 +91,7 @@ package Push_Relabel with SPARK_Mode is
      (for all K of F =>
         (if Flow_Maps.Get (F, K) > 0 then
            Fits_Capacity (Graph, K.U, K.V, Flow_Maps.Get (F, K))))
-     with Ghost;
+     with Ghost => SPARKlib_Full;
    --  Return whether every positive entry of F lies on an edge and is at
    --  most its capacity.
    function Sum_Flow_Out
@@ -135,7 +135,7 @@ package Push_Relabel with SPARK_Mode is
      (Respects_Capacity (Graph, F)
       and then Is_Conserved (Graph, F, S, T)
       and then (for all K of F => Flow_Maps.Get (F, K) >= 0))
-     with Ghost;
+     with Ghost => SPARKlib_Full;
    --  Return whether F is a flow from S to T: within capacity, conserved
    --  and nonnegative.
    function Flow_Val
@@ -171,7 +171,7 @@ package Push_Relabel with SPARK_Mode is
 
    function Witness_Flow
      (Graph : Capacity_Graph; S, T : Usize) return Flow_Map
-     with Ghost,
+     with Ghost => SPARKlib_Full,
        Pre => Well_Formed (Graph)
          and then Capacities_Bounded (Graph)
          and then S < Usize (Size (Graph))
@@ -186,7 +186,7 @@ package Push_Relabel with SPARK_Mode is
 
    procedure Lemma_No_Larger_Flow
      (Graph : Capacity_Graph; S, T : Usize; Other : Flow_Map)
-     with Ghost,
+     with Ghost => SPARKlib_Full,
        Always_Terminates,
        Pre => Well_Formed (Graph)
          and then Capacities_Bounded (Graph)

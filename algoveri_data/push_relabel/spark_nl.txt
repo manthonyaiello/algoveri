@@ -22,5 +22,7 @@ procedure entries are checked with Always_Terminates => True. Supply proved
 variants for unbounded loops and recursion; finite discrete for loops may
 terminate structurally. Every unproved check rejects the candidate.
 
-Use Ada 2022 with SPARKlib 16.1.0 in full mode. Functional map iteration
-requires the SPARKlib_Full ghost level; the project omits -gnata.
+Use Ada 2022 with SPARKlib 16.1.0 in full mode. Respects_Capacity,
+Is_Valid_Flow, Witness_Flow and Lemma_No_Larger_Flow are ghost code at
+assertion level SPARKlib_Full, because they quantify over functional maps
+or their contracts do; the project omits -gnata.
