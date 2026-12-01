@@ -1,0 +1,26 @@
+Implement and verify the Knuth-Morris-Pratt (KMP) algorithm in SPARK: find
+every occurrence of a needle (pattern) in a haystack (text). Both are
+SPARKlib vectors of bytes with one-based element indices, each shorter than
+1,000,000. The result is a SPARKlib vector of unsigned 64-bit zero-based
+match offsets.
+
+Matches_At states that the needle occurs at a mathematical offset. The
+contract has two parts:
+
+- Soundness is the postcondition of Kmp_Search: every returned offset is a
+  match.
+- Completeness quantifies over all mathematical integers, so it is stated by
+  a ghost lemma that you must also implement and prove: Lemma_Complete
+  proves, for any offset at which the needle occurs, that Kmp_Search returns
+  that offset.
+
+Requirements: compute the longest-prefix-suffix (failure) table of the
+needle, and use it in the search loop to skip comparisons after a mismatch,
+so that the search runs in linear time. Prove that the table satisfies its
+definition and that a skip never passes over a match.
+
+Kmp_Search is a function, so its loops must be shown to terminate, and the
+lemma must terminate too.
+
+Fill the code block and add helpers and proofs inside their tagged blocks.
+Preserve the supplied preamble, bounds, and contracts.
