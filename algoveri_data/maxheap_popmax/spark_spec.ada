@@ -5,9 +5,6 @@ with SPARK.Containers.Functional.Multisets;
 package Maxheap_Popmax with SPARK_Mode is
    --  Removal from a binary max heap with separate backing storage.
 
-   --  Candidate acceptance requires proving Pop_Max's implicit termination
-   --  obligation, including termination of every helper it calls.
-
    --  <preamble>
    subtype U32 is Interfaces.Unsigned_32;
    --  The full Verus u32 element range.
@@ -50,13 +47,6 @@ package Maxheap_Popmax with SPARK_Mode is
          and then Storage_Index'Base (Heap.Len) <= Sequences.Last (Heap.Storage),
        Subprogram_Variant => (Decreases => Heap.Len);
    --  Return the multiset of active heap elements.
-   type Pop_Result is record
-      Heap : Binary_Max_Heap;
-      --  Heap after removal.
-      Max : U32;
-      --  Removed maximum value.
-   end record;
-   --  Updated heap and the value removed from it.
    --  </preamble>
 
    --  <helpers>
@@ -65,25 +55,25 @@ package Maxheap_Popmax with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Pop_Max (Heap : Binary_Max_Heap) return Pop_Result
-     with Pre => Is_Heap (Heap) and then Heap.Len > 0,
-       Post => Is_Heap (Pop_Max'Result.Heap)
-         and then Pop_Max'Result.Heap.Len = Heap.Len - 1
+   procedure Pop_Max (Heap : in out Binary_Max_Heap; Max : out U32)
+     with Always_Terminates,
+       Pre => Is_Heap (Heap) and then Heap.Len > 0,
+       Post => Is_Heap (Heap)
+         and then Heap.Len = Heap'Old.Len - 1
          and then
-           (for all I in Storage_Index range 1 .. Storage_Index (Heap.Len) =>
-              Pop_Max'Result.Max >= Sequences.Get (Heap.Storage, I))
-         and then View (Pop_Max'Result.Heap) = Bags.Difference
-           (View (Heap), Bags.Add (Bags.Empty_Multiset, Pop_Max'Result.Max));
-   --  Return a heap with one occurrence of its greatest active value removed.
+           (for all I in Storage_Index range 1 .. Storage_Index (Heap'Old.Len) =>
+              Max >= Sequences.Get (Heap'Old.Storage, I))
+         and then View (Heap) = Bags.Difference
+           (View (Heap'Old), Bags.Add (Bags.Empty_Multiset, Max));
+   --  Remove and return one greatest active value while preserving heap order.
    --  </spec>
 end Maxheap_Popmax;
 
 package body Maxheap_Popmax with SPARK_Mode is
    --  <code>
-   function Pop_Max (Heap : Binary_Max_Heap) return Pop_Result is
+   procedure Pop_Max (Heap : in out Binary_Max_Heap; Max : out U32) is
    begin
       raise Program_Error;
-      return (Heap => Heap, Max => 0);
    end Pop_Max;
    --  </code>
 end Maxheap_Popmax;
