@@ -18,8 +18,7 @@ There is no bound on key length or trie depth.
 Fill the code block and add helpers or proofs inside their tagged blocks.
 Preserve the supplied model and contract.
 
-Candidate acceptance requires a complete termination proof. The evaluator
-analyzes the entry with Always_Terminates => True while preserving the supplied
-preconditions, postconditions, and model definitions. Supply proved variants
-for unbounded loops and recursion; finite discrete for loops may terminate
-structurally. Every unproved check rejects the candidate.
+Prove Insert's Always_Terminates contract, including termination of every
+helper and model. Supply proved variants for unbounded loops and recursion;
+finite discrete for loops may terminate structurally. Prove all runtime
+checks and postconditions. Every unproved check rejects the candidate.

@@ -96,7 +96,7 @@ package Trie_Insert with SPARK_Mode is
 
    --  <spec>
    procedure Insert (T : in out Tree; Key : Keys.Sequence)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => Opt_Well_Formed (T),
        Post => T /= null and then Well_Formed (T) and then not Is_Empty (T)
          and then View (T) = Key_Sets.Union
