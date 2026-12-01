@@ -1,0 +1,8 @@
+Implement and prove integer exponentiation for unsigned 64-bit inputs B and E.
+The precondition admits exactly the inputs whose mathematical power fits in
+an unsigned 64-bit result. Return that power, including 0 ** 0 = 1.
+
+Fill the helpers, proofs and code sections. Preserve the preamble and the
+operation contract. Prove termination of the implementation and every helper;
+functions terminate implicitly. Do not use assumptions, imported proof axioms,
+verification annotations, SPARK_Mode Off or assertion-policy changes.
