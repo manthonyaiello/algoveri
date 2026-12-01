@@ -1,0 +1,16 @@
+Implement and verify naive byte-pattern search in SPARK. Haystack and
+Needle are SPARKlib vectors of unsigned 8-bit machine values, each with
+length strictly below 1,000,000. Return a SPARKlib vector of unsigned
+64-bit machine offsets.
+
+Every returned offset must match the entire Needle, and every matching
+offset must occur in the result. Offsets are zero-based; vector storage
+indices are one-based. Order and multiplicity are unrestricted. An empty
+Needle matches at every offset from zero through Haystack's length,
+inclusive. A Needle longer than Haystack has no matches.
+
+Fill the code block with the naive search algorithm, adding helpers and
+proofs in their tagged blocks. Preserve the preamble, bounds and contract.
+Prove termination of the function and all candidate helpers, choosing any
+necessary loop or helper recursion measures. Every unproved check rejects
+the candidate. The project uses Ada 2022 and SPARKlib 16.1.0.
