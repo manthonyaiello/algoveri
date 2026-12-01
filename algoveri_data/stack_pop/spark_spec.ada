@@ -22,13 +22,6 @@ package Stack_Pop with SPARK_Mode is
    --  Return the stored sequence in bottom-to-top order.
    function Is_Valid (Stack : Verifiable_Stack) return Boolean is (True);
    --  Return the unconditional validity predicate of a vector-backed stack.
-   type Pop_Result is record
-      Value : Element_Type;
-      --  Element removed from the top.
-      Rest : Verifiable_Stack;
-      --  Stack after removing its top.
-   end record;
-   --  The popped value and the remaining stack.
    --  </preamble>
 
    --  <helpers>
@@ -37,23 +30,23 @@ package Stack_Pop with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Pop (Stack : Verifiable_Stack) return Pop_Result
-     with Pre => Is_Valid (Stack) and then Sequences.Length (View (Stack)) > 0,
-       Post => Is_Valid (Pop'Result.Rest)
-         and then Pop'Result.Value = Sequences.Get
-           (View (Stack), Sequences.Last (View (Stack)))
-         and then View (Pop'Result.Rest) = Sequences.Remove
-           (View (Stack), Sequences.Last (View (Stack)));
-   --  Return the top value and the stack's preceding sequence.
+   procedure Pop (Stack : in out Verifiable_Stack; Value : out Element_Type)
+     with Always_Terminates,
+       Pre => Is_Valid (Stack) and then Sequences.Length (View (Stack)) > 0,
+       Post => Is_Valid (Stack)
+         and then Value = Sequences.Get
+           (View (Stack)'Old, Sequences.Last (View (Stack)'Old))
+         and then View (Stack) = Sequences.Remove
+           (View (Stack)'Old, Sequences.Last (View (Stack)'Old));
+   --  Remove the top of Stack and return the removed element in Value.
    --  </spec>
 end Stack_Pop;
 
 package body Stack_Pop with SPARK_Mode is
    --  <code>
-   function Pop (Stack : Verifiable_Stack) return Pop_Result is
+   procedure Pop (Stack : in out Verifiable_Stack; Value : out Element_Type) is
    begin
       raise Program_Error;
-      return (Value => Sequences.Get (Stack.Data, 1), Rest => Stack);
    end Pop;
    --  </code>
 end Stack_Pop;
