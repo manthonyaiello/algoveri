@@ -1,0 +1,15 @@
+Implement and verify byte-key membership search in an owned trie. Follow the
+key's bytes through the children and inspect the terminal marker after its last
+byte. An absent subtree does not contain any key. The owning tree parameter
+corresponds to the consumed Option<Box<Node>> in Verus; Result describes its
+entry view. All three originals require the same pruned, well-formed trie and
+byte-valued key. The 256-slot owned array encodes the original child length.
+
+Keep the preamble and operation contract fixed. Put helper declarations and
+proofs in their designated sections and the implementation in <code>. Prove
+all checks, including termination with Always_Terminates => True in an analysis
+copy. Supply recursion and loop measures in private helpers as needed. Do not
+use assumptions, imported axioms, annotations, disabled SPARK, or assertion-policy
+changes in solver sections. The project uses Ada 2022 and FSF GNATprove 16.1.0
+with SPARKlib 16.1.0. The View model uses SPARKlib_Full ghost code; do not enable
+-gnata when building it.
