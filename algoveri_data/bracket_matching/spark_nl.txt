@@ -1,0 +1,13 @@
+Implement and verify parenthesis matching over unsigned bytes. Byte 40 opens
+a parenthesis, byte 41 closes one, and every other byte is neutral. Return
+true exactly when the final balance is zero and every prefix balance is
+nonnegative. The input contains at most 1,000,000 bytes.
+
+Total_Weight (S, Count) denotes the sum of the first Count byte weights.
+The finite prefix quantifier includes the empty and complete prefixes.
+
+Fill the helpers, proofs and code sections while preserving the preamble
+and public contract. Prove every check, including termination of the main
+function, helpers and loops. Verification bypasses such as Assume, Import,
+Annotate, disabling SPARK, or assertion-policy changes are not permitted
+in solver sections. The project uses Ada 2022.
