@@ -1,0 +1,27 @@
+Implement and verify a minimum spanning tree in SPARK. Vertex identifiers are
+unsigned 64-bit machine integers, and edge weights are signed 64-bit machine
+integers. The graph has between one and 100,000 vertices. Every adjacency
+target is a vertex, each adjacency row has distinct targets, and each weight
+is between -100,000 and 100,000. Every ordered pair of vertices has a directed
+path. Input edges need not be symmetric: this follows Verus and Dafny.
+
+Return exactly N-1 edges present in the input with their stored orientations
+and weights. Their undirected view must connect every pair of vertices.
+Their mathematical total weight must be at most that of every other spanning
+tree. Lemma_Minimum states this universal property in Skolem form against an
+arbitrary candidate tree. It must terminate, without a prescribed recursion.
+
+Graph_Reachable and Tree_Reachable define transitive closure by successively
+admitting each vertex as an intermediate vertex. Full closure admits all N
+vertices, expressing the original connectivity requirements.
+Witness_Graph_Path returns directed input paths, and
+Witness_Tree_Path returns undirected paths in any supplied spanning tree. Both must
+terminate. Functional sequences model paths; formal vectors model adjacency
+rows and edge sequences. Storage index i represents vertex i-1.
+
+Prim's cut search must consider edges crossing the cut in either stored
+orientation. Fill the tagged code block, with supporting declarations and
+proofs in their respective blocks. Preserve the preamble and contracts.
+Acceptance requires a complete proof, including termination of all operations,
+ghost witnesses and lemmas. Functions terminate under SPARK's function rules;
+the optimality lemma carries Always_Terminates. Use Ada 2022.
