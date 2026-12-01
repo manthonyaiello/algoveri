@@ -46,7 +46,7 @@ package body Queue_Enqueue with SPARK_Mode is
    function Enqueue
      (Queue : Verifiable_Queue; Value : Element_Type) return Verifiable_Queue is
    begin
-      raise Program_Error;
+      return (raise Program_Error);
    end Enqueue;
    --  </code>
 end Queue_Enqueue;
