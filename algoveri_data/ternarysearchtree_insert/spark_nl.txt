@@ -1,0 +1,19 @@
+Implement and verify insertion into an owned ternary search tree of bytes.
+Each node holds a byte, a terminal marker, and left, middle and right children.
+Left and right branches represent alternative first bytes; the middle child
+represents the suffix following the current byte.
+
+The input root is absent or recursively well formed, with no empty present
+node. Every represented key in a left branch starts with a smaller byte,
+and every represented key in a right branch starts with a larger byte.
+The input key is a nonempty, unbounded SPARKlib byte sequence.
+
+Replace the owned root through an in out procedure. The result is present,
+well formed and nonempty, and its represented set is exactly the old set
+with the input key included. Preserve existing keys and allow duplicates.
+Prove termination of the operation and all helpers.
+
+The model uses finite sets of first bytes for branch ordering and a
+recursive prefix image for the key set. Only bytes are quantified; no
+quantifier ranges over arbitrary sequences. Use Ada 2022 and SPARKlib_Full
+ghost models with the project's assertion settings.
