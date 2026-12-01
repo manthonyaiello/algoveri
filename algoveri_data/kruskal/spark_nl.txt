@@ -11,12 +11,17 @@ vertex pair must have a directed path in the input. Adjacency rows may be
 asymmetric, and reverse edges may have different weights.
 
 Usize and I64 retain the full unsigned and signed 64-bit machine ranges.
-SPARKlib functional vectors hold adjacency lists and selected edges with
-one-based storage indices spanning the full machine vector-length range.
+SPARKlib Functional.Vectors follow the repository's Seq-to-Functional convention
+for adjacency lists and selected edges, rather than Formal vectors. Their
+one-based Index spans 1..2^64-1, the full machine vector-length range.
 Paths are unbounded SPARKlib sequences of zero-based vertices. Ada 2022 is used.
 Reachability is the finite vertex-elimination recurrence: at level K, all
 internal path vertices are below K. Level zero permits an empty walk or a
 single edge. Full graph size permits any vertex as an internal vertex.
+This deliberately encodes existential paths: recurrence branches construct
+paths, and finite paths satisfy the recurrence by reflexivity, edge steps and
+transitivity. The witness proves both directions privately; the supplied
+Witness_* contracts state recurrence-implies-path only.
 
 Kruskal_MST returns valid input edge triples, exactly N-1 of them, spanning all
 vertices. Witness_Graph_Path supplies the existential directed input paths.
@@ -24,6 +29,9 @@ Witness_Tree_Path supplies existential undirected paths in any spanning tree,
 including the returned tree. Lemma_Optimal accepts an arbitrary spanning tree
 and proves that its total mathematical weight is no smaller than the result's.
 It has Always_Terminates and leaves recursion measures to private helper lemmas.
+Lemma_Optimal sees only Kruskal_MST's Post for an ordinary loop-bodied function.
+Use an expression function exposing a helper with a suitable contract, as in
+the witness, so the lemma can also use that helper's optimality information.
 Repeated triples and either orientation remain representable in competitor
 trees; validity checks the original orientation and weight against the graph.
 
@@ -31,5 +39,5 @@ Fill the code block and add helpers or proofs inside their tagged blocks.
 Preserve the supplied preamble and contracts. Candidate acceptance requires a
 complete proof with zero unproved checks, including termination of every lemma
 and witness function. Assertion-policy changes and proof assumptions are banned
-in solver sections. Runtime contract checks must enable the required ghost
-levels without incompatible assertion switches.
+in solver sections. The project enables runtime assertions with -gnata;
+the functional vectors and sequences used here need no SPARKlib_Full level.
