@@ -1,0 +1,14 @@
+Implement and verify linear search for the lower bound of Target in Seq.
+Seq is a nondecreasing SPARKlib vector of signed 32-bit integers with at
+most 0x7FFFFFFF elements. Target is a signed 32-bit integer.
+
+Return an unsigned 64-bit zero-based index at most the vector length.
+Every element before the returned index is strictly below Target, and
+every element at or after it is at least Target. Return the length when
+all elements are below Target, and zero for an empty vector.
+
+SPARKlib storage indices start at one: storage index I corresponds to
+zero-based index I - 1. All quantified indices are bounded by the input
+length. Use Ada 2022 and prove termination of the operation and helpers.
+Solver sections must not use Assume, Annotate, SPARK_Mode Off, Import,
+or assertion-policy changes.
