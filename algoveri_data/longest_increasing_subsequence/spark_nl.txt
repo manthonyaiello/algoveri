@@ -1,0 +1,17 @@
+Implement and verify the length of a longest strictly increasing subsequence
+of a vector of signed 32-bit values. Return an unsigned 64-bit length.
+The input may contain up to 9,223,372,036,854,775,807 elements, as in Verus.
+The SPARKlib vector uses one-based storage positions; the mathematical
+indices in a subsequence are zero-based, as in the original contract.
+
+A valid subsequence has in-range indices, strictly increasing indices, and
+strictly increasing values for every ordered pair of positions. Return an
+attainable upper bound: Witness_Indices supplies a valid subsequence whose
+length equals LIS, and Lemma_Upper_Bound proves that every nonempty valid
+subsequence has length at most LIS. These ghost operations state the
+existential and universal sequence quantifiers in Skolem form.
+
+Fill the tagged code block and add any needed helpers and proofs inside
+their tagged blocks. Preserve the preamble and contracts. Use Ada 2022.
+Prove termination of all three specified operations, including their
+helpers; put any recursive variants on implementation helpers.
