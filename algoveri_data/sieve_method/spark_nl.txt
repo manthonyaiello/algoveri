@@ -1,0 +1,8 @@
+Implement the sieve of Eratosthenes for N <= 100_000. Return N Boolean flags,
+where the zero-based flag I is true exactly when I is prime. In the SPARKlib
+vector, the flag for I is stored at index I + 1. Zero and one are not prime.
+
+Keep the preamble and operation contract unchanged. Place helper declarations,
+proofs and the implementation in their tagged sections. Prove all checks,
+including termination of the operation and any helpers, without assumptions,
+imports, verification annotations, disabled SPARK, or assertion-policy changes.
