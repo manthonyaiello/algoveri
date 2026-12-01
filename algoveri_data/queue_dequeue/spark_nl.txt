@@ -1,0 +1,11 @@
+Implement Dequeue for a generic FIFO queue backed by a SPARKlib vector.
+The input queue is nonempty. Update Q in place and return its first element
+through Value. The updated sequence is exactly the old sequence with its
+first element removed.
+Preserve the order and multiplicity of every remaining element.
+
+Keep the preamble and specification fixed. Put helper declarations in
+<helpers> and their bodies or proof lemmas in <proofs> or <code>.
+Prove every runtime check and postcondition, including termination of the
+main procedure and all helpers. Do not use pragma Assume, Annotate, Import,
+SPARK_Mode Off, or assertion-policy changes in solver sections.
