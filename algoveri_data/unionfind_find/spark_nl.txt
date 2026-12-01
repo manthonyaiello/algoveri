@@ -5,21 +5,22 @@ parent value remains a zero-based node index.
 The storage index type covers lengths through 2**64 - 1; its wider signed base
 allows the empty-vector index zero. Ada 2022 declare expressions name model parents.
 
-Find takes a valid forest and an existing node index, and returns a record
-containing the representative and the updated forest. Validity requires equal
-parent/rank lengths, in-range parents and ranks, and strictly increasing rank
-along every nonroot parent edge.
+Find is an in-place procedure matching the Verus mutable-self interface. It
+takes a valid forest UF and an existing node index I, may update UF, and returns
+the representative through Root. Validity requires equal parent/rank lengths,
+in-range parents and ranks, and strictly increasing rank along every nonroot
+parent edge.
 
-The returned forest must be valid. The returned root equals Spec_Find of that
-forest at the queried index. Every node must retain its original representative,
-the parent length must stay the same, and the rank vector must be unchanged.
-These requirements allow path compression. Spec_Find follows the original
-guarded recursive model, terminating as the remaining rank measure decreases.
-The representative-stability quantifier ranges over the finite node indices.
+The updated forest must be valid. Root equals Spec_Find of the updated forest at
+I. Every node must retain its representative from UF'Old, the parent length must
+stay the same, and the rank vector must be unchanged. These requirements allow
+path compression. Spec_Find follows the original guarded recursive model,
+terminating as the remaining rank measure decreases. The representative-stability
+quantifier ranges over the finite node indices.
 
 Fill the code block and add any needed helpers or proofs inside their tagged
 blocks. Preserve the supplied preamble and contract.
 
-Candidate acceptance requires a complete termination proof. SPARK functions
-must terminate. Supply proved variants for unbounded loops and recursion;
-every unproved check rejects the candidate.
+Find carries Always_Terminates. The procedure and all candidate helpers must
+terminate; supply proved variants for unbounded loops and recursion. Every
+unproved check rejects the candidate.

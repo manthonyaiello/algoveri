@@ -4,9 +4,6 @@ with SPARK.Containers.Functional.Vectors;
 package Unionfind_Find with SPARK_Mode is
    --  Representative lookup in a rank-ordered union-find forest.
 
-   --  Candidate acceptance requires a complete termination proof.
-   --  Functions must terminate; every termination check must be proved.
-
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  Unsigned 64-bit machine indices and ranks, matching Verus usize.
@@ -24,13 +21,6 @@ package Unionfind_Find with SPARK_Mode is
       --  Rank of each node.
    end record;
    --  A forest represented by parent and rank vectors.
-   type Find_Result is record
-      Root : Usize;
-      --  Representative returned by the lookup.
-      Forest : Union_Find;
-      --  Forest after the lookup.
-   end record;
-   --  The returned representative and updated union-find state.
    function Is_Valid (UF : Union_Find) return Boolean is
      (Vectors.Last (UF.Parent) = Vectors.Last (UF.Rank)
       and then
@@ -80,26 +70,26 @@ package Unionfind_Find with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Find (UF : Union_Find; I : Usize) return Find_Result
-     with Pre => Is_Valid (UF)
+   procedure Find (UF : in out Union_Find; I : Usize; Root : out Usize)
+     with Always_Terminates,
+       Pre => Is_Valid (UF)
          and then I < Usize (Vectors.Last (UF.Parent)),
-       Post => Is_Valid (Find'Result.Forest)
-         and then Find'Result.Root = Spec_Find (Find'Result.Forest, I)
+       Post => Is_Valid (UF)
+         and then Root = Spec_Find (UF, I)
          and then
-           (for all J in 1 .. Vectors.Last (Find'Result.Forest.Parent) =>
-              Spec_Find (Find'Result.Forest, Usize (J - 1)) = Spec_Find (UF, Usize (J - 1)))
-         and then Vectors.Last (Find'Result.Forest.Parent) = Vectors.Last (UF.Parent)
-         and then Find'Result.Forest.Rank = UF.Rank;
-   --  Return the representative and a valid forest preserving every set and rank.
+           (for all J in 1 .. Vectors.Last (UF.Parent) =>
+              Spec_Find (UF, Usize (J - 1)) = Spec_Find (UF'Old, Usize (J - 1)))
+         and then Vectors.Last (UF.Parent) = Vectors.Last (UF'Old.Parent)
+         and then UF.Rank = UF'Old.Rank;
+   --  Return the representative in Root, keeping UF valid and every set and rank.
    --  </spec>
 end Unionfind_Find;
 
 package body Unionfind_Find with SPARK_Mode is
    --  <code>
-   function Find (UF : Union_Find; I : Usize) return Find_Result is
+   procedure Find (UF : in out Union_Find; I : Usize; Root : out Usize) is
    begin
       raise Program_Error;
-      return (Root => 0, Forest => UF);
    end Find;
    --  </code>
 end Unionfind_Find;
