@@ -1,0 +1,13 @@
+Implement naive polynomial multiplication on signed 64-bit coefficients using
+SPARKlib vectors. Inputs are nonempty, their combined length is at most 1000,
+and each input coefficient lies in -1_000_000 .. 1_000_000. Coefficients are
+stored in ascending degree order with one-based SPARKlib indices.
+
+Return exactly a.length + b.length - 1 coefficients. At zero-based degree k,
+the result is the mathematical sum of a[i] * b[k-i] over valid input positions.
+Convolution_Sum uses Count = current_i + 1 for the original recursive sum.
+
+The implementation and all helpers must terminate, with every check proved.
+Helper declarations, lemmas, loop invariants and termination measures belong
+in solver sections. Do not use Assume, Annotate, Import, SPARK_Mode Off or
+assertion-policy changes there.
