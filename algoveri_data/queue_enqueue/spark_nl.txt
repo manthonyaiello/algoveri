@@ -1,0 +1,17 @@
+Implement and verify queue enqueue in SPARK. The element type is generic.
+The backing vector and its logical view use a SPARKlib functional sequence,
+with the oldest element first. Every queue is valid, as in the original specs.
+
+Enqueue updates Queue in place: preserve all existing elements in their
+order and append Value at the back. The postcondition compares the updated
+view with the 'Old view of the input, matching Verus and Dafny's mutable receiver.
+The contract agrees with all three original specifications.
+
+Fill the code block and place any needed helpers and proofs in their tagged
+blocks. Preserve the preamble and supplied contract. Enqueue states
+Always_Terminates explicitly. Prove termination as well as all runtime and
+postcondition checks. Supply proved variants for unbounded loops and recursion;
+finite discrete for loops may terminate structurally. Every unproved check
+rejects the candidate.
+Solver sections must not use pragma Assume, Annotate, Import, SPARK_Mode Off,
+or assertion-policy changes. The project uses Ada 2022.
