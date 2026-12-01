@@ -1,0 +1,15 @@
+Implement and verify stack push in SPARK. The element type is generic.
+The stack's backing vector and logical view use a SPARKlib sequence, ordered
+from bottom to top. Every backing sequence is valid.
+
+Push takes a stack and a value and returns the updated stack. Preserve validity
+and make its view exactly the input view with the value appended at the end.
+This includes preserving the order and values of all existing elements.
+
+Fill the code block, adding any needed helpers and proofs in their tagged
+blocks, and preserve the preamble and contract. The implementation must perform
+the stack push operation. Functions terminate implicitly; prove every check,
+including termination of any added loops or recursion. Do not use pragma Assume,
+Annotate, SPARK_Mode (Off), Import, or assertion-policy changes in solver blocks.
+
+Use Ada 2022 with FSF GNATprove 16.1.0 and SPARKlib 16.1.0, as pinned in spark.gpr.
