@@ -1,0 +1,14 @@
+Implement and verify stack pop in SPARK for a generic element type. The
+input stack is nonempty. Pop returns its last element together with the
+remaining stack, preserving every preceding element and its order.
+
+SPARKlib sequences represent the vector view. Their one-based index i
+corresponds to Verus index i - 1. Is_Valid is unconditionally true, as in
+the original specifications. The result record projects the returned
+value and the updated stack, as in the Lean pair interface.
+
+Fill the tagged code block, adding helpers or proofs in their tagged
+blocks. Preserve the supplied preamble, precondition and postcondition.
+The function and all candidate helpers must terminate; prove every
+termination check using any needed helper and loop measures. Every
+unproved check rejects the candidate.
