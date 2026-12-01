@@ -1,0 +1,27 @@
+Implement and verify strongly connected components of a directed graph in SPARK.
+The graph is a SPARKlib vector of adjacency vectors. Vertex numbers have the
+full unsigned 64-bit usize range; one-based storage index U holds the outgoing
+edges of zero-based vertex U - 1. Every target is below the vertex count, and
+the graph has at most 1000 vertices. Repeated edges and self loops are allowed.
+
+Find_Sccs returns a vector of nonempty component vectors containing only valid
+vertices. Components cover every vertex and are pairwise disjoint. Repeated
+entries within a component are allowed, and component order is unrestricted.
+Witness_Path supplies a nonempty valid path from any member to any other
+member of the same component. Calling it in both directions states internal
+strong connectivity. A singleton path is valid without a self loop.
+Lemma_Maximal states that a path between distinct components rules out every
+return path, even when the endpoints of the two paths are different members
+of their respective components. These are Skolem forms of the original
+existential path witnesses and universal maximality property.
+
+Fill the code block and add any needed helpers and proofs in their tagged
+blocks, preserving the preamble and contract. Ada 2022 is enabled.
+Candidate acceptance requires complete termination proofs, including the
+operation, every ghost witness function, and the maximality lemma. Functions
+have SPARK's function termination obligations. The procedure lemma carries
+unconditional Always_Terminates; procedure helpers must also terminate. The
+evaluator preserves the supplied preconditions, postconditions, and model
+definitions. Supply proved variants for recursion and unbounded loops. The
+spec lemma's recursion strategy belongs in helper lemmas, not in its public
+declaration.
