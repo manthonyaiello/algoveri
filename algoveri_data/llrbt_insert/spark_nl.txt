@@ -1,0 +1,26 @@
+Implement and verify insertion into a left-leaning red-black tree of unsigned
+64-bit values in SPARK. Each child is an owned access value; null corresponds
+to None and a non-null allocated node corresponds to Some(Box<Node>). Each
+node records whether it is red.
+
+Is_Llrbt holds of a tree when it is a strict binary search tree, every path
+from the root down to null crosses the same number of black nodes
+(Black_Height is not -1), no node has a red right child, and no node has a
+red left child that itself has a red left child. The root may be red or
+black, so a red root may have a red left child.
+
+Insert consumes and replaces the caller's owned root through an in out
+parameter. The initial tree satisfies Is_Llrbt. The resulting root must be
+non-null, satisfy Is_Llrbt, and hold exactly the old set of values plus the
+inserted value. Duplicate insertion leaves the set unchanged. Values uses
+SPARKlib functional sets and Black_Height returns a mathematical integer. The
+contract imposes no height or value bound beyond the u64 range.
+
+The model functions are ghost code at assertion level SPARKlib_Full, because
+they quantify over functional sets; the project compiles with assertions
+ignored. Executable code cannot call them.
+
+Insert must terminate: supply proved variants for recursion and loops. Fill
+the code block and add any needed helpers or proofs inside their tagged
+blocks. Preserve the supplied preamble and contract. Every unproved check
+rejects the candidate.
