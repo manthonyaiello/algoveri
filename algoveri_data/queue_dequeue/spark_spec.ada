@@ -22,13 +22,6 @@ package Queue_Dequeue with SPARK_Mode is
    --  Return the queue's element sequence.
    function Is_Valid (Q : Verifiable_Queue) return Boolean is (True);
    --  Return the queue's unconditional validity predicate.
-   type Dequeue_Result is record
-      Value : Element_Type;
-      --  The removed first element.
-      Queue : Verifiable_Queue;
-      --  The queue after removing its first element.
-   end record;
-   --  The removed value paired with the updated queue.
    --  </preamble>
 
    --  <helpers>
@@ -37,28 +30,26 @@ package Queue_Dequeue with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Dequeue (Q : Verifiable_Queue) return Dequeue_Result
-     with Pre => Is_Valid (Q) and then Vectors.Last (View (Q)) > 0,
-       Post => Is_Valid (Dequeue'Result.Queue)
-         and then Dequeue'Result.Value = Vectors.Get (View (Q), 1)
-         and then Vectors.Last (View (Dequeue'Result.Queue))
-           = Vectors.Last (View (Q)) - 1
+   procedure Dequeue (Q : in out Verifiable_Queue; Value : out Element_Type)
+     with Always_Terminates,
+       Pre => Is_Valid (Q) and then Vectors.Last (View (Q)) > 0,
+       Post => Is_Valid (Q)
+         and then Value = Vectors.Get (View (Q'Old), 1)
+         and then Vectors.Last (View (Q)) = Vectors.Last (View (Q'Old)) - 1
          and then
-           (for all I in Index range 1 .. Vectors.Last (View (Dequeue'Result.Queue)) =>
-              Vectors.Get (View (Dequeue'Result.Queue), I)
-                = Vectors.Get (View (Q), I + 1));
-   --  Return the first value and the remaining elements in their original order.
-   --  @param Q The nonempty input queue.
-   --  @return The removed value and the updated queue.
+           (for all I in Index range 1 .. Vectors.Last (View (Q)) =>
+              Vectors.Get (View (Q), I) = Vectors.Get (View (Q'Old), I + 1));
+   --  Remove the first value, preserving the order of the remaining elements.
+   --  @param Q The nonempty queue, updated to contain its remaining elements.
+   --  @param Value The removed first element.
    --  </spec>
 end Queue_Dequeue;
 
 package body Queue_Dequeue with SPARK_Mode is
    --  <code>
-   function Dequeue (Q : Verifiable_Queue) return Dequeue_Result is
+   procedure Dequeue (Q : in out Verifiable_Queue; Value : out Element_Type) is
    begin
       raise Program_Error;
-      return (Value => Vectors.Get (Q.Data, 1), Queue => Q);
    end Dequeue;
    --  </code>
 end Queue_Dequeue;
