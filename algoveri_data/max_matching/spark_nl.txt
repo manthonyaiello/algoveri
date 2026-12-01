@@ -1,0 +1,23 @@
+Implement a function returning the size of a maximum bipartite matching.
+The input stores left and right vertex counts as unsigned 64-bit machine
+integers and an adjacency vector of vectors of zero-based right vertices.
+Adjacency rows use SPARKlib mathematical sequences, bounded only by the
+original unsigned 64-bit vector-length range.
+Both vertex counts are at most 1000. The adjacency vector has one entry
+per left vertex, and every listed right vertex is below the right size.
+Adjacency lists may contain duplicate targets, and either side may be empty.
+
+A matching is a SPARKlib functional set of pairs of mathematical integers.
+Every pair must occur in an adjacency list. Distinct pairs must have
+different left endpoints and different right endpoints.
+
+The contract is in Skolem form. Max_Bipartite_Matching returns the size.
+Witness_Matching returns a valid matching with exactly that cardinality.
+Lemma_No_Larger_Matching proves that an arbitrary valid matching has no
+greater cardinality. Together these state the original existential maximum
+matching contract. All three operations must terminate; the specification
+does not prescribe a recursion strategy for the universal lemma.
+
+Use Ada 2022 and SPARKlib 16.1.0 with FSF GNATprove 16.1.0. Functional-set
+quantification uses ghost level SPARKlib_Full; spark.gpr omits -gnata so
+these mathematical quantifiers remain disabled during compilation.
