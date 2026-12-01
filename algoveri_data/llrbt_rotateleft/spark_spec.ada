@@ -86,7 +86,7 @@ package Llrbt_Rotateleft with SPARK_Mode is
 
    --  <spec>
    procedure Fixup_Rotate_Left (T : in out Tree)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => T /= null and then Is_Bst (T)
          and then T.Right /= null and then T.Right.Is_Red,
        Post => T /= null
