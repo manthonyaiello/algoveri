@@ -46,13 +46,6 @@ package Ringbuffer_Dequeue with SPARK_Mode is
               (Circular_Index (Buffer.Head, Offset, Buffer.Capacity)) + 1))
      with Pre => Is_Valid (Buffer) and then Offset < Buffer.Len;
    --  Return the element at the zero-based logical offset.
-   type Dequeue_Result is record
-      Value : Element_Type;
-      --  Removed oldest element.
-      Buffer : Ring_Buffer;
-      --  State after removal.
-   end record;
-   --  The returned element and updated buffer.
    --  </preamble>
 
    --  <helpers>
@@ -61,24 +54,24 @@ package Ringbuffer_Dequeue with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Dequeue (Buffer : Ring_Buffer) return Dequeue_Result
-     with Pre => Is_Valid (Buffer) and then Buffer.Len > 0,
-       Post => Is_Valid (Dequeue'Result.Buffer)
-         and then Dequeue'Result.Value = Element_At (Buffer, 0)
-         and then Dequeue'Result.Buffer.Len = Buffer.Len - 1
+   procedure Dequeue (Buffer : in out Ring_Buffer; Value : out Element_Type)
+     with Always_Terminates,
+       Pre => Is_Valid (Buffer) and then Buffer.Len > 0,
+       Post => Is_Valid (Buffer)
+         and then Value = Element_At (Buffer'Old, 0)
+         and then Buffer.Len = Buffer.Len'Old - 1
          and then
-           (for all I in Usize range 1 .. Dequeue'Result.Buffer.Len =>
-              Element_At (Dequeue'Result.Buffer, I - 1) = Element_At (Buffer, I));
-   --  Return the oldest element and a buffer whose view drops that element.
+           (for all I in Usize range 1 .. Buffer.Len =>
+              Element_At (Buffer, I - 1) = Element_At (Buffer'Old, I));
+   --  Remove the oldest element into Value, leaving the logical suffix in Buffer.
    --  </spec>
 end Ringbuffer_Dequeue;
 
 package body Ringbuffer_Dequeue with SPARK_Mode is
    --  <code>
-   function Dequeue (Buffer : Ring_Buffer) return Dequeue_Result is
+   procedure Dequeue (Buffer : in out Ring_Buffer; Value : out Element_Type) is
    begin
       raise Program_Error;
-      return (Value => Element_At (Buffer, 0), Buffer => Buffer);
    end Dequeue;
    --  </code>
 end Ringbuffer_Dequeue;
