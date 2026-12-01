@@ -35,9 +35,9 @@ package Stack_Pop with SPARK_Mode is
        Pre => Is_Valid (Stack) and then Sequences.Length (View (Stack)) > 0,
        Post => Is_Valid (Stack)
          and then Value = Sequences.Get
-           (View (Stack)'Old, Sequences.Last (View (Stack)'Old))
+           (View (Stack'Old), Sequences.Last (View (Stack'Old)))
          and then View (Stack) = Sequences.Remove
-           (View (Stack)'Old, Sequences.Last (View (Stack)'Old));
+           (View (Stack'Old), Sequences.Last (View (Stack'Old)));
    --  Remove the top of Stack and return the removed element in Value.
    --  </spec>
 end Stack_Pop;
