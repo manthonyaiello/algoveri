@@ -51,7 +51,7 @@ package Bst_Zigzig with SPARK_Mode is
 
    --  <spec>
    procedure Zig_Zig (T : in out Tree)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => T /= null and then T.Left /= null
          and then T.Left.Left /= null and then Is_Bst (T),
        Post => T /= null

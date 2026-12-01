@@ -7,6 +7,6 @@ of values.
 Use the supplied owning access types and SPARKlib functional sets. Put
 helper declarations in <helpers>, proof declarations in <proofs>, and
 implementations in <code>. Prove termination as well as all runtime checks
-and postconditions; acceptance sets Always_Terminates => True on Zig_Zig
-in an analysis copy. The project uses Ada 2022. SPARKlib_Full ghost code
+and postconditions. Zig_Zig states Always_Terminates in its contract.
+The project uses Ada 2022. SPARKlib_Full ghost code
 requires compilation without -gnata.
