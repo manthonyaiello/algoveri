@@ -1,0 +1,25 @@
+Implement and verify a maximum query on an owned segment tree in SPARK.
+Values, leaf indices and interval endpoints have the full unsigned 64-bit
+range. Each child is an owned access value; null corresponds to None.
+
+A valid tree has a nonempty half-open interval [Low, High). A leaf has
+High = Low + 1. An internal node has two valid children whose intervals
+partition its interval at the mathematical midpoint (Low + High) / 2,
+and stores the maximum of their values. View is the SPARKlib functional
+map of leaf indices to values; its domain is exactly the node's interval,
+and all its values are at most the node's stored maximum. Merge expresses
+the left-biased map union in the original recursive view definition.
+
+Query receives a valid non-null tree and a nonempty interval [QL, QR)
+contained in the tree's interval. Return a value at least as large as every
+leaf value in the query interval, and equal to some leaf value there.
+Both quantifiers range over the finite unsigned interval QL .. QR - 1;
+indices outside it cannot satisfy the original integer bounds.
+
+Fill the code block and add any needed helpers or proofs inside their tagged
+blocks. Preserve the supplied preamble and contract. The project uses Ada 2022.
+
+Candidate acceptance requires a complete termination proof. Functions have
+an implicit Always_Terminates => True contract. Supply proved variants
+for unbounded loops and recursion; finite discrete for loops may terminate
+structurally. Every unproved check rejects the candidate.
