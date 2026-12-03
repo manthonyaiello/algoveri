@@ -6,9 +6,7 @@ with SPARK.Containers.Functional.Infinite_Sequences;
 package Bipartite_Check with SPARK_Mode is
    --  Two-coloring of a directed adjacency-list graph.
 
-   --  Candidate acceptance requires a complete termination proof.
-   --  SPARK functions require termination without an additional aspect.
-   --  The ghost lemma carries Always_Terminates and a Subprogram_Variant.
+   --  Functions terminate implicitly; the ghost lemma requires termination.
 
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
@@ -79,7 +77,6 @@ package Bipartite_Check with SPARK_Mode is
 
    procedure Lemma_No_Coloring (G : Graph; Colors : Colorings.Sequence)
      with Ghost, Always_Terminates,
-       Subprogram_Variant => (Decreases => Colorings.Length (Colors)),
        Pre => Well_Formed (G),
        Post => (if not Check_Bipartite (G).Present then
                   not Is_Valid_Coloring (G, Colors));
