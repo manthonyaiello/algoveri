@@ -5,9 +5,6 @@ with SPARK.Containers.Functional.Multisets;
 package Maxheap_Push with SPARK_Mode is
    --  Insertion into a binary max heap with separate backing storage.
 
-   --  Candidate acceptance requires proving Push's implicit termination
-   --  obligation, including termination of every helper it calls.
-
    --  <preamble>
    subtype U32 is Interfaces.Unsigned_32;
    --  The full Verus u32 element range.
@@ -58,23 +55,23 @@ package Maxheap_Push with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Push (Heap : Binary_Max_Heap; Value : U32) return Binary_Max_Heap
-     with Pre => Is_Heap (Heap)
+   procedure Push (Heap : in out Binary_Max_Heap; Value : U32)
+     with Always_Terminates,
+       Pre => Is_Heap (Heap)
          and then Heap.Len < Max_Capacity
          and then Sequences.Last (Heap.Storage) > Storage_Index'Base (Heap.Len),
-       Post => Is_Heap (Push'Result)
-         and then Push'Result.Len = Heap.Len + 1
-         and then View (Push'Result) = Bags.Add (View (Heap), Value);
-   --  Return a heap with Value inserted and its active length increased by one.
+       Post => Is_Heap (Heap)
+         and then Heap.Len = Heap'Old.Len + 1
+         and then View (Heap) = Bags.Add (View (Heap'Old), Value);
+   --  Insert Value into Heap and increase its active length by one.
    --  </spec>
 end Maxheap_Push;
 
 package body Maxheap_Push with SPARK_Mode is
    --  <code>
-   function Push (Heap : Binary_Max_Heap; Value : U32) return Binary_Max_Heap is
+   procedure Push (Heap : in out Binary_Max_Heap; Value : U32) is
    begin
       raise Program_Error;
-      return Heap;
    end Push;
    --  </code>
 end Maxheap_Push;
