@@ -20,13 +20,6 @@ package House_Robber with SPARK_Mode is
    --  Unbounded integer sequences with one-based positions.
    use type Int_Seqs.Sequence;
 
-   function Bounded (Nums : Vectors.Vector) return Boolean is
-     (Vectors.Last_Index (Nums) <= 100
-      and then
-        (for all I in 1 .. Vectors.Last_Index (Nums) =>
-           Vectors.Element (Nums, I) <= 10_000));
-   --  Return whether Nums meets the input length and value bounds.
-
    function Total_Loot
      (Houses, Nums : Int_Seqs.Sequence) return Big_Integer is
      (if Int_Seqs.Length (Houses) = 0 then 0
@@ -77,13 +70,17 @@ package House_Robber with SPARK_Mode is
 
    --  <spec>
    function Rob (Nums : Vectors.Vector) return U64
-     with Pre => Bounded (Nums);
+     with Pre => Vectors.Last_Index (Nums) <= 100
+       and then (for all I in 1 .. Vectors.Last_Index (Nums) =>
+                   Vectors.Element (Nums, I) <= 10_000);
    --  Return the greatest attainable loot. Witness_Houses and
    --  Lemma_Upper_Bound state attainability and optimality.
 
    function Witness_Houses (Nums : Vectors.Vector) return Int_Seqs.Sequence
      with Ghost,
-       Pre => Bounded (Nums),
+       Pre => Vectors.Last_Index (Nums) <= 100
+         and then (for all I in 1 .. Vectors.Last_Index (Nums) =>
+                     Vectors.Element (Nums, I) <= 10_000),
        Post => Is_Valid_Robbery
            (Witness_Houses'Result, To_Big_Integer (Vectors.Last_Index (Nums)))
          and then Total_Loot (Witness_Houses'Result, Seq_U64_To_Int (Nums))
@@ -93,7 +90,9 @@ package House_Robber with SPARK_Mode is
    procedure Lemma_Upper_Bound
      (Nums : Vectors.Vector; Houses : Int_Seqs.Sequence)
      with Ghost, Always_Terminates,
-       Pre => Bounded (Nums)
+       Pre => Vectors.Last_Index (Nums) <= 100
+         and then (for all I in 1 .. Vectors.Last_Index (Nums) =>
+                     Vectors.Element (Nums, I) <= 10_000)
          and then Is_Valid_Robbery
            (Houses, To_Big_Integer (Vectors.Last_Index (Nums))),
        Post => Total_Loot (Houses, Seq_U64_To_Int (Nums))
