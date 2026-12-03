@@ -90,7 +90,7 @@ package Llrbt_Delete with SPARK_Mode is
 
    --  <spec>
    procedure Delete (T : in out Tree; Value : U64)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => Is_Llrbt (T),
        Post => Values (T) = Exclude (Values (T)'Old, Value)
          and then Is_Llrbt (T);

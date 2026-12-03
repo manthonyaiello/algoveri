@@ -96,7 +96,7 @@ package Trie_Search with SPARK_Mode is
 
    --  <spec>
    procedure Search (T : in out Tree; Key : Keys.Sequence; Result : out Boolean)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => Opt_Well_Formed (T),
        Post => Result = Key_Sets.Contains (View (T)'Old, Key);
    --  Report whether the owned input trie contains Key.

@@ -8,10 +8,6 @@ package Ringbuffer_Enqueue with SPARK_Mode is
    --  An overwriting circular buffer of copyable elements.
    --  @formal Element_Type The stored element type.
 
-   --  Candidate acceptance requires a complete termination proof with
-   --  Always_Terminates => True set on the entry in an analysis copy.
-   --  Every termination check must be proved.
-
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  The 64-bit machine index type.
@@ -59,7 +55,7 @@ package Ringbuffer_Enqueue with SPARK_Mode is
 
    --  <spec>
    procedure Enqueue (Buffer : in out Ring_Buffer; Value : Element_Type)
-     with Pre => Is_Valid (Buffer),
+     with Always_Terminates, Pre => Is_Valid (Buffer),
        Post => Is_Valid (Buffer)
          and then Buffer.Capacity = Buffer.Capacity'Old
          and then

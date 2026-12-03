@@ -97,7 +97,7 @@ package Trie_Delete with SPARK_Mode is
 
    --  <spec>
    procedure Delete (T : in out Tree; Key : Keys.Sequence)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => Opt_Well_Formed (T),
        Post => Opt_Well_Formed (T)
          and then View (T) =
