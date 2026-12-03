@@ -60,7 +60,7 @@ package Bst_Zig with SPARK_Mode is
 
    --  <spec>
    procedure Zig (T : in out Tree)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => T /= null and then T.Left /= null and then Is_Bst (T),
        Post => T /= null and then Is_Bst (T)
          and then Values (T) = Values (T)'Old
