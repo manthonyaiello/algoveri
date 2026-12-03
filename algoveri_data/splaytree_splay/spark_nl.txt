@@ -6,4 +6,4 @@ does not occur, the output root must hold a value in the output tree.
 Use the supplied owning access types and SPARKlib functional sets. Put helper
 declarations in <helpers>, proof declarations in <proofs>, and implementations
 in <code>. Prove termination as well as all runtime checks and postconditions;
-acceptance sets Always_Terminates => True on Splay in an analysis copy.
+the spec requires Always_Terminates on Splay.
