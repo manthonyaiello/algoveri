@@ -24,6 +24,6 @@ Fill the code block and add any needed helpers or proofs inside their tagged
 blocks. Preserve the supplied preamble and contract. The project uses Ada 2022.
 
 Candidate acceptance requires a complete termination proof with
-Always_Terminates => True set on Modify in an analysis copy. Supply proved
+Always_Terminates on Modify in the spec. Supply proved
 variants for unbounded loops and recursion; finite discrete for loops may
 terminate structurally. Every unproved check rejects the candidate.

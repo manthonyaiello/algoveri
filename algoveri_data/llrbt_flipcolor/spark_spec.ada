@@ -84,7 +84,7 @@ package Llrbt_Flipcolor with SPARK_Mode is
 
    --  <spec>
    procedure Flip_Colors (T : in out Tree)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => T /= null and then T.Left /= null and then T.Right /= null
          and then T.Is_Red /= T.Left.Is_Red
          and then T.Left.Is_Red = T.Right.Is_Red

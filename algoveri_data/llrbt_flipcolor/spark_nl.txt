@@ -17,8 +17,8 @@ pragma Assume, Annotate, SPARK_Mode (Off), Import, or assertion-policy
 changes in solver regions.
 
 Candidate acceptance requires a complete proof, including termination of
-every model function and implementation helper. The analysis copy sets
-Always_Terminates => True on Flip_Colors; every check must prove. Recursion
+every model function and implementation helper. The spec requires
+Always_Terminates on Flip_Colors; every check must prove. Recursion
 and loop measures belong to candidate code. The project uses Ada 2022 and
 FSF GNATprove 16.1.0 with SPARKlib 16.1.0. Functional set quantification uses
 ghost level SPARKlib_Full, so the project does not enable -gnata.

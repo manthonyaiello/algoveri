@@ -6,10 +6,6 @@ package Segmenttree_Modify with SPARK_Mode is
    --  Point updates on an owned segment tree of unsigned 64-bit values.
    pragma Unevaluated_Use_Of_Old (Allow);
 
-   --  Candidate acceptance requires a complete termination proof with
-   --  Always_Terminates => True set on the entry in an analysis copy.
-   --  Every termination check must be proved.
-
    --  <preamble>
    subtype U64 is Interfaces.Unsigned_64;
    --  The full Verus u64 range for values and interval endpoints.
@@ -82,7 +78,7 @@ package Segmenttree_Modify with SPARK_Mode is
 
    --  <spec>
    procedure Modify (T : in out Tree; Index, Value : U64)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => Is_Segment_Tree (T)
          and then T.Low <= Index and then Index < T.High,
        Post => Is_Segment_Tree (T)

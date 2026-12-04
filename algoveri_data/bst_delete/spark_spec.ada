@@ -52,7 +52,7 @@ package Bst_Delete with SPARK_Mode is
 
    --  <spec>
    procedure Delete (T : in out Tree; Value : U64)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => Is_Bst (T),
        Post => Is_Bst (T)
          and then Values (T) =

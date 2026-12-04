@@ -51,7 +51,7 @@ package Splaytree_Splay with SPARK_Mode is
 
    --  <spec>
    procedure Splay (T : in out Tree; Value : U64)
-     with Always_Terminates => False,
+     with Always_Terminates,
        Pre => T /= null and then Is_Bst (T),
        Post => T /= null
          and then Is_Bst (T)

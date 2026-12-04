@@ -12,8 +12,7 @@ mathematical arithmetic for the circular index just as the Verus view does.
 Fill the code block, adding any needed helpers and proofs in their tagged
 blocks, and preserve the preamble and contract.
 
-Candidate acceptance requires a complete termination proof. The evaluator
-analyzes the entry with Always_Terminates => True while preserving the supplied
-preconditions, postconditions, and model definitions. Supply proved variants
+Candidate acceptance requires a complete termination proof. The spec requires
+Always_Terminates. Supply proved variants
 for unbounded loops and recursion; finite discrete for loops may terminate
 structurally. Every unproved check rejects the candidate.

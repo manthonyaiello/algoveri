@@ -13,7 +13,6 @@ There is no additional bound on height or values.
 Fill the code block and add any needed helpers or proofs inside their tagged
 blocks. Preserve the supplied preamble and contract.
 
-Candidate acceptance requires a complete termination proof. The evaluator
-analyzes Zig with Always_Terminates => True while preserving all supplied
-preconditions, postconditions and model definitions. Supply proved variants
+Candidate acceptance requires a complete termination proof. The spec requires
+Always_Terminates. Supply proved variants
 for unbounded loops and recursion. Every unproved check rejects the candidate.

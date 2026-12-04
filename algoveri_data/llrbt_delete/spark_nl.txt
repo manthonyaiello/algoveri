@@ -12,4 +12,4 @@ the value set unchanged; deleting the sole value produces null.
 Use an in out procedure for the owned root. Values and model predicates
 use SPARKlib functional sets at ghost level SPARKlib_Full. The compiler
 uses Ada 2022. Candidate acceptance requires proof of termination with
-Always_Terminates => True in the analysis copy.
+Always_Terminates in the spec.
