@@ -756,3 +756,10 @@ algoveri_data/unionfind_linkroots/lean_spec.lean:84:8: warning: declaration uses
 
 Grid action `job-2bb0feba-32c2-430d-807a-37387d8fa084` at `8178084d700097cfe5f8f295dd590010e5e373ba`, clean `True`: four tests passed; 0.99 s from submission to worker completion.
 Below the ten-second cost logging threshold.
+
+## Individual action cost rows
+
+The four elaborations over ten seconds also have `cost-row -r algoveri`
+entries under `lean-baseline-action:<problem>`: `ac_automata` (22.836 s),
+`bracket_matching` (21.060 s), `bst_insert` (19.255 s), and `bst_search`
+(18.260 s). Other individual elaborations were below that threshold.

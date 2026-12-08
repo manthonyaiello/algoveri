@@ -110,7 +110,8 @@
           "stdout": "algoveri_data/ac_automata/lean_spec.lean:19:4: warning: declaration uses `sorry`\nalgoveri_data/ac_automata/lean_spec.lean:53:8: warning: declaration uses `sorry`\n",
           "stderr": "",
           "status": "sorry_only",
-          "wall_seconds": 22.836
+          "wall_seconds": 22.836,
+          "cost_logged": true
         }
       }
     ],
@@ -270,7 +271,8 @@
           "stdout": "algoveri_data/bracket_matching/lean_spec.lean:14:4: warning: declaration uses `sorry`\nalgoveri_data/bracket_matching/lean_spec.lean:48:8: warning: declaration uses `sorry`\n",
           "stderr": "",
           "status": "sorry_only",
-          "wall_seconds": 21.06
+          "wall_seconds": 21.06,
+          "cost_logged": true
         }
       }
     ],
@@ -334,7 +336,8 @@
           "stdout": "algoveri_data/bst_insert/lean_spec.lean:23:43: warning: Variable name `v` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _v\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\nalgoveri_data/bst_insert/lean_spec.lean:32:4: warning: declaration uses `sorry`\nalgoveri_data/bst_insert/lean_spec.lean:51:8: warning: declaration uses `sorry`\n",
           "stderr": "",
           "status": "warnings",
-          "wall_seconds": 19.255
+          "wall_seconds": 19.255,
+          "cost_logged": true
         }
       }
     ],
@@ -366,7 +369,8 @@
           "stdout": "algoveri_data/bst_search/lean_spec.lean:23:43: warning: Variable name `v` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _v\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\nalgoveri_data/bst_search/lean_spec.lean:32:4: warning: declaration uses `sorry`\nalgoveri_data/bst_search/lean_spec.lean:50:8: warning: declaration uses `sorry`\n",
           "stderr": "",
           "status": "warnings",
-          "wall_seconds": 18.26
+          "wall_seconds": 18.26,
+          "cost_logged": true
         }
       }
     ],
