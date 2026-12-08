@@ -1,6 +1,6 @@
 # Original Lean elaboration baseline
 
-Latest results: 72/77 elaborate successfully. elaboration_error=5, sorry_only=37, warnings=35.
+Latest results: 77/77 elaborate successfully. sorry_only=37, warnings=40.
 Grid environment selector: `lean@1`; Lean/Mathlib: `v4.36.0`.
 Recorded environment resolutions: `lean` revision `1.0.0`.
 One unpinned action per unchanged original, 1 vCPU, 120 s action limit; Lean limit 90 s.
@@ -11,7 +11,7 @@ Heads and cleanliness below come from each action's grid manifest, not the repor
 
 ## Recorded compatibility deviation
 
-No compatibility prelude was applied in these results.
+`difftest/lean_baseline/compatibility.lean` supplies `def List.Sorted := @List.Pairwise` after `import Mathlib` in a temporary copy, before the original declarations. Original files stay byte for byte unchanged. This restores the relational sortedness definition authorized on [#155](https://github.com/manthonyaiello/algoveri/issues/155). Applied only to: `bubble_sort`, `insertion_sort`, `k_smallest`, `merge_sort`, `quick_sort`.
 Temporary-copy diagnostic line numbers include the inserted prelude.
 
 | Problem | Result | Wall seconds | Action seconds | Head | Clean |
@@ -28,7 +28,7 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 | bst_zig | sorry_only | 1.344 | 1.43 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | bst_zigzag | sorry_only | 1.458 | 1.53 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | bst_zigzig | sorry_only | 1.483 | 1.557 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| bubble_sort | elaboration_error | 1.43 | 1.506 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
+| bubble_sort | warnings | 4.067 | 4.244 | 4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a | True |
 | coin_change | warnings | 1.447 | 1.521 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | cycle_detection | sorry_only | 1.467 | 1.547 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | dfs | sorry_only | 1.405 | 1.478 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
@@ -38,10 +38,10 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 | fast_exponential | warnings | 1.376 | 1.446 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | gcd | warnings | 1.347 | 1.419 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | house_robber | warnings | 1.379 | 1.448 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| insertion_sort | elaboration_error | 1.334 | 1.415 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
+| insertion_sort | warnings | 1.691 | 1.767 | 4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a | True |
 | integer_exponential | warnings | 1.337 | 1.422 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | jump_game | warnings | 1.376 | 1.448 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| k_smallest | elaboration_error | 1.368 | 1.439 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
+| k_smallest | warnings | 3.098 | 3.239 | 4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a | True |
 | kmp | sorry_only | 1.378 | 1.449 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | knapsack_01 | warnings | 1.338 | 1.415 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | knapsack_unbounded | warnings | 2.234 | 2.364 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
@@ -62,14 +62,14 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 | maxheap_popmax | sorry_only | 1.289 | 1.358 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | maxheap_push | warnings | 2.232 | 2.36 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | maximum_subarray_sum | warnings | 2.056 | 2.179 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| merge_sort | elaboration_error | 1.273 | 1.355 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
+| merge_sort | warnings | 1.28 | 1.353 | 4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a | True |
 | polymul_karatsuba | warnings | 1.274 | 1.343 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | polymul_naive | warnings | 2.224 | 2.35 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | prim | sorry_only | 2.241 | 2.365 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | push_relabel | sorry_only | 1.294 | 1.378 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | queue_dequeue | warnings | 1.307 | 1.378 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | queue_enqueue | warnings | 1.282 | 1.351 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| quick_sort | elaboration_error | 2.088 | 2.212 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
+| quick_sort | warnings | 2.328 | 2.505 | 4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a | True |
 | ringbuffer_dequeue | sorry_only | 2.129 | 2.254 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | ringbuffer_enqueue | warnings | 1.292 | 1.376 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | rod_cutting | sorry_only | 1.436 | 1.505 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
@@ -101,6 +101,8 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 - smoke-action: 18.215 s; head `ce933d55b893a67208fc6438861366c104a88e4d`; clean `True`; submitted 1; collected 1; cost logged: True.
   Timing: grid manifest created to worker_completed.
 - batch: 79.684 s; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; submitted 77; collected 77; cost logged: True.
+- batch: 7.283 s; head `4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a`; clean `True`; submitted 5; collected 5; cost logged: under ten seconds.
+- tests: 1.109 s; head `4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a`; clean `True`; submitted 1; collected 1; cost logged: under ten seconds.
 
 ## Regression checks
 
@@ -118,6 +120,36 @@ Accept observed sorry quoting while retaining other warnings and errors. ... ok
 
 ----------------------------------------------------------------------
 Ran 4 tests in 0.003s
+
+OK
+```
+
+Job `job-37d19b5e-4b5c-4cfa-bf8e-b4b2744fcd36`; head `4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a`; clean `True`; exit `0`; wall 0.148 s.
+
+```text
+test_compatibility_copy_preserves_original (test_check.BaselineTests.test_compatibility_copy_preserves_original)
+Apply the single prelude to a temporary copy of a failing original only. ... ok
+test_cost_failure_preserves_primary_error (test_check.BaselineTests.test_cost_failure_preserves_primary_error)
+Keep the original run exception when final cost logging also fails. ... ok
+test_git_failure_is_not_clean (test_check.BaselineTests.test_git_failure_is_not_clean)
+Reject unavailable git evidence rather than claiming a clean worktree. ... ok
+test_major_environment_pin (test_check.BaselineTests.test_major_environment_pin)
+Accept resolved minor revisions while enforcing major-only requests. ... ok
+test_missing_item_does_not_abort_collection_pool (test_check.BaselineTests.test_missing_item_does_not_abort_collection_pool)
+Collect an independent successful result when another item raises. ... ok
+test_report_exports_are_reproducible (test_check.BaselineTests.test_report_exports_are_reproducible)
+Regenerate both committed artifact formats without changing evidence. ... ok
+test_retry_and_collection_only (test_check.BaselineTests.test_retry_and_collection_only)
+Resubmit one failed item, preserve successes, and re-collect unfinished jobs. ... ok
+test_smoke_uses_submission_provenance_and_logs_own_cost (test_check.BaselineTests.test_smoke_uses_submission_provenance_and_logs_own_cost)
+Generate smoke timing metadata at the submitting head and log it once. ... ok
+test_terminal_vs_collection_failure (test_check.BaselineTests.test_terminal_vs_collection_failure)
+Keep timeout, crash, malformed output and unfinished collection distinct. ... ok
+test_warning_quotes_and_errors (test_check.BaselineTests.test_warning_quotes_and_errors)
+Accept observed sorry quoting while retaining other warnings and errors. ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.011s
 
 OK
 ```
@@ -257,6 +289,28 @@ Note: This linter can be disabled with `set_option linter.unusedVariables false`
 algoveri_data/bubble_sort/lean_spec.lean:14:4: warning: declaration uses `sorry`
 algoveri_data/bubble_sort/lean_spec.lean:23:2: error(lean.unknownIdentifier): Unknown constant `List.Sorted`
 algoveri_data/bubble_sort/lean_spec.lean:30:8: warning: declaration uses `sorry`
+```
+
+## bubble_sort: attempt 2
+
+Job `job-c89c080b-fe97-421b-9dc7-ebe1d58339d4`; status `warnings`; head `4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a`; clean `True`; wall 4.067 s; action 4.244 s.
+Prelude `difftest/lean_baseline/compatibility.lean`; SHA-256 `641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8`; `def List.Sorted := @List.Pairwise`.
+
+```text
+.lean-baseline-9nh1wm47/lean_spec.lean:8:25: warning: Variable name `v` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _v
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.lean-baseline-9nh1wm47/lean_spec.lean:17:4: warning: declaration uses `sorry`
+.lean-baseline-9nh1wm47/lean_spec.lean:24:61: warning: Variable name `h_precond` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_precond
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.lean-baseline-9nh1wm47/lean_spec.lean:33:8: warning: declaration uses `sorry`
 ```
 
 ## coin_change: attempt 1
@@ -411,6 +465,28 @@ algoveri_data/insertion_sort/lean_spec.lean:23:3: error(lean.unknownIdentifier):
 algoveri_data/insertion_sort/lean_spec.lean:30:8: warning: declaration uses `sorry`
 ```
 
+## insertion_sort: attempt 2
+
+Job `job-8a757e53-7e26-4431-b91f-47df6391cd8c`; status `warnings`; head `4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a`; clean `True`; wall 1.691 s; action 1.767 s.
+Prelude `difftest/lean_baseline/compatibility.lean`; SHA-256 `641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8`; `def List.Sorted := @List.Pairwise`.
+
+```text
+.lean-baseline-j0n3wq8t/lean_spec.lean:8:27: warning: Variable name `v` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _v
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.lean-baseline-j0n3wq8t/lean_spec.lean:17:4: warning: declaration uses `sorry`
+.lean-baseline-j0n3wq8t/lean_spec.lean:24:63: warning: Variable name `h_precond` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_precond
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.lean-baseline-j0n3wq8t/lean_spec.lean:33:8: warning: declaration uses `sorry`
+```
+
 ## integer_exponential: attempt 1
 
 Job `job-45e9bba8-61bd-449e-9356-a0a6816642a6`; status `warnings`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 1.337 s; action 1.422 s.
@@ -464,6 +540,22 @@ Prelude: none.
 algoveri_data/k_smallest/lean_spec.lean:14:4: warning: declaration uses `sorry`
 algoveri_data/k_smallest/lean_spec.lean:25:4: error(lean.unknownIdentifier): Unknown constant `List.Sorted`
 algoveri_data/k_smallest/lean_spec.lean:34:8: warning: declaration uses `sorry`
+```
+
+## k_smallest: attempt 2
+
+Job `job-36b1e671-9f1e-41c6-a093-46b8670178b2`; status `warnings`; head `4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a`; clean `True`; wall 3.098 s; action 3.239 s.
+Prelude `difftest/lean_baseline/compatibility.lean`; SHA-256 `641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8`; `def List.Sorted := @List.Pairwise`.
+
+```text
+.lean-baseline-7yd0m_ku/lean_spec.lean:17:4: warning: declaration uses `sorry`
+.lean-baseline-7yd0m_ku/lean_spec.lean:24:68: warning: Variable name `h_precond` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_precond
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.lean-baseline-7yd0m_ku/lean_spec.lean:37:8: warning: declaration uses `sorry`
 ```
 
 ## kmp: attempt 1
@@ -705,6 +797,28 @@ algoveri_data/merge_sort/lean_spec.lean:23:3: error(lean.unknownIdentifier): Unk
 algoveri_data/merge_sort/lean_spec.lean:30:8: warning: declaration uses `sorry`
 ```
 
+## merge_sort: attempt 2
+
+Job `job-2396c03d-3d23-4692-95bc-96c0c4dc5aab`; status `warnings`; head `4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a`; clean `True`; wall 1.28 s; action 1.353 s.
+Prelude `difftest/lean_baseline/compatibility.lean`; SHA-256 `641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8`; `def List.Sorted := @List.Pairwise`.
+
+```text
+.lean-baseline-5phxngl5/lean_spec.lean:8:23: warning: Variable name `v` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _v
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.lean-baseline-5phxngl5/lean_spec.lean:17:4: warning: declaration uses `sorry`
+.lean-baseline-5phxngl5/lean_spec.lean:24:59: warning: Variable name `h_precond` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_precond
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.lean-baseline-5phxngl5/lean_spec.lean:33:8: warning: declaration uses `sorry`
+```
+
 ## polymul_karatsuba: attempt 1
 
 Job `job-a438694f-73d8-4ba0-b578-931be88d46eb`; status `warnings`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 1.274 s; action 1.343 s.
@@ -836,6 +950,28 @@ Note: This linter can be disabled with `set_option linter.unusedVariables false`
 algoveri_data/quick_sort/lean_spec.lean:14:4: warning: declaration uses `sorry`
 algoveri_data/quick_sort/lean_spec.lean:23:3: error(lean.unknownIdentifier): Unknown constant `List.Sorted`
 algoveri_data/quick_sort/lean_spec.lean:30:8: warning: declaration uses `sorry`
+```
+
+## quick_sort: attempt 2
+
+Job `job-d39175a8-72dc-4112-8ba8-f52c657ee744`; status `warnings`; head `4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a`; clean `True`; wall 2.328 s; action 2.505 s.
+Prelude `difftest/lean_baseline/compatibility.lean`; SHA-256 `641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8`; `def List.Sorted := @List.Pairwise`.
+
+```text
+.lean-baseline-s63ziy54/lean_spec.lean:8:23: warning: Variable name `v` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _v
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.lean-baseline-s63ziy54/lean_spec.lean:17:4: warning: declaration uses `sorry`
+.lean-baseline-s63ziy54/lean_spec.lean:24:59: warning: Variable name `h_precond` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_precond
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.lean-baseline-s63ziy54/lean_spec.lean:33:8: warning: declaration uses `sorry`
 ```
 
 ## ringbuffer_dequeue: attempt 1

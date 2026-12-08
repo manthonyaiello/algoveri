@@ -500,6 +500,52 @@
           "status": "elaboration_error",
           "wall_seconds": 1.43
         }
+      },
+      {
+        "job_id": "job-c89c080b-fe97-421b-9dc7-ebe1d58339d4",
+        "submission": {
+          "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "compatibility_prelude": {
+          "path": "difftest/lean_baseline/compatibility.lean",
+          "sha256": "641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8",
+          "definition": "def List.Sorted := @List.Pairwise",
+          "insert_after": "import Mathlib"
+        },
+        "result": {
+          "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 4.244,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 5.872,
+          "problem": "bubble_sort",
+          "source_sha256": "04ebd78f2e3c4ab250baedc675551becc88ba2920b714e94bdf33719f152e617",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "compatibility_prelude": {
+            "path": "difftest/lean_baseline/compatibility.lean",
+            "sha256": "641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8",
+            "definition": "def List.Sorted := @List.Pairwise",
+            "insert_after": "import Mathlib"
+          },
+          "checked_source": ".lean-baseline-9nh1wm47/lean_spec.lean",
+          "checked_source_sha256": "49567429c7dd8b83d56f694561a4e6642e9aa729f8407205365e9bc3b302ebcc",
+          "returncode": 0,
+          "stdout": ".lean-baseline-9nh1wm47/lean_spec.lean:8:25: warning: Variable name `v` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _v\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n.lean-baseline-9nh1wm47/lean_spec.lean:17:4: warning: declaration uses `sorry`\n.lean-baseline-9nh1wm47/lean_spec.lean:24:61: warning: Variable name `h_precond` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h_precond\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n.lean-baseline-9nh1wm47/lean_spec.lean:33:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "warnings",
+          "wall_seconds": 4.067
+        }
       }
     ],
     "coin_change": [
@@ -820,6 +866,52 @@
           "status": "elaboration_error",
           "wall_seconds": 1.334
         }
+      },
+      {
+        "job_id": "job-8a757e53-7e26-4431-b91f-47df6391cd8c",
+        "submission": {
+          "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "compatibility_prelude": {
+          "path": "difftest/lean_baseline/compatibility.lean",
+          "sha256": "641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8",
+          "definition": "def List.Sorted := @List.Pairwise",
+          "insert_after": "import Mathlib"
+        },
+        "result": {
+          "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 1.767,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 2.694,
+          "problem": "insertion_sort",
+          "source_sha256": "538549844bfb180c4db06aa0e8f0ced03d681184408a661cee54718efd76fb19",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "compatibility_prelude": {
+            "path": "difftest/lean_baseline/compatibility.lean",
+            "sha256": "641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8",
+            "definition": "def List.Sorted := @List.Pairwise",
+            "insert_after": "import Mathlib"
+          },
+          "checked_source": ".lean-baseline-j0n3wq8t/lean_spec.lean",
+          "checked_source_sha256": "395948683f5f02cb5a8f4ae6d65c5cd974d62564cc69210b51fd68456325b1ef",
+          "returncode": 0,
+          "stdout": ".lean-baseline-j0n3wq8t/lean_spec.lean:8:27: warning: Variable name `v` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _v\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n.lean-baseline-j0n3wq8t/lean_spec.lean:17:4: warning: declaration uses `sorry`\n.lean-baseline-j0n3wq8t/lean_spec.lean:24:63: warning: Variable name `h_precond` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h_precond\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n.lean-baseline-j0n3wq8t/lean_spec.lean:33:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "warnings",
+          "wall_seconds": 1.691
+        }
       }
     ],
     "integer_exponential": [
@@ -915,6 +1007,52 @@
           "stderr": "",
           "status": "elaboration_error",
           "wall_seconds": 1.368
+        }
+      },
+      {
+        "job_id": "job-36b1e671-9f1e-41c6-a093-46b8670178b2",
+        "submission": {
+          "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "compatibility_prelude": {
+          "path": "difftest/lean_baseline/compatibility.lean",
+          "sha256": "641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8",
+          "definition": "def List.Sorted := @List.Pairwise",
+          "insert_after": "import Mathlib"
+        },
+        "result": {
+          "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 3.239,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 3.969,
+          "problem": "k_smallest",
+          "source_sha256": "225594783a6a4b02a7fbfb478f39bd590a2302d96f75d3d11c9d83b097afe7b6",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "compatibility_prelude": {
+            "path": "difftest/lean_baseline/compatibility.lean",
+            "sha256": "641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8",
+            "definition": "def List.Sorted := @List.Pairwise",
+            "insert_after": "import Mathlib"
+          },
+          "checked_source": ".lean-baseline-7yd0m_ku/lean_spec.lean",
+          "checked_source_sha256": "edeb045152737551dddf5962bd745f8803db66de95e45090b6393c11886d4007",
+          "returncode": 0,
+          "stdout": ".lean-baseline-7yd0m_ku/lean_spec.lean:17:4: warning: declaration uses `sorry`\n.lean-baseline-7yd0m_ku/lean_spec.lean:24:68: warning: Variable name `h_precond` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h_precond\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n.lean-baseline-7yd0m_ku/lean_spec.lean:37:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "warnings",
+          "wall_seconds": 3.098
         }
       }
     ],
@@ -1588,6 +1726,52 @@
           "status": "elaboration_error",
           "wall_seconds": 1.273
         }
+      },
+      {
+        "job_id": "job-2396c03d-3d23-4692-95bc-96c0c4dc5aab",
+        "submission": {
+          "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "compatibility_prelude": {
+          "path": "difftest/lean_baseline/compatibility.lean",
+          "sha256": "641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8",
+          "definition": "def List.Sorted := @List.Pairwise",
+          "insert_after": "import Mathlib"
+        },
+        "result": {
+          "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 1.353,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 1.97,
+          "problem": "merge_sort",
+          "source_sha256": "7affc4763d8a4e39787bb28447523f364e0cd3b5898dcc3d4de0c4daf138da4a",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "compatibility_prelude": {
+            "path": "difftest/lean_baseline/compatibility.lean",
+            "sha256": "641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8",
+            "definition": "def List.Sorted := @List.Pairwise",
+            "insert_after": "import Mathlib"
+          },
+          "checked_source": ".lean-baseline-5phxngl5/lean_spec.lean",
+          "checked_source_sha256": "2ce4b2037d5bb16eb92f7d33248e3e6a97effad4379309ef17376b2e155ebcda",
+          "returncode": 0,
+          "stdout": ".lean-baseline-5phxngl5/lean_spec.lean:8:23: warning: Variable name `v` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _v\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n.lean-baseline-5phxngl5/lean_spec.lean:17:4: warning: declaration uses `sorry`\n.lean-baseline-5phxngl5/lean_spec.lean:24:59: warning: Variable name `h_precond` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h_precond\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n.lean-baseline-5phxngl5/lean_spec.lean:33:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "warnings",
+          "wall_seconds": 1.28
+        }
       }
     ],
     "polymul_karatsuba": [
@@ -1811,6 +1995,52 @@
           "stderr": "",
           "status": "elaboration_error",
           "wall_seconds": 2.088
+        }
+      },
+      {
+        "job_id": "job-d39175a8-72dc-4112-8ba8-f52c657ee744",
+        "submission": {
+          "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "compatibility_prelude": {
+          "path": "difftest/lean_baseline/compatibility.lean",
+          "sha256": "641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8",
+          "definition": "def List.Sorted := @List.Pairwise",
+          "insert_after": "import Mathlib"
+        },
+        "result": {
+          "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 2.505,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 3.351,
+          "problem": "quick_sort",
+          "source_sha256": "e8c8ca674fa3f74eff14d4068f20827f08f148f39d9e3b4e031f62c552650d4c",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "compatibility_prelude": {
+            "path": "difftest/lean_baseline/compatibility.lean",
+            "sha256": "641fb53980e390460a531b1a6c9ea872fa3189fc8e39a4ee66b4ed92bd0f39c8",
+            "definition": "def List.Sorted := @List.Pairwise",
+            "insert_after": "import Mathlib"
+          },
+          "checked_source": ".lean-baseline-s63ziy54/lean_spec.lean",
+          "checked_source_sha256": "2ccc7d3132cb59bdc1bfdc86392db29b874a6214fa3e536331d5c183a0bd37d5",
+          "returncode": 0,
+          "stdout": ".lean-baseline-s63ziy54/lean_spec.lean:8:23: warning: Variable name `v` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _v\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n.lean-baseline-s63ziy54/lean_spec.lean:17:4: warning: declaration uses `sorry`\n.lean-baseline-s63ziy54/lean_spec.lean:24:59: warning: Variable name `h_precond` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h_precond\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n.lean-baseline-s63ziy54/lean_spec.lean:33:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "warnings",
+          "wall_seconds": 2.328
         }
       }
     ],
@@ -2581,6 +2811,24 @@
       "new_actions": 77,
       "newly_collected": 77,
       "cost_logged": true
+    },
+    {
+      "phase": "batch",
+      "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+      "clean_worktree": true,
+      "git_status_porcelain": "",
+      "wall_seconds": 7.283,
+      "new_actions": 5,
+      "newly_collected": 5
+    },
+    {
+      "phase": "tests",
+      "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+      "clean_worktree": true,
+      "git_status_porcelain": "",
+      "wall_seconds": 1.109,
+      "new_actions": 1,
+      "newly_collected": 1
     }
   ],
   "smoke": {
@@ -2604,16 +2852,43 @@
     }
   },
   "regression_tests": {
-    "job_id": "job-2bb0feba-32c2-430d-807a-37387d8fa084",
-    "head_sha": "8178084d700097cfe5f8f295dd590010e5e373ba",
+    "job_id": "job-37d19b5e-4b5c-4cfa-bf8e-b4b2744fcd36",
+    "submission": {
+      "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
+      "clean_worktree": true,
+      "git_status_porcelain": ""
+    },
+    "head_sha": "4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a",
     "clean_worktree": true,
+    "grid_environment": "lean",
+    "grid_revision": "1.0.0",
     "toolchain": {
       "lake": "5.0.0",
       "lean": "4.36.0"
     },
+    "action_wall_seconds": 0.148,
+    "cached_result": false,
+    "collection_returncode": 0,
     "exit_code": 0,
-    "wall_seconds": 0.99,
-    "stderr": "test_git_failure_is_not_clean (test_check.BaselineTests.test_git_failure_is_not_clean)\nReject unavailable git evidence rather than claiming a clean worktree. ... ok\ntest_retry_and_collection_only (test_check.BaselineTests.test_retry_and_collection_only)\nResubmit one failed item, preserve successes, and re-collect unfinished jobs. ... ok\ntest_terminal_vs_collection_failure (test_check.BaselineTests.test_terminal_vs_collection_failure)\nKeep timeout, crash, malformed output and unfinished collection distinct. ... ok\ntest_warning_quotes_and_errors (test_check.BaselineTests.test_warning_quotes_and_errors)\nAccept observed sorry quoting while retaining other warnings and errors. ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.003s\n\nOK\n",
-    "stdout": ""
-  }
+    "submission_wall_seconds": 0.731,
+    "status": "pass",
+    "stdout": "",
+    "stderr": "test_compatibility_copy_preserves_original (test_check.BaselineTests.test_compatibility_copy_preserves_original)\nApply the single prelude to a temporary copy of a failing original only. ... ok\ntest_cost_failure_preserves_primary_error (test_check.BaselineTests.test_cost_failure_preserves_primary_error)\nKeep the original run exception when final cost logging also fails. ... ok\ntest_git_failure_is_not_clean (test_check.BaselineTests.test_git_failure_is_not_clean)\nReject unavailable git evidence rather than claiming a clean worktree. ... ok\ntest_major_environment_pin (test_check.BaselineTests.test_major_environment_pin)\nAccept resolved minor revisions while enforcing major-only requests. ... ok\ntest_missing_item_does_not_abort_collection_pool (test_check.BaselineTests.test_missing_item_does_not_abort_collection_pool)\nCollect an independent successful result when another item raises. ... ok\ntest_report_exports_are_reproducible (test_check.BaselineTests.test_report_exports_are_reproducible)\nRegenerate both committed artifact formats without changing evidence. ... ok\ntest_retry_and_collection_only (test_check.BaselineTests.test_retry_and_collection_only)\nResubmit one failed item, preserve successes, and re-collect unfinished jobs. ... ok\ntest_smoke_uses_submission_provenance_and_logs_own_cost (test_check.BaselineTests.test_smoke_uses_submission_provenance_and_logs_own_cost)\nGenerate smoke timing metadata at the submitting head and log it once. ... ok\ntest_terminal_vs_collection_failure (test_check.BaselineTests.test_terminal_vs_collection_failure)\nKeep timeout, crash, malformed output and unfinished collection distinct. ... ok\ntest_warning_quotes_and_errors (test_check.BaselineTests.test_warning_quotes_and_errors)\nAccept observed sorry quoting while retaining other warnings and errors. ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.011s\n\nOK\n",
+    "wall_seconds": 0.148
+  },
+  "regression_history": [
+    {
+      "job_id": "job-2bb0feba-32c2-430d-807a-37387d8fa084",
+      "head_sha": "8178084d700097cfe5f8f295dd590010e5e373ba",
+      "clean_worktree": true,
+      "toolchain": {
+        "lake": "5.0.0",
+        "lean": "4.36.0"
+      },
+      "exit_code": 0,
+      "wall_seconds": 0.99,
+      "stderr": "test_git_failure_is_not_clean (test_check.BaselineTests.test_git_failure_is_not_clean)\nReject unavailable git evidence rather than claiming a clean worktree. ... ok\ntest_retry_and_collection_only (test_check.BaselineTests.test_retry_and_collection_only)\nResubmit one failed item, preserve successes, and re-collect unfinished jobs. ... ok\ntest_terminal_vs_collection_failure (test_check.BaselineTests.test_terminal_vs_collection_failure)\nKeep timeout, crash, malformed output and unfinished collection distinct. ... ok\ntest_warning_quotes_and_errors (test_check.BaselineTests.test_warning_quotes_and_errors)\nAccept observed sorry quoting while retaining other warnings and errors. ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.003s\n\nOK\n",
+      "stdout": ""
+    }
+  ]
 }
