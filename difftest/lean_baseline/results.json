@@ -2554,12 +2554,13 @@
   "steps": [
     {
       "phase": "smoke",
-      "head_sha": "8178084d700097cfe5f8f295dd590010e5e373ba",
+      "head_sha": "ce933d55b893a67208fc6438861366c104a88e4d",
       "clean_worktree": true,
       "git_status_porcelain": "",
       "wall_seconds": 0.185,
       "new_actions": 0,
-      "newly_collected": 1
+      "newly_collected": 1,
+      "collection_head_sha": "8178084d700097cfe5f8f295dd590010e5e373ba"
     },
     {
       "phase": "smoke-action",

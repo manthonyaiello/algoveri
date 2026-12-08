@@ -5,9 +5,20 @@
 `lean` directly, using the environment's prebuilt Mathlib modules.
 
 The recorded run is in [results.md](results.md), with the full portable
-checkpoint in [results.json](results.json). It collected all 77 originals:
-37 with only `sorry` warnings, 35 with additional warnings, and five with
-`List.Sorted` elaboration errors. No original was edited.
+checkpoint in [results.json](results.json). It preserves every attempt,
+including the five initial `List.Sorted` failures and their compatibility
+retries. The other 72 original results are reused. No original is edited.
+
+The recorded deviation is [compatibility.lean](compatibility.lean), which
+supplies `def List.Sorted := @List.Pairwise` for `bubble_sort`,
+`insertion_sort`, `k_smallest`, `merge_sort`, and `quick_sort`, as authorized
+on [#155](https://github.com/manthonyaiello/algoveri/issues/155). These are the
+five originals whose first checks reported an unknown `List.Sorted`.
+The checker inserts the prelude after `import Mathlib`, before the original
+declarations in a temporary copy; the original bytes are preserved around
+that insertion. Other problems receive no prelude. Each retry records the
+original and temporary source hashes and the prelude hash. Diagnostic line
+numbers for a temporary copy include the inserted prelude.
 
 The local driver needs Python 3 (standard library only), grid, and
 `cost-row` on PATH. This repository has no `pyproject.toml` and is not
@@ -20,7 +31,8 @@ Keep the checkpoint outside the checkout so it does not enter snapshots:
 ```sh
 python3 difftest/lean_baseline/check.py smoke --state /tmp/lean-baseline.json
 python3 difftest/lean_baseline/check.py batch --state /tmp/lean-baseline.json
-python3 difftest/lean_baseline/check.py report --state /tmp/lean-baseline.json --output difftest/lean_baseline/results.md
+python3 difftest/lean_baseline/check.py tests --state /tmp/lean-baseline.json
+python3 difftest/lean_baseline/check.py report --state /tmp/lean-baseline.json --output difftest/lean_baseline/results.md --json-output difftest/lean_baseline/results.json
 ```
 
 The smoke checks `lean --version`, `python3 --version`, and the original
@@ -39,8 +51,8 @@ A transient collection error is marked `uncollected`; repeating the command
 re-collects that same job. A terminal timeout, crash, action error or
 elaboration error has its own status and cause. To resubmit only a terminal
 failed problem, add `--retry PROBLEM` to the batch command (repeatable).
-The checkpoint retains all earlier attempts and never reruns successful
-problems. The batch exits nonzero if any problem failed or remains
+The checkpoint and report retain all earlier attempts, including failure
+diagnostics, and never rerun successful problems. The batch exits nonzero if any problem failed or remains
 uncollected, and prints counts by status.
 
 Use a separate checkpoint for a new toolchain:
@@ -57,6 +69,15 @@ actual revision of each result even when collecting results at a later head.
 Failed git checks abort submission rather than asserting cleanliness.
 `sorry_only` accepts Lean's backtick or apostrophe quoting; additional
 warnings are retained as successful elaboration with diagnostics.
-Run wall times include submission and collection; runs of at least ten
-seconds are logged through `cost-row -r algoveri`, including collection-only
-runs with zero new submissions.
+The `tests` command runs the orchestration regression suite as a separate
+detached grid action and records its evidence in the checkpoint.
+The `report` command regenerates both committed artifact formats offline
+from that checkpoint, including summaries, all attempts, smoke timing,
+regression evidence and ledger rows. Smoke provenance comes from its
+submitting action, with the collecting revision shown separately.
+
+The script logs its own phase, smoke and individual action times of at
+least ten seconds through `cost-row -r algoveri`. Collection-only phases use
+a size such as `0 actions submitted; 1 collected`. Previously logged rows
+are retained without duplication. Ledger failures are recorded and cause a
+nonzero exit, while an existing run exception remains the primary error.
