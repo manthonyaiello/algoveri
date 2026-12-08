@@ -71,9 +71,13 @@ def collect(problem, job):
 
 def run(args):
     """Submit a smoke or the remaining population, then checkpoint each collection."""
-    if command(["git", "status", "--porcelain"]).stdout:
+    status = command(["git", "status", "--porcelain"])
+    status.check_returncode()
+    if status.stdout:
         raise RuntimeError("commit changes before submitting a clean gate")
-    head = command(["git", "rev-parse", "HEAD"]).stdout.strip()
+    revision = command(["git", "rev-parse", "HEAD"])
+    revision.check_returncode()
+    head = revision.stdout.strip()
     sources = sorted((ROOT / "algoveri_data").glob("*/lean_spec.lean"))
     hashes = {p.parent.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
     if args.state.exists():
