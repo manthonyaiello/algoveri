@@ -4,6 +4,11 @@
 `algoveri_data/*/lean_spec.lean` files to grid. It invokes the installed
 `lean` directly, using the environment's prebuilt Mathlib modules.
 
+The recorded run is in [results.md](results.md), with the full portable
+checkpoint in [results.json](results.json). It collected all 77 originals:
+37 with only `sorry` warnings, 35 with additional warnings, and five with
+`List.Sorted` elaboration errors. No original was edited.
+
 The local driver needs Python 3 (standard library only), grid, and
 `cost-row` on PATH. This repository has no `pyproject.toml` and is not
 uv-managed. Select a Python interpreter that can execute git successfully.
