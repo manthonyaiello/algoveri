@@ -7,12 +7,14 @@ constant after `import Mathlib` in this environment. Full diagnostics follow.
 No original spec was edited.
 
 Fallback availability was checked through grid's live worker configuration:
-its only advertised Lean environment is `lean@1.0.0`, whose definition pins
+its only advertised Lean environment revision is `lean` `1.0.0`, whose definition pins
 Lean `4.36.0` and Mathlib `v4.36.0`. Lean/Mathlib `v4.25.0` is not offered,
 so no fallback elaboration was run. The version decision remains on issue
 [#155](https://github.com/manthonyaiello/algoveri/issues/155).
 
-Requested grid environment: `lean@1.0.0`; Lean/Mathlib: `v4.36.0`.
+Grid environment selector: `lean@1`.
+Recorded resolution: environment `lean` revision `1.0.0`, Lean `4.36.0`,
+Mathlib `v4.36.0`. The existing results below are retained from that run.
 One unpinned action per unchanged original, 1 vCPU, 120 s action limit; Lean limit 90 s.
 Wall seconds measure Lean elaboration, or the action when the worker cannot return a measurement.
 Action seconds include worker startup and version checks.

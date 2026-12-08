@@ -98,6 +98,20 @@ def manifest(job):
     return json.loads((ROOT / ".grid" / "jobs" / job / "manifest.json").read_text())
 
 
+def major_tools(value):
+    """Parse a Lean environment selector pinned to its major version."""
+    if not re.fullmatch(r"lean@[1-9][0-9]*", value):
+        raise argparse.ArgumentTypeError("use a major version pin such as lean@1")
+    return value
+
+
+def environment_matches(tools, record):
+    """Match a requested major version against grid's resolved environment."""
+    name, _, major = tools.partition("@")
+    return (record["environment"] == name
+            and str(record["environment_revision"]).split(".")[0] == major)
+
+
 def execution_seconds(record):
     """Compute worker action wall time from REAPI execution timestamps."""
     stamps = record.get("timestamps", {})
@@ -176,8 +190,7 @@ def run(args):
             state["smoke"] = {"job_id": job}
             save(args.state, state)
             record = manifest(job)
-            if (record["argv"] != ["sh", "-c", SMOKE] or record["environment"] != "lean"
-                    or record["environment_revision"] != args.tools.partition("@")[2]):
+            if record["argv"] != ["sh", "-c", SMOKE] or not environment_matches(args.tools, record):
                 raise RuntimeError("smoke job does not match the requested action/environment")
             source = git("show", record["sha"] + ":algoveri_data/binary_search/lean_spec.lean")
             if hashlib.sha256(source.encode()).hexdigest() != hashes["binary_search"]:
@@ -244,8 +257,13 @@ def run(args):
 def report(args):
     """Render each result with its actual snapshot, cleanliness, diagnostics and time."""
     state = json.loads(args.state.read_text())
+    resolutions = sorted({(attempt["result"]["grid_environment"], str(attempt["result"]["grid_revision"]))
+                          for attempts in state["jobs"].values() for attempt in attempts
+                          if "grid_revision" in attempt.get("result", {})})
     lines = ["# Original Lean elaboration baseline", "",
-             f"Requested grid environment: `{state['tools']}`; Lean/Mathlib: `v{state['version']}`.",
+             f"Grid environment selector: `{state['tools']}`; Lean/Mathlib: `v{state['version']}`.",
+             "Recorded environment resolutions: " + ", ".join(
+                 f"`{name}` revision `{revision}`" for name, revision in resolutions) + ".",
              "One unpinned action per unchanged original, 1 vCPU, 120 s action limit; Lean limit 90 s.",
              "Wall seconds measure Lean elaboration, or the action when the worker cannot return a measurement.",
              "Action seconds include worker startup and version checks.",
@@ -290,7 +308,7 @@ def main():
         if phase == "report":
             local.add_argument("--output", type=Path, required=True)
         else:
-            local.add_argument("--tools", default="lean@1.0.0")
+            local.add_argument("--tools", type=major_tools, default="lean@1")
             local.add_argument("--version", default="4.36.0")
             if phase == "smoke":
                 local.add_argument("--job", help="Collect a previously submitted identical smoke action")

@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "tools": "lean@1.0.0",
+  "tools": "lean@1",
   "version": "4.36.0",
   "sources": {
     "ac_automata": "f9c1192174c86dd93b3072d8372195481d2b1a21ced132c9808ffed6d85146ff",

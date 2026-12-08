@@ -12,7 +12,9 @@ checkpoint in [results.json](results.json). It collected all 77 originals:
 The local driver needs Python 3 (standard library only), grid, and
 `cost-row` on PATH. This repository has no `pyproject.toml` and is not
 uv-managed. Select a Python interpreter that can execute git successfully.
-Run from a clean checkout. The default environment is `lean@1.0.0`.
+Run from a clean checkout. The default environment selector is `lean@1`;
+pin only the major version. The recorded run used environment `lean`
+revision `1.0.0`, with Lean `4.36.0` and Mathlib `v4.36.0`.
 Keep the checkpoint outside the checkout so it does not enter snapshots:
 
 ```sh
@@ -42,7 +44,8 @@ problems. The batch exits nonzero if any problem failed or remains
 uncollected, and prints counts by status.
 
 Use a separate checkpoint for a new toolchain:
-`--tools` selects the grid environment and `--version` selects the expected
+`--tools lean@1` selects the latest available environment revision in major
+version 1; `--version` selects the expected
 Lean/Mathlib version. These options must identify an installed environment.
 
 The checkpoint retains full diagnostics, job IDs, source SHA-256 hashes,

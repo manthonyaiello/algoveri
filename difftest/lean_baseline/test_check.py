@@ -20,6 +20,22 @@ SPEC.loader.exec_module(baseline)
 class BaselineTests(unittest.TestCase):
     """Exercise transport failures and retries without submitting Lean actions."""
 
+    def test_major_environment_pin(self):
+        """Accept resolved minor revisions while enforcing major-only requests."""
+        self.assertEqual(baseline.major_tools("lean@1"), "lean@1")
+        with patch.object(baseline.sys, "argv", ["check.py", "smoke", "--state", "checkpoint.json"]), \
+                patch.object(baseline, "run", return_value=0) as run:
+            self.assertEqual(baseline.main(), 0)
+        self.assertEqual(run.call_args.args[0].tools, "lean@1")
+        for value in ("lean@1.0.0", "lean@1.0", "lean"):
+            with self.assertRaises(argparse.ArgumentTypeError):
+                baseline.major_tools(value)
+        for revision in ("1.0.0", "1.2.3"):
+            self.assertTrue(baseline.environment_matches("lean@1", {
+                "environment": "lean", "environment_revision": revision}))
+        self.assertFalse(baseline.environment_matches("lean@1", {
+            "environment": "lean", "environment_revision": "2.0.0"}))
+
     def test_warning_quotes_and_errors(self):
         """Accept observed sorry quoting while retaining other warnings and errors."""
         for quoted in ("`sorry`", "'sorry'", "‘sorry’"):
@@ -57,14 +73,15 @@ class BaselineTests(unittest.TestCase):
                 source.parent.mkdir(parents=True)
                 source.write_text("sorry\n")
             hashes = {p: baseline.hashlib.sha256(b"sorry\n").hexdigest() for p in ("bad", "good")}
-            state = {"schema": 2, "tools": "lean@1.0.0", "version": "4.36.0", "sources": hashes,
+            state = {"schema": 2, "tools": "lean@1", "version": "4.36.0", "sources": hashes,
                      "smoke": {"result": {"status": "pass"}}, "steps": [], "jobs": {
                          "good": [{"job_id": "job-good", "result": {"status": "sorry_only",
-                                  "head_sha": "old-head", "clean_worktree": True}}],
+                                  "head_sha": "old-head", "clean_worktree": True,
+                                  "grid_environment": "lean", "grid_revision": "1.0.0"}}],
                          "bad": [{"job_id": "job-bad", "result": {"status": "timeout"}}]}}
             path = root / "state.json"
             baseline.save(path, state)
-            args = argparse.Namespace(phase="batch", state=path, tools="lean@1.0.0", version="4.36.0",
+            args = argparse.Namespace(phase="batch", state=path, tools="lean@1", version="4.36.0",
                                       retry=["bad"])
             result = {"status": "sorry_only", "head_sha": "new-head", "clean_worktree": True,
                       "source_sha256": hashes["bad"]}
@@ -81,6 +98,8 @@ class BaselineTests(unittest.TestCase):
             baseline.report(argparse.Namespace(state=path, output=report))
             self.assertIn("old-head", report.read_text())
             self.assertIn("new-head", report.read_text())
+            self.assertIn("Grid environment selector: `lean@1`", report.read_text())
+            self.assertIn("Recorded environment resolutions: `lean` revision `1.0.0`", report.read_text())
             saved["jobs"]["bad"][-1]["result"] = {"status": "uncollected"}
             baseline.save(path, saved)
             args.retry = []
