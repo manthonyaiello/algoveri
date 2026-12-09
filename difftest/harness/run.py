@@ -1,0 +1,330 @@
+"""Submit, resume, compare and render differential-testing evidence through grid."""
+
+import argparse
+import base64
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
+import io
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tarfile
+import time
+
+from .worker import ROOT, adapter, digest, execute, verify_ids
+
+
+TOOLS = {"lean": "lean@1", "spark": "fsf@5", "control": "fsf@5", "tests": "lean@1"}
+
+
+def command(argv):
+    """Capture one local orchestration command without a shell."""
+    return subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
+
+
+def provenance():
+    """Require a clean tracked and untracked worktree before submission."""
+    sha = command(["git", "rev-parse", "HEAD"])
+    status = command(["git", "status", "--porcelain", "--untracked-files=all"])
+    if sha.returncode or status.returncode or status.stdout:
+        raise RuntimeError("a clean committed worktree is required")
+    return {"head_sha": sha.stdout.strip(), "clean_worktree": True}
+
+
+def save(path, state):
+    """Atomically preserve job IDs and completed evidence."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n")
+    temporary.replace(path)
+
+
+def cost(record, step, seconds, size):
+    """Write measured steps over ten seconds through the cost ledger command."""
+    if seconds is None or seconds < 10 or record.get("cost_logged"):
+        return
+    result = command(["cost-row", "-r", "algoveri", "tick-157:" + step, size, str(seconds)])
+    if result.returncode:
+        raise RuntimeError("cost-row failed: " + result.stderr.strip())
+    record["cost_logged"] = True
+
+
+def library_payload(path):
+    """Carry public SPARKlib sources in the action without committing a dependency copy."""
+    if not path or not (path / "src").is_dir():
+        raise ValueError("--sparklib must name the Alire SPARKlib 16.1.0 release")
+    metadata = (path / "alire.toml").read_text()
+    if not re.search(r'version\s*=\s*"16\.1\.0"', metadata):
+        raise ValueError("expected SPARKlib 16.1.0")
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        archive.add(path / "src", arcname="sparklib/src")
+        for name in ("sparklib.gpr", "sparklib_common.gpr"):
+            archive.add(path / name, arcname="sparklib/" + name)
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
+def submit(args, arm, shard, smoke, payload):
+    """Submit an unpinned detached action, reserving exactly one CPU."""
+    argv = ["python3", "-m", "difftest.harness.run", "worker", "--problem", args.problem,
+            "--arm", arm, "--shard", str(shard), "--seed", str(args.seed)]
+    if smoke:
+        argv.append("--smoke")
+    if arm in {"spark", "control"}:
+        argv = ["sh", "-c", 'set -eu; printf %s "$@" | base64 -d | tar -xz; '
+                'exec python3 -m difftest.harness.run worker --problem "$PROBLEM" '
+                '--arm "$ARM" --shard "$SHARD" --seed "$SEED" ${SMOKE}',
+                "payload", *[payload[i:i + 60000] for i in range(0, len(payload), 60000)]]
+        script = argv[2]
+        script = script.replace('"$PROBLEM"', args.problem).replace('"$ARM"', arm)
+        script = script.replace('"$SHARD"', str(shard)).replace('"$SEED"', str(args.seed))
+        argv[2] = script.replace("${SMOKE}", "--smoke" if smoke else "")
+    result = command(["grid", "job", "run", "--tools", TOOLS[arm], "--up-to", "1",
+                      "--timeout", "300", "--detach", "--", *argv])
+    match = re.search(r"^job-[a-f0-9-]+$", result.stdout, re.MULTILINE)
+    if result.returncode or not match:
+        raise RuntimeError("submission failed; prior jobs retained: " + result.stderr.strip())
+    return match.group()
+
+
+def collect(job):
+    """Collect one job with its actual manifest provenance and environment resolution."""
+    result = command(["grid", "job", "collect", job])
+    manifest_path = ROOT / ".grid/jobs" / job / "manifest.json"
+    if not manifest_path.exists():
+        return {"status": "uncollected", "cause": result.stderr}
+    record = json.loads(manifest_path.read_text())
+    timestamps = record.get("timestamps", {})
+    start, end = timestamps.get("execution_start"), timestamps.get("execution_completed")
+    elapsed = round(end["seconds"] - start["seconds"]
+                    + (end["nanos"] - start["nanos"]) / 1e9, 3) if start and end else None
+    portable = {"head_sha": record["sha"], "clean_worktree": not record["dirty"],
+                "environment": record["environment"], "revision": record["environment_revision"],
+                "action_wall_seconds": elapsed, "cached_result": record.get("cached_result"),
+                "exit_code": record.get("exit_code")}
+    if not record.get("collected"):
+        portable.update(status="uncollected", cause=result.stderr)
+    elif result.returncode or record.get("exit_code") or record.get("status_code"):
+        portable.update(status="action_error", stdout=result.stdout, stderr=result.stderr)
+    else:
+        try:
+            portable.update(json.loads(result.stdout))
+        except ValueError:
+            portable.update(status="protocol_error", stdout=result.stdout, stderr=result.stderr)
+    return portable
+
+
+def run(args):
+    """Submit independent items together, then checkpoint each collection separately."""
+    started = time.monotonic()
+    state = json.loads(args.state.read_text()) if args.state.exists() else {
+        "schema": 1, "problem": args.problem, "seed": args.seed, "jobs": {}, "steps": []}
+    if (state["problem"], state["seed"]) != (args.problem, args.seed):
+        raise ValueError("checkpoint problem or seed differs")
+    head = provenance()
+    if args.phase == "smoke":
+        items = [("lean", 0, True), ("spark", 0, True)]
+    else:
+        for arm in ("lean", "spark"):
+            smoke = state["jobs"].get("smoke-" + arm, [])
+            if not smoke or smoke[-1].get("result", {}).get("status") != "pass":
+                raise ValueError("both environment smokes must pass before the batch")
+        if args.phase == "tests":
+            items = [("tests", 0, False)]
+        else:
+            items = [(arm, shard, False) for shard in range(5)
+                     for arm in ("lean", "spark", "control")] + [("tests", 0, False)]
+    payload = library_payload(args.sparklib) if any(a in {"spark", "control"} for a, _, _ in items) else None
+    keys = []
+    try:
+        for arm, shard, smoke in items:
+            key = "smoke-" + arm if smoke else ("tests" if arm == "tests" else f"{arm}-{shard}")
+            keys.append(key)
+            attempts = state["jobs"].setdefault(key, [])
+            if key in args.retry:
+                if not attempts or attempts[-1].get("result", {}).get("status") in {None, "uncollected", "pass"}:
+                    raise ValueError("retry requires a terminal failed item: " + key)
+            elif attempts:
+                continue
+            job = submit(args, arm, shard, smoke, payload)
+            attempts.append({"job_id": job, "arm": arm, "shard": shard, "smoke": smoke,
+                             "submission": head, "selector": TOOLS[arm]})
+            save(args.state, state)
+        pending = [(key, state["jobs"][key][-1]) for key in keys
+                   if state["jobs"][key][-1].get("result", {}).get("status") in {None, "uncollected"}]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            futures = {pool.submit(collect, attempt["job_id"]): (key, attempt)
+                       for key, attempt in pending}
+            for future in as_completed(futures):
+                key, attempt = futures[future]
+                try:
+                    result = future.result()
+                except Exception as exc:
+                    result = {"status": "uncollected", "cause": str(exc)}
+                attempt["result"] = result
+                save(args.state, state)
+                if result.get("head_sha") != attempt["submission"]["head_sha"] or result.get("clean_worktree") is not True:
+                    if result["status"] != "uncollected":
+                        result.update(status="provenance_error")
+                environment, major = attempt["selector"].split("@")
+                if environment == "fsf":
+                    environment = "spark-fsf"
+                if result["status"] == "pass" and (
+                    result.get("environment") != environment
+                    or str(result.get("revision")).split(".")[0] != major
+                ):
+                    result.update(status="environment_error")
+                cost(result, key, result.get("action_wall_seconds"), "1 action")
+                save(args.state, state)
+        statuses = {key: state["jobs"][key][-1].get("result", {}).get("status") for key in keys}
+        print(json.dumps(statuses, sort_keys=True))
+        return int(any(status != "pass" for status in statuses.values()))
+    finally:
+        step = {"phase": args.phase, **head, "wall_seconds": round(time.monotonic() - started, 3)}
+        state["steps"].append(step)
+        save(args.state, state)
+        cost(step, args.phase, step["wall_seconds"], f"{len(keys)} items")
+        save(args.state, state)
+
+
+def compare(cases, arms):
+    """Compare both predicates, listing every disagreement and machine exclusion."""
+    for verdicts in arms.values():
+        verify_ids(cases, verdicts)
+    indexed = {arm: {v["id"]: v for v in records} for arm, records in arms.items()}
+    disagreements, controls, bounds = [], [], []
+    for case in cases:
+        case_id = case["id"]
+        reference = indexed["lean"][case_id]
+        if reference["pre"] is not True:
+            raise ValueError("generator produced an input outside the Lean precondition")
+        if reference["post"] != (case["candidate"] == case["correct"]):
+            raise ValueError("generator's oracle disagrees with Lean: " + case_id)
+        for arm, destination in (("spark", disagreements), ("control", controls)):
+            other = indexed[arm][case_id]
+            if other.get("bounds"):
+                if arm == "spark":
+                    bounds.append({"id": case_id, "bounds": other["bounds"]})
+                continue
+            if reference["pre"] != other["pre"] or reference["post"] != other["post"]:
+                destination.append({"id": case_id, "lean": reference, arm: other})
+    return {"disagreements": disagreements, "control_disagreements": controls,
+            "machine_bounds": bounds, "control_caught": bool(controls)}
+
+
+def report(args):
+    """Regenerate complete portable results and the human-readable evidence report."""
+    state = json.loads(args.state.read_text())
+    cases = list(adapter(state["problem"]).generate(state["seed"]))
+    arms = {arm: [] for arm in ("lean", "spark", "control")}
+    evidence = []
+    for key, attempts in state["jobs"].items():
+        for number, attempt in enumerate(attempts, 1):
+            result = attempt.get("result", {})
+            evidence.append({"item": key, "attempt": number, **attempt})
+        latest = attempts[-1]
+        result = latest.get("result", {})
+        if result.get("status") != "pass":
+            raise ValueError("unfinished or failed item: " + key)
+        if latest["arm"] in arms and not latest["smoke"]:
+            expected = [case for case in cases if case["input_index"] // 16 == latest["shard"]]
+            if digest(json.dumps(expected, sort_keys=True).encode()) != result["population_sha256"]:
+                raise ValueError("population hash differs: " + key)
+            arms[latest["arm"]].extend(result["verdicts"])
+    summary = compare(cases, arms)
+    if "tests" not in state["jobs"] or not summary["control_caught"]:
+        raise ValueError("unit tests or seeded control missing")
+    for records in arms.values():
+        records.sort(key=lambda v: v["id"])
+    output = {"schema": 1, "problem": state["problem"], "seed": state["seed"],
+              "cases": cases, "verdicts": arms, **summary, "evidence": evidence,
+              "steps": state["steps"]}
+    args.output.mkdir(parents=True, exist_ok=True)
+    save(args.output / "results.json", output)
+    lines = ["# Binary-search differential testing", "",
+             f"Seed: `{state['seed']}`; inputs: 80; candidate cases: {len(cases)}.",
+             f"Original disagreements: **{len(summary['disagreements'])}**; "
+             f"weakened-control disagreements: **{len(summary['control_disagreements'])}**; "
+             f"machine-bound cases: **{len(summary['machine_bounds'])}**.", "",
+             "Complete cases, separate pre/post verdicts, every disagreement and every scalar "
+             "bound exclusion are in [results.json](results.json). This file is generated by the report command.", "",
+             "Lean/Mathlib 4.36.0 runs through `lean --run` on `lean@1`. "
+             "SPARK uses `fsf@5` and SPARKlib 16.1.0, with `-gnat2022 -gnata -gnato`.",
+             "Lean position i maps to vector index i + 1; the boundary remains zero-based. "
+             "Lean Int maps to Int32; result Nat maps to Natural. "
+             "Machine bounds following Verus are exclusions, rather than disagreements.", "",
+             "The weakened control keeps the precondition and boundary-size clause, dropping both partition clauses.", "",
+             "## Gate evidence", "", "| Item | Result | Head | Clean | Environment | Wall seconds |",
+             "|---|---|---|---|---|---:|"]
+    for item in evidence:
+        result = item.get("result", {})
+        lines.append(f"| {item['item']} attempt {item['attempt']} | {result.get('status')} | "
+                     f"{result.get('head_sha')} | {result.get('clean_worktree')} | "
+                     f"{result.get('environment')}@{result.get('revision')} | "
+                     f"{result.get('action_wall_seconds')} |")
+    lines += ["", "## Disagreements", ""]
+    for record in summary["disagreements"]:
+        lines.append("- `" + json.dumps(record, sort_keys=True) + "`")
+    if not summary["disagreements"]:
+        lines.append("The recorded cases have no original-spec disagreement.")
+    first = summary["control_disagreements"][0]
+    lines += ["", "## Seeded control example", "", "```json", json.dumps(first, indent=2), "```",
+              "", "## Timing and scope", "",
+              "Each action and orchestration step records wall seconds in results.json; "
+              "steps over ten seconds have `tick-157:<step>` ledger rows. "
+              "Smokes exercise acceptance, precondition rejection and postcondition rejection. "
+              "The SPARK smoke also compiles the unchanged original body. "
+              "Witness proofs were skipped because neither original spec nor witness changes. "
+              "The before/after SPARK spec source is identical. "
+              "The prior Lean baseline is [77/77 originals](../../lean_baseline/results.md). "
+              "Finite test cases establish the reported observations, rather than universal equivalence of the two languages."]
+    (args.output / "results.md").write_text("\n".join(lines) + "\n")
+    print(json.dumps({key: len(summary[key]) for key in
+                      ("disagreements", "control_disagreements", "machine_bounds")}))
+
+
+def main():
+    """Dispatch grid workers and local orchestration or reporting commands."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase", choices=["smoke", "batch", "tests", "report", "worker"])
+    parser.add_argument("--problem", default="binary_search")
+    parser.add_argument("--seed", type=int, default=157)
+    parser.add_argument("--state", type=Path)
+    parser.add_argument("--sparklib", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--arm", choices=list(TOOLS))
+    parser.add_argument("--shard", type=int, default=0)
+    parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--retry", action="append", default=[])
+    args = parser.parse_args()
+    if args.phase == "worker":
+        try:
+            if args.arm == "tests":
+                started = time.monotonic()
+                result = command([sys.executable, "-m", "unittest", "discover", "-s",
+                                  "difftest/harness", "-p", "test_*.py", "-v"])
+                counts = re.search(r"Ran (\d+) tests?", result.stderr)
+                output = {"status": "pass" if not result.returncode and counts
+                          and int(counts[1]) > 0 else "fail", "tests": int(counts[1]) if counts else 0,
+                          "diagnostics": result.stdout + result.stderr,
+                          "wall_seconds": round(time.monotonic() - started, 3)}
+            else:
+                output = execute(args.problem, args.arm, args.shard, args.seed, args.smoke)
+        except Exception as exc:
+            output = {"status": "fail", "cause": str(exc)}
+        print(json.dumps(output))
+        return 0
+    if not args.state:
+        parser.error("--state is required")
+    if args.phase == "report":
+        if not args.output:
+            parser.error("--output is required")
+        report(args)
+        return 0
+    return run(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
