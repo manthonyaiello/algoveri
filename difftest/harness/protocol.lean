@@ -16,8 +16,8 @@ def natural (j : Lean.Json) : Except String Nat := do
 
 /-- Encode independent precondition and postcondition decisions. -/
 def verdict (id : String) (pre : Bool) (post : Option Bool) : Lean.Json :=
-  Lean.Json.mkObj [("id", toJson id), ("pre", toJson pre),
-    ("post", match post with | some b => toJson b | none => Lean.Json.null)]
+  Lean.Json.mkObj [("id", Lean.toJson id), ("pre", Lean.toJson pre),
+    ("post", match post with | some b => Lean.toJson b | none => Lean.Json.null)]
 
 /-- Interpret one JSON case per line, failing on malformed input. -/
 def runJudge (judge : Lean.Json → Except String Lean.Json) : IO Unit := do

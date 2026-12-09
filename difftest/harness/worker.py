@@ -68,11 +68,11 @@ def lean(problem, cases):
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "Judge.lean"
         target.write_bytes(source)
-        output = checked(["lean", "--run", str(target)], ROOT,
+        output = checked(["lean", "--run", "Judge.lean"], directory,
                          "".join(json.dumps(case) + "\n" for case in cases))
     axioms = [line for line in output.splitlines() if "depends on axioms" in line
               or "does not depend on any axioms" in line]
-    if len(axioms) != 2 or any("sorryAx" in line for line in axioms):
+    if len(axioms) != 2 or "sorryAx" in output:
         raise RuntimeError("equivalence axiom audit failed: " + output)
     if any("sorry" in line for line in restatement.decode().splitlines()):
         raise RuntimeError("restatement contains sorry")
@@ -145,7 +145,8 @@ def spark(problem, cases, control):
             (work / "original").mkdir()
             checked(["gnatchop", "-w", "original.ada", "original"], work)
             (work / "original.gpr").write_text((work / "judge.gpr").read_text()
-                .replace('("src")', '("original")').replace('"obj"', '"original_obj"'))
+                .replace('("src")', '("original")').replace('"obj"', '"original_obj"')
+                .replace('project Judge is', 'project Original is').replace('end Judge;', 'end Original;'))
             original_build = checked(["gprbuild", "-q", "-P", "original.gpr", "-p", "-j1",
                                       "-c", "-u", problem + ".adb"], work)
     return {"verdicts": verdicts, "toolchain": toolchain, "scalar_bounds": bounds,

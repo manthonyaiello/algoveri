@@ -45,10 +45,11 @@ def cost(record, step, seconds, size):
     """Write measured steps over ten seconds through the cost ledger command."""
     if seconds is None or seconds < 10 or record.get("cost_logged"):
         return
-    result = command(["cost-row", "-r", "algoveri", "tick-157:" + step, size, str(seconds)])
+    result = command(["cost-row", "-r", "algoveri", "tick-157:gate", size + "; " + step, str(seconds)])
     if result.returncode:
         raise RuntimeError("cost-row failed: " + result.stderr.strip())
     record["cost_logged"] = True
+    record["cost_step"] = "tick-157:gate"
 
 
 def library_payload(path):
@@ -124,6 +125,13 @@ def run(args):
     if (state["problem"], state["seed"]) != (args.problem, args.seed):
         raise ValueError("checkpoint problem or seed differs")
     head = provenance()
+    for key, attempts in state["jobs"].items():
+        for attempt in attempts:
+            result = attempt.get("result", {})
+            cost(result, key, result.get("action_wall_seconds"), "1 action")
+    for step in state["steps"]:
+        cost(step, step["phase"], step["wall_seconds"], "1 orchestration")
+    save(args.state, state)
     if args.phase == "smoke":
         items = [("lean", 0, True), ("spark", 0, True)]
     else:
@@ -134,7 +142,8 @@ def run(args):
         if args.phase == "tests":
             items = [("tests", 0, False)]
         else:
-            items = [(arm, shard, False) for shard in range(5)
+            shards = sorted({case["input_index"] // 16 for case in adapter(args.problem).generate(args.seed)})
+            items = [(arm, shard, False) for shard in shards
                      for arm in ("lean", "spark", "control")] + [("tests", 0, False)]
     payload = library_payload(args.sparklib) if any(a in {"spark", "control"} for a, _, _ in items) else None
     keys = []
@@ -243,8 +252,8 @@ def report(args):
               "steps": state["steps"]}
     args.output.mkdir(parents=True, exist_ok=True)
     save(args.output / "results.json", output)
-    lines = ["# Binary-search differential testing", "",
-             f"Seed: `{state['seed']}`; inputs: 80; candidate cases: {len(cases)}.",
+    lines = ["# " + state["problem"].replace("_", " ").capitalize() + " differential testing", "",
+             f"Seed: `{state['seed']}`; inputs: {len({c['input_index'] for c in cases})}; candidate cases: {len(cases)}.",
              f"Original disagreements: **{len(summary['disagreements'])}**; "
              f"weakened-control disagreements: **{len(summary['control_disagreements'])}**; "
              f"machine-bound cases: **{len(summary['machine_bounds'])}**.", "",
