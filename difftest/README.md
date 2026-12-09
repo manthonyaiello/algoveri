@@ -25,7 +25,8 @@ python3 -m difftest.harness.run report --state "$pilot_state" --output difftest/
 ```
 
 The two smokes independently exercise an accepted candidate, a rejected
-postcondition and a rejected precondition. The SPARK smoke also compiles the
+postcondition, a rejected precondition, malformed input, an injected runtime
+exception, and successful decisions after each error. The SPARK smoke also compiles the
 unchanged original body. A successful smoke is required before a batch.
 If SPARKlib containers cannot build, stop and report that failure.
 
@@ -41,6 +42,9 @@ Re-running the command with the same checkpoint collects pending items and
 reuses finished results. A failed item is retried explicitly, for example
 `--retry lean-2` on the batch command. Multiple `--retry` arguments are allowed.
 A passed item can be retried only when its recorded source inputs have changed.
+An item with case errors retains its successful records. Retrying it submits
+only the failed case IDs; report generation merges the repaired decisions with
+the earlier successes and rejects an attempt to replace a successful verdict.
 Successful records are retained even when a different item fails. Collection
 transport failures stay pending. Report-only changes do not invalidate judge
 results. An additional `tests` phase runs only the unit-test action after smokes.
@@ -55,6 +59,29 @@ Raw machine-specific manifests stay in grid state. The report command regenerate
 both committed [results](results/binary_search/results.md) and complete JSON
 evidence; never edit either results file by hand.
 
+The committed JSON is sufficient to regenerate both result files, including
+the measured comparison counts and Markdown, without scratch state, grid,
+SPARKlib, Lean, Ada, or Git history:
+
+```sh
+python3 -m difftest.harness.run report --results difftest/results/binary_search/results.json --output difftest/results/binary_search
+```
+
+Scratch state is needed to collect or resume grid jobs, rather than to reproduce
+the published report. It contains job submission history; public, portable
+evidence from that history is exported into the committed JSON. Host-specific
+grid manifests and the dependency archive are excluded. The first report from
+scratch state measures SPARK source equality against `--base` (the pilot BASE
+by default); replay renders those recorded hashes and the comparison result.
+The earlier Lean baseline is linked as a separate run, without asserting a
+baseline count that this pilot measured.
+
+After a reviewed change confined to failure handling, `report --state` can
+retain successful historical batch verdicts with `--reuse-reason <file>`.
+The JSON records the rationale, current source hashes and reviewed head beside
+the original action SHAs. New environment smokes and unit tests must pass at
+their current source inputs. This does not relabel old evidence as a new run.
+
 ## Case protocol
 
 The generator produces JSON-lines records containing `schema`, `problem`, a
@@ -66,8 +93,15 @@ can use JSON objects and arrays.
 The shared Lean protocol decodes JSON and returns an ID, Boolean `pre`, and
 Boolean or null `post`. A rejected precondition has an unevaluated null
 postcondition. The Ada adapter uses a simple line protocol and emits the same
-decisions. Missing, duplicate and unexpected IDs, malformed decisions, crashes
-and unrelated assertions fail the run rather than becoming agreement.
+decisions. Each case runs in its own process; a decoding error, malformed
+decision, crash, timeout or unrelated assertion produces an explicit `error`
+record with null contract decisions. Successful neighbors remain recorded.
+Lean's line reader also emits case-local errors and continues. The Ada driver
+accepts one case per invocation, so malformed fields cannot consume another
+case's input. `DIFFTEST_FAULT_CASE` supplies an explicit runtime-fault control
+for the smokes. Missing and duplicate IDs become case errors at the worker
+boundary; an unresolvable population mismatch is a protocol error.
+Case errors fail the gate and are listed separately from disagreements.
 
 For inputs or outputs outside the Ada scalar types, the worker returns an
 explicit `bounds` record and null contract decisions. These are representation
@@ -92,6 +126,10 @@ zero-based boundary. Lean `Int` maps to Ada `Int32` (-2147483648 through
 observed environment). Both originals limit sequence length to 2147483647.
 These machine-type bounds follow Verus and are listed separately, as required
 by [the parent issue](https://github.com/manthonyaiello/algoveri/issues/5).
+The SPARK Pre and Lean precondition agree on representable binary-search
+inputs, so this pilot requires no extra representable Pre-rejection class.
+The report counts distinct inputs for which SPARK Pre was actually evaluated
+and states how many it rejected, separately from machine-bound exclusions.
 
 The Lean worker appends shared protocol code and the problem's restatement to
 an exact byte copy of the original, then uses `lean --run`. It supplies no new
@@ -107,7 +145,7 @@ supplies a body that returns the case's candidate. It compiles with
 `-gnat2022 -gnata -gnato`; the runtime assertion policy ignores loop invariants
 and loop variants. Assertion attribution and whether the body was entered
 distinguish precondition failures from postcondition failures. Other exceptions
-fail the action. A separate harness-only `Weak` procedure retains the original
+become case-local errors. A separate harness-only `Weak` procedure retains the original
 precondition and result bound but omits both partition clauses. The gate requires
 an incorrect representable boundary accepted by `Weak` and rejected by Lean.
 
@@ -130,13 +168,16 @@ Add three files under `difftest/problems/<problem>/` and select it with
    is related under that proof. The judge must avoid original sorry-bearing code.
 2. `generator.py`: `generate(seed)` yielding cases with consecutive input
    indices, `smoke_cases()` yielding IDs `smoke-accept`, `smoke-post`, and
-   `smoke-pre`, `machine_bounds(case, bounds)` returning exclusion details, and
+   `smoke-pre`, error and recovery controls, `machine_bounds(case, bounds)` returning exclusion details, and
    `encode_spark(cases)` producing the Ada driver's wire format. Smoke verdicts
-   must respectively be `(true,true)`, `(true,false)`, and `(false,null)`.
+   must respectively be `(true,true)`, `(true,false)`, and `(false,null)`;
+   `smoke-malformed` and `smoke-exception` are errors, followed by accepted
+   `smoke-after-malformed` and `smoke-after-exception` cases.
 3. `spark_judge.ada`: the original package's candidate-returning body plus a
    `Judge` procedure, including a weakened control selected by argument
    `control`. Emit `BOUNDS <Int32 first> <Int32 last> <Natural first> <Natural last>`
-   on startup, then `VERDICT <id> <pre> <post>` per case. Use `Judge_IO.Failure`
+   on startup, then `VERDICT <id> <pre> <post>` or
+   `VERDICT <id> error <exception-name>` for its single case. Use `Judge_IO.Failure`
    to attribute exceptions to the tested declaration.
 
 The shared runner discovers those names, derives shards from generated input
