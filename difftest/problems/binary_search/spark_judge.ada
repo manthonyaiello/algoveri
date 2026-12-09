@@ -68,3 +68,4 @@ begin
       end;
    end loop;
 end Judge;
+--  Judge input-output pairs against the original or weakened boundary contract.

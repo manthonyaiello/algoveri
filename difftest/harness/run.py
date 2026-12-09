@@ -48,6 +48,33 @@ def sources(problem, arm):
     return {str(path.relative_to(ROOT)): digest(path.read_bytes()) for path in paths}
 
 
+def ada_code(data):
+    """Ignore blank lines and full-line Ada documentation when comparing source inputs."""
+    return b"\n".join(line for line in data.splitlines()
+                       if line.strip() and not line.lstrip().startswith(b"--"))
+
+
+def sources_match(attempt, problem):
+    """Reject stale executable inputs while retaining results across Ada comment edits."""
+    current = sources(problem, attempt["arm"])
+    recorded = attempt.get("sources")
+    if recorded is None:
+        return attempt["smoke"]
+    if set(recorded) != set(current):
+        return False
+    for path, source_hash in recorded.items():
+        if source_hash == current[path]:
+            continue
+        if not path.endswith(".ada"):
+            return False
+        old = command(["git", "show", attempt["submission"]["head_sha"] + ":" + path])
+        if old.returncode or digest(old.stdout.encode()) != source_hash:
+            return False
+        if ada_code(old.stdout.encode()) != ada_code((ROOT / path).read_bytes()):
+            return False
+    return True
+
+
 def save(path, state):
     """Atomically preserve job IDs and completed evidence."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -173,6 +200,8 @@ def run(args):
                 if status in {None, "uncollected"} or (status == "pass" and not changed):
                     raise ValueError("retry requires failure or changed source inputs: " + key)
             elif attempts:
+                if attempts[-1].get("result", {}).get("status") == "pass" and not sources_match(attempts[-1], args.problem):
+                    raise ValueError("source inputs changed; explicitly retry " + key)
                 continue
             job = submit(args, arm, shard, smoke, payload)
             attempts.append({"job_id": job, "arm": arm, "shard": shard, "smoke": smoke,
@@ -269,11 +298,17 @@ def report(args):
         result = latest.get("result", {})
         if result.get("status") != "pass":
             raise ValueError("unfinished or failed item: " + key)
+        if not sources_match(latest, state["problem"]):
+            raise ValueError("source inputs changed since item: " + key)
         if latest["arm"] in arms and not latest["smoke"]:
             expected = [case for case in cases if case["input_index"] // 16 == latest["shard"]]
             if digest(json.dumps(expected, sort_keys=True).encode()) != result["population_sha256"]:
                 raise ValueError("population hash differs: " + key)
             arms[latest["arm"]].extend(result["verdicts"])
+            source_name = "lean_spec.lean" if latest["arm"] == "lean" else "spark_spec.ada"
+            original = ROOT / "algoveri_data" / state["problem"] / source_name
+            if result["original_sha256"] != digest(original.read_bytes()):
+                raise ValueError("original spec hash differs: " + key)
     summary = compare(cases, arms)
     if "tests" not in state["jobs"] or not summary["control_caught"]:
         raise ValueError("unit tests or seeded control missing")

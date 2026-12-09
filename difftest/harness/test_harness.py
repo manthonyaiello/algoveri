@@ -2,8 +2,9 @@
 
 import copy
 import unittest
+from unittest.mock import patch
 
-from difftest.harness.run import compare
+from difftest.harness.run import ada_code, compare, sources_match
 from difftest.harness.worker import adapter, verify_ids
 
 
@@ -132,6 +133,25 @@ class ComparisonTests(unittest.TestCase):
         result = compare(self.cases, self.arms)
         self.assertEqual(len(result["control_disagreements"]), 1)
         self.assertFalse(result["control_caught"])
+
+
+class ProvenanceTests(unittest.TestCase):
+    """Check stale executable sources fail without discarding comment-only work."""
+
+    def test_changed_judge_source_fails(self):
+        """A saved result cannot silently judge a changed Lean restatement."""
+        attempt = {"arm": "lean", "smoke": False, "sources": {"judge.lean": "old"}}
+        with patch("difftest.harness.run.sources", return_value={"judge.lean": "new"}):
+            self.assertFalse(sources_match(attempt, "binary_search"))
+
+    def test_ada_documentation_preserves_code_comparison(self):
+        """Full-line documentation is ignored, while code and string literals remain significant."""
+        before = b'procedure P;\n'
+        after = b'procedure P;\n--  Describe P.\n\n'
+        self.assertEqual(ada_code(before), ada_code(after))
+        self.assertNotEqual(ada_code(before), ada_code(b'procedure Q;\n'))
+        self.assertNotEqual(ada_code(b'Put_Line ("-- first");'),
+                            ada_code(b'Put_Line ("-- second");'))
 
 
 if __name__ == "__main__":

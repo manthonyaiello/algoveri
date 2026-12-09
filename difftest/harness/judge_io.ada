@@ -8,6 +8,7 @@ package Judge_IO is
                      Unit_Name : String) return String;
    --  Classify a contract failure attributed to the expected source unit.
 end Judge_IO;
+--  Share candidate state and attributed assertion results with contract judges.
 
 with Ada.Assertions;
 with Ada.Strings.Fixed;

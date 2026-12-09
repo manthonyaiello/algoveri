@@ -44,6 +44,9 @@ A passed item can be retried only when its recorded source inputs have changed.
 Successful records are retained even when a different item fails. Collection
 transport failures stay pending. Report-only changes do not invalidate judge
 results. An additional `tests` phase runs only the unit-test action after smokes.
+The runner and report reject records whose executable source inputs changed.
+Full-line Ada documentation edits preserve results when the recorded source
+and current source have identical remaining code.
 
 Each result records the actual snapshot SHA, cleanliness, resolved environment
 revision, source hashes and wall seconds. Steps over ten seconds are logged via
@@ -138,5 +141,5 @@ Add three files under `difftest/problems/<problem>/` and select it with
 
 The shared runner discovers those names, derives shards from generated input
 indices, and performs comparison and report generation. The pilot's scalar
-bounds protocol supports Int32 inputs and Natural outputs; a problem requiring
+bounds protocol supports Int32 and Natural scalars; a problem requiring
 different representation types must extend that protocol explicitly.
