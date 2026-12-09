@@ -24,8 +24,8 @@ def errorVerdict (id : String) (message : String) : Lean.Json :=
   Lean.Json.mkObj [("id", Lean.toJson id), ("pre", Lean.Json.null),
     ("post", Lean.Json.null), ("error", Lean.toJson message)]
 
-/-- Interpret JSON lines, preserving neighboring decisions after a case error. -/
-def runJudge (judge : Lean.Json → Except String Lean.Json) : IO Unit := do
+/-- Interpret JSON lines, catching a callback's exceptions separately for every case. -/
+def runJudgeIO (judge : Lean.Json → IO (Except String Lean.Json)) : IO Unit := do
   let input ← IO.getStdin
   let output ← IO.getStdout
   repeat
@@ -34,10 +34,18 @@ def runJudge (judge : Lean.Json → Except String Lean.Json) : IO Unit := do
     let parsed := Lean.Json.parse line
     let id := ((parsed >>= fun j => j.getObjValAs? String "id").toOption).getD "invalid-case"
     let result ← try
-      pure (match parsed >>= judge with
-        | .ok result => result
-        | .error message => errorVerdict id message)
+      match parsed with
+      | .error message => pure (errorVerdict id message)
+      | .ok value =>
+        match ← judge value with
+        | .ok result => pure result
+        | .error message => pure (errorVerdict id message)
     catch _ => pure (errorVerdict id "unexpected_exception")
     output.putStrLn ("VERDICT " ++ result.compress)
+    output.flush
+
+/-- Decide a shard with a pure judge through the shared per-case exception boundary. -/
+def runJudge (judge : Lean.Json → Except String Lean.Json) : IO Unit :=
+  runJudgeIO (fun value => pure (judge value))
 
 end DiffTest

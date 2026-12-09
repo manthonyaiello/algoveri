@@ -25,9 +25,12 @@ python3 -m difftest.harness.run report --state "$pilot_state" --output difftest/
 ```
 
 The two smokes independently exercise an accepted candidate, a rejected
-postcondition, a rejected precondition, malformed input, a separate failing
-subprocess fixture, accepted decisions after each error, and an ambient-variable
-probe. Neither production judge contains a runtime fault hook. The SPARK smoke also compiles the
+postcondition, a rejected precondition, malformed input, recovery after that
+error, and an ambient-variable probe. Separate executed fixture programs raise
+a real IO exception through the Lean per-case catch and a real Program_Error
+through Ada Judge_IO.Failure, between two successful decisions. The fixture
+entry points are absent from the production judge programs. Neither production
+judge contains a runtime fault hook. The SPARK smoke also compiles the
 unchanged original body. A successful smoke is required before a batch.
 If SPARKlib containers cannot build, stop and report that failure.
 
@@ -52,6 +55,11 @@ separately from the execution head.
 An item with case errors retains its successful records. Retrying it submits
 only the failed case IDs; report generation merges the repaired decisions with
 the earlier successes and rejects an attempt to replace a successful verdict.
+If the Lean process dies or exceeds its internal timeout, the worker preserves
+every complete, flushed decision and records the remaining IDs as unfinished.
+`--retry lean-2` then submits only those unfinished IDs, keeping both successful
+decisions and finished case-error records. A finished malformed case is not
+re-executed merely because its process later dies.
 Successful records are retained even when a different item fails. Collection
 transport failures stay pending. Report-only changes do not invalidate judge
 results. An additional `tests` phase runs only the unit-test action after smokes.
@@ -93,6 +101,32 @@ The report compares complete runs case by case, listing identical and differing
 verdict counts per arm and every difference. Each current shard's measured wall
 time is shown against the action deadline recorded in its grid manifest.
 
+## Deadlines and retries
+
+The designed action deadline is **300 seconds**. The gate checks **every
+attempt**, including earlier attempts at the same executable head. A later
+successful retry cannot erase a deadline miss. Current and historical misses
+are counted in the report headline; the report lists every attempt's wall
+time and actual limit. Historical failures stay visible when a new code
+revision passes at the designed deadline.
+
+Use this committed driver for all submissions, including diagnostic retries.
+Legacy attempts remain in the evidence with their original provenance. For an
+explicitly justified nonstandard limit, write the explanation
+to a file and use:
+
+```sh
+python3 -m difftest.harness.run batch --state "$pilot_state" --sparklib "$sparklib_release" --retry lean-2 --action-deadline 600 --deadline-reason "$retry_reason"
+```
+
+`--action-deadline` defaults to 300 and must be at least 30 seconds. Any value
+other than 300 requires a nonempty `--deadline-reason` file. The driver records
+the requested limit and explanation, and the collector records the actual
+manifest limit. The Lean process timeout leaves twenty seconds for collecting
+its completed decisions before the action deadline. A larger diagnostic limit
+does not change the designed 300-second requirement or make a missed current
+attempt pass. Do not submit retries outside the driver.
+
 ## Case protocol
 
 The generator produces JSON-lines records containing `schema`, `problem`, a
@@ -104,13 +138,15 @@ can use JSON objects and arrays.
 The shared Lean protocol decodes JSON and returns an ID, Boolean `pre`, and
 Boolean or null `post`. A rejected precondition has an unevaluated null
 postcondition. The Ada adapter uses a simple line protocol and emits the same
-decisions. Each case runs in its own process; a decoding error, malformed
-decision, crash, timeout or unrelated assertion produces an explicit `error`
-record with null contract decisions. Successful neighbors remain recorded.
-Lean's line reader also emits case-local errors and continues. The Ada driver
+decisions. Lean runs **one process per shard**, imports Mathlib once, and
+decides every case inside its own try/catch. It flushes each completed record.
+A decoding error or exception produces that case's `error` record and the
+shard continues. A process death preserves its captured output and marks only
+unfinished cases for retry. The Ada driver
 accepts one case per invocation, so malformed fields cannot consume another
-case's input. Smoke mode can run a separate failing subprocess in place of a
-case; a population case's ID or fields cannot select that fixture. An additional
+case's input; its native processes remain separate while compilation is shared
+by the shard. A population case's ID or fields cannot select the separate
+exception-check programs. An additional
 smoke sets the old fault variable for a valid case to check that it has no effect.
 Missing and duplicate IDs become case errors at the worker
 boundary; an unresolvable population mismatch is a protocol error.
@@ -185,8 +221,7 @@ Add three files under `difftest/problems/<problem>/` and select it with
    `smoke-pre`, error and recovery controls, `machine_bounds(case, bounds)` returning exclusion details, and
    `encode_spark(cases)` producing the Ada driver's wire format. Smoke verdicts
    must respectively be `(true,true)`, `(true,false)`, and `(false,null)`;
-   `smoke-malformed` and `smoke-exception` are errors, followed by accepted
-   `smoke-after-malformed` and `smoke-after-exception` cases.
+   `smoke-malformed` is an error followed by accepted `smoke-after-malformed`.
    `smoke-ambient` is an additional accepted case for the ambient-variable probe.
 3. `spark_judge.ada`: the original package's candidate-returning body plus a
    `Judge` procedure, including a weakened control selected by argument

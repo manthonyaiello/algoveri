@@ -15,10 +15,6 @@ def smoke_cases():
              "candidate": "invalid"},
             {"id": "smoke-after-malformed", "input": {"seq": ["0"], "target": "0"},
              "candidate": "0"},
-            {"id": "smoke-exception", "input": {"seq": ["0"], "target": "0"},
-             "candidate": "0"},
-            {"id": "smoke-after-exception", "input": {"seq": ["0"], "target": "0"},
-             "candidate": "0"},
             {"id": "smoke-ambient", "input": {"seq": ["0"], "target": "0"},
              "candidate": "0"}]
 

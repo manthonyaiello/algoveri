@@ -5,11 +5,12 @@ from argparse import Namespace
 import json
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
-from difftest.harness.run import ada_code, compare, compare_runs, gate_record, merged_records, report, sources_match
-from difftest.harness.worker import ROOT, adapter, case_results, run_case, spark_record, verify_ids
+from difftest.harness.run import ada_code, compare, compare_runs, gate_record, merged_records, report, retry_cases, run, sources_match
+from difftest.harness.worker import ROOT, adapter, case_results, lean_process, run_case, spark_record, verify_ids
 
 
 class GeneratorTests(unittest.TestCase):
@@ -299,6 +300,7 @@ class RecoveryTests(unittest.TestCase):
         keys = ["lean-0", "spark-0", "control-0", "smoke-lean", "smoke-spark", "tests"]
         evidence = [{"item": key, "result": {"status": "pass", "clean_worktree": True,
                      "head_sha": "head", "action_wall_seconds": 5, "action_deadline_seconds": 300,
+                     "non_contract_exception_check": {"passed": True},
                      "environment": "lean", "revision": "1.0.0"}} for key in keys]
         self.assertTrue(gate_record(cases, evidence, summary)["passed"])
         evidence[0]["result"]["action_wall_seconds"] = 301
@@ -306,6 +308,78 @@ class RecoveryTests(unittest.TestCase):
         evidence[0]["result"]["action_wall_seconds"] = 5
         evidence[-1]["result"]["head_sha"] = "older"
         self.assertFalse(gate_record(cases, evidence, summary)["passed"])
+
+    def test_prior_timeout_cannot_be_hidden_by_a_larger_retry(self):
+        """Every attempt counts, including a designed-deadline miss followed by a 600-second pass."""
+        cases = [{"input_index": 0}]
+        summary = {"control_caught": True, "case_errors": []}
+        keys = ["lean-0", "spark-0", "control-0", "smoke-lean", "smoke-spark", "tests"]
+        evidence = [{"item": key, "attempt": 1, "result": {"status": "pass", "clean_worktree": True,
+                     "head_sha": "head", "action_wall_seconds": 5, "action_deadline_seconds": 300,
+                     "non_contract_exception_check": {"passed": True}}} for key in keys]
+        failed = copy.deepcopy(evidence[0])
+        failed["result"].update(status="action_error", action_wall_seconds=300.1, reapi_status_code=4)
+        evidence[0].update(attempt=2, driver="difftest.harness.run", deadline_reason="diagnostic retry")
+        evidence[0]["result"].update(action_deadline_seconds=600)
+        result = gate_record(cases, [failed] + evidence, summary)
+        self.assertFalse(result["passed"])
+        self.assertEqual(len(result["attempt_deadlines"]), 7)
+        self.assertEqual(len(result["current_deadline_misses"]), 1)
+        failed["result"]["head_sha"] = "previous"
+        result = gate_record(cases, [failed] + evidence, summary)
+        self.assertTrue(result["passed"])
+        self.assertEqual(len(result["historical_deadline_misses"]), 1)
+
+    def test_nonstandard_deadline_requires_driver_explanation(self):
+        """An increased deadline cannot reach submission without its recorded explanation."""
+        with tempfile.TemporaryDirectory() as directory:
+            args = Namespace(state=Path(directory) / "state.json", problem="binary_search", seed=157,
+                             action_deadline=600, deadline_reason=None)
+            with patch("difftest.harness.run.provenance", return_value={"head_sha": "head", "clean_worktree": True}), \
+                 patch("difftest.harness.run.submit") as submit:
+                with self.assertRaisesRegex(ValueError, "deadline-reason"):
+                    run(args)
+                submit.assert_not_called()
+
+
+class LeanProcessTests(unittest.TestCase):
+    """Execute subprocesses to verify shard framing and unfinished-only recovery."""
+
+    def test_shard_uses_one_process(self):
+        """Several cases share one process rather than importing a judge once per case."""
+        script = ('import json,os,sys\n'
+                  'for line in sys.stdin:\n'
+                  ' c=json.loads(line); print("VERDICT "+json.dumps(dict(id=c["id"],pre=True,post=True,pid=os.getpid())),flush=True)\n')
+        cases = [{"id": name} for name in ("a", "b", "c")]
+        result = lean_process([sys.executable, "-c", script], ROOT, cases, timeout=10)
+        self.assertEqual(result["unfinished_case_ids"], [])
+        self.assertEqual(len({record["pid"] for record in result["verdicts"]}), 1)
+
+    def test_crash_preserves_finished_errors_and_decisions(self):
+        """A process death reruns neither a finished success nor a finished case error."""
+        before = {"id": "before", "pre": True, "post": True}
+        finished_error = {"id": "finished-error", "pre": None, "post": None, "error": "unexpected_exception"}
+        script = 'import json,os\n'
+        script += 'print("VERDICT "+' + repr(json.dumps(before)) + ',flush=True)\n'
+        script += 'print("VERDICT "+' + repr(json.dumps(finished_error)) + ',flush=True)\nos._exit(9)\n'
+        cases = [{"id": name} for name in ("before", "finished-error", "unfinished")]
+        result = lean_process([sys.executable, "-c", script], ROOT, cases, timeout=10)
+        self.assertEqual(result["process_returncode"], 9)
+        self.assertEqual(result["verdicts"][:2], [before, finished_error])
+        attempts = [{"full_population": True, "result": result}]
+        self.assertEqual(retry_cases(attempts, "process_incomplete"), ["unfinished"])
+        repaired = {"id": "unfinished", "pre": True, "post": False}
+        attempts.append({"result": {"verdicts": [repaired]}})
+        self.assertEqual(merged_records(attempts), [before, finished_error, repaired])
+
+    def test_process_timeout_preserves_flushed_decisions(self):
+        """A timed-out process keeps its emitted records and identifies only its unfinished input."""
+        script = ('import json,time\nprint("VERDICT "+json.dumps(dict(id="before",pre=True,post=True)),flush=True)\ntime.sleep(20)\n')
+        result = lean_process([sys.executable, "-c", script], ROOT,
+                              [{"id": "before"}, {"id": "unfinished"}], timeout=1)
+        self.assertTrue(result["process_timed_out"])
+        self.assertTrue(result["verdicts"][0]["post"])
+        self.assertEqual(result["unfinished_case_ids"], ["unfinished"])
 
 
 if __name__ == "__main__":
