@@ -125,6 +125,6 @@ Before SHA-256: `2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad9
 ## Prior-run verdict comparison
 
 Prior `80e79f2d71d4c010c4513d399816dbf5ce2d75bf` versus current `aa5a33edef14d13d03f0ec9d20b24a407c164ca5`: **1440 identical**, **0 differing** verdicts.
+- control: 480 identical; 0 differing.
 - lean: 480 identical; 0 differing.
 - spark: 480 identical; 0 differing.
-- control: 480 identical; 0 differing.
