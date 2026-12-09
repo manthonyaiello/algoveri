@@ -34,8 +34,6 @@ def runJudge (judge : Lean.Json → Except String Lean.Json) : IO Unit := do
     let parsed := Lean.Json.parse line
     let id := ((parsed >>= fun j => j.getObjValAs? String "id").toOption).getD "invalid-case"
     let result ← try
-      if (← IO.getEnv "DIFFTEST_FAULT_CASE") == some id then
-        throw (IO.userError "injected runtime error")
       pure (match parsed >>= judge with
         | .ok result => result
         | .error message => errorVerdict id message)

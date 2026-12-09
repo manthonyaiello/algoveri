@@ -144,6 +144,7 @@ def collect(job):
     portable = {"head_sha": record["sha"], "clean_worktree": not record["dirty"],
                 "environment": record["environment"], "revision": record["environment_revision"],
                 "action_wall_seconds": elapsed, "cached_result": record.get("cached_result"),
+                "action_deadline_seconds": record["timeout"],
                 "exit_code": record.get("exit_code")}
     if not record.get("collected"):
         portable.update(status="uncollected", cause=result.stderr)
@@ -161,6 +162,8 @@ def merged_records(attempts):
     """Merge case retries without replacing successful decisions from earlier attempts."""
     records = {}
     for attempt in attempts:
+        if attempt.get("full_population") and attempt.get("result", {}).get("verdicts"):
+            records = {}
         for record in attempt.get("result", {}).get("verdicts", []):
             previous = records.get(record["id"])
             if previous and not previous.get("error") and previous != record:
@@ -199,27 +202,31 @@ def run(args):
                      for arm in ("lean", "spark", "control")] + [("tests", 0, False)]
     payload = library_payload(args.sparklib) if any(a in {"spark", "control"} for a, _, _ in items) else None
     keys = []
+    submitted = 0
     try:
         for arm, shard, smoke in items:
             key = "smoke-" + arm if smoke else ("tests" if arm == "tests" else f"{arm}-{shard}")
             keys.append(key)
             attempts = state["jobs"].setdefault(key, [])
             retry_ids = None
-            if key in args.retry:
+            full_rerun = args.phase == "batch" and args.rerun_batch and arm != "tests"
+            if key in args.retry or (full_rerun and attempts):
                 status = attempts[-1].get("result", {}).get("status") if attempts else None
                 changed = attempts and attempts[-1].get("sources") != sources(args.problem, arm)
-                if status in {None, "uncollected"} or (status == "pass" and not changed):
+                if status in {None, "uncollected"} or (status == "pass" and not changed and not full_rerun):
                     raise ValueError("retry requires failure or changed source inputs: " + key)
-                if status == "case_errors":
+                if status == "case_errors" and not full_rerun:
                     retry_ids = [record["id"] for record in merged_records(attempts) if record.get("error")]
             elif attempts:
                 if attempts[-1].get("result", {}).get("status") == "pass" and not sources_match(attempts[-1], args.problem):
                     raise ValueError("source inputs changed; explicitly retry " + key)
                 continue
             job = submit(args, arm, shard, smoke, payload, retry_ids)
+            submitted += 1
             attempts.append({"job_id": job, "arm": arm, "shard": shard, "smoke": smoke,
                              "submission": head, "selector": TOOLS[arm],
-                             "sources": sources(args.problem, arm), "case_ids": retry_ids})
+                             "sources": sources(args.problem, arm), "case_ids": retry_ids,
+                             "full_population": retry_ids is None})
             save(args.state, state)
         pending = [(key, state["jobs"][key][-1]) for key in keys
                    if state["jobs"][key][-1].get("result", {}).get("status") in {None, "uncollected"}]
@@ -251,10 +258,11 @@ def run(args):
         print(json.dumps(statuses, sort_keys=True))
         return int(any(status != "pass" for status in statuses.values()))
     finally:
-        step = {"phase": args.phase, **head, "wall_seconds": round(time.monotonic() - started, 3)}
+        step = {"phase": args.phase, **head, "wall_seconds": round(time.monotonic() - started, 3),
+                "submitted_actions": submitted}
         state["steps"].append(step)
         save(args.state, state)
-        cost(step, args.phase, step["wall_seconds"], f"{len(keys)} items")
+        cost(step, args.phase, step["wall_seconds"], f"{submitted} actions; {len(keys)} items")
         save(args.state, state)
 
 
@@ -313,6 +321,89 @@ def portable(value):
     return value
 
 
+def gate_record(cases, evidence, summary):
+    """Require complete clean-head execution, bounded actions, tests and a caught control."""
+    latest = {item["item"]: item for item in evidence}
+    keys = [f"{arm}-{shard}" for arm in ("lean", "spark", "control")
+            for shard in sorted({case["input_index"] // 16 for case in cases})]
+    batch = [latest[key]["result"] for key in keys if key in latest]
+    heads = sorted({record.get("head_sha", "") for record in batch})
+    problems = []
+    if not summary["control_caught"]:
+        problems.append("seeded control was not caught")
+    if summary["case_errors"]:
+        problems.append("population has case errors")
+    if len(batch) != len(keys) or len(heads) != 1 or not heads[0]:
+        problems.append("full batch did not run at one head")
+    head = heads[0] if len(heads) == 1 else None
+    checks = keys + ["smoke-lean", "smoke-spark", "tests"]
+    for key in checks:
+        record = latest.get(key, {}).get("result", {})
+        if record.get("status") != "pass" or record.get("clean_worktree") is not True or record.get("head_sha") != head:
+            problems.append("missing successful clean-head check: " + key)
+    deadlines = []
+    for key in keys:
+        record = latest.get(key, {}).get("result", {})
+        wall, limit = record.get("action_wall_seconds"), record.get("action_deadline_seconds")
+        within = isinstance(wall, (int, float)) and isinstance(limit, (int, float)) and 0 <= wall <= limit
+        deadlines.append({"item": key, "wall_seconds": wall, "deadline_seconds": limit,
+                          "within_deadline": within})
+        if not within:
+            problems.append("missing or exceeded action deadline: " + key)
+    environments = sorted({f"{record.get('environment')}@{record.get('revision')}" for record in batch})
+    smokes = []
+    for key in ("smoke-lean", "smoke-spark"):
+        record = latest.get(key, {}).get("result", {})
+        records = record.get("verdicts", [])
+        smokes.append({"item": key, "case_ids": [value["id"] for value in records],
+            "error_ids": [value["id"] for value in records if value.get("error")],
+            "accepted": sum(value.get("pre") is True and value.get("post") is True for value in records),
+            "pre_rejected": sum(value.get("pre") is False for value in records),
+            "post_rejected": sum(value.get("pre") is True and value.get("post") is False for value in records),
+            "original_build": record.get("original_build") is not None,
+            "equivalence_axioms": record.get("equivalence_axioms", [])})
+    return {"passed": not problems, "head_sha": head, "clean_worktree": bool(batch) and
+            all(record.get("clean_worktree") is True for record in batch),
+            "environments": environments, "shards": deadlines, "failures": problems, "smokes": smokes}
+
+
+def compare_runs(cases, arms, evidence, current_head):
+    """Compare every prior complete snapshot's verdicts against the current full batch."""
+    groups = {}
+    for item in evidence:
+        record = item.get("result", {})
+        if item.get("smoke") or item.get("arm") not in arms or item.get("case_ids") or record.get("status") != "pass":
+            continue
+        head = record.get("head_sha")
+        groups.setdefault(head, {})[(item["arm"], item["shard"])] = record["verdicts"]
+    comparisons = []
+    current = {arm: {record["id"]: record for record in records} for arm, records in arms.items()}
+    for head, shards in sorted(groups.items()):
+        if head == current_head:
+            continue
+        prior = {arm: [record for (name, _), records in shards.items() if name == arm for record in records]
+                 for arm in arms}
+        try:
+            for records in prior.values():
+                verify_ids(cases, records)
+        except ValueError:
+            continue
+        by_arm, differences = {}, []
+        for arm, records in prior.items():
+            identical = 0
+            for before in records:
+                after = current[arm][before["id"]]
+                if before == after:
+                    identical += 1
+                else:
+                    differences.append({"arm": arm, "id": before["id"], "prior": before, "current": after})
+            by_arm[arm] = {"identical": identical, "differing": len(records) - identical}
+        comparisons.append({"prior_head": head, "current_head": current_head, "by_arm": by_arm,
+                            "identical": sum(record["identical"] for record in by_arm.values()),
+                            "differing": len(differences), "differences": differences})
+    return comparisons
+
+
 def report(args):
     """Regenerate complete portable results and the human-readable evidence report."""
     if args.results:
@@ -359,8 +450,6 @@ def report(args):
     summary = compare(cases, arms)
     if not any(item["item"] == "tests" and item.get("result", {}).get("status") == "pass" for item in evidence):
         raise ValueError("unit tests missing")
-    if not summary["control_caught"] and not summary["case_errors"]:
-        raise ValueError("unit tests or seeded control missing")
     for records in arms.values():
         records.sort(key=lambda v: v["id"])
     if not args.results:
@@ -372,9 +461,11 @@ def report(args):
             "compared_head": command(["git", "rev-parse", "HEAD"]).stdout.strip(),
             "before_sha256": digest(before.stdout.encode()), "after_sha256": digest(after),
             "identical": before.stdout.encode() == after}
-    output = {**data, "schema": 2, "problem": state["problem"], "seed": state["seed"],
+    gate = gate_record(cases, evidence, summary)
+    comparisons = compare_runs(cases, arms, evidence, gate["head_sha"])
+    output = {**data, "schema": 3, "problem": state["problem"], "seed": state["seed"],
               "cases": cases, "verdicts": arms, **summary, "evidence": evidence,
-              "steps": state["steps"]}
+              "steps": state["steps"], "gate": gate, "run_comparisons": comparisons}
     args.output.mkdir(parents=True, exist_ok=True)
     save(args.output / "results.json", output)
     lines = ["# " + state["problem"].replace("_", " ").capitalize() + " differential testing", "",
@@ -385,6 +476,9 @@ def report(args):
              f"Representable inputs rejected by SPARK Pre: **{summary['representable_inputs_rejected_by_spark_pre']}** "
              f"of **{summary['representable_inputs_tested']}** tested representable inputs. "
              f"Case errors: **{len(summary['case_errors'])}**.", "",
+             f"Gate passed: **{gate['passed']}**; execution head: `{gate['head_sha']}`; "
+             f"clean worktree: `{gate['clean_worktree']}`.",
+             "Resolved batch environments: " + ", ".join(f"`{name}`" for name in gate["environments"]) + ".", "",
              "Complete cases, separate pre/post verdicts, every disagreement and every scalar "
              "bound exclusion are in [results.json](results.json). This file is generated by the report command.", "",
              "Lean/Mathlib 4.36.0 runs through `lean --run` on `lean@1`. "
@@ -411,9 +505,7 @@ def report(args):
               "", "## Timing and scope", "",
               "Each action and orchestration step records wall seconds in results.json; "
               "steps over ten seconds have `tick-157:gate` ledger rows, with the item name in the size field. "
-              "Smokes exercise acceptance, precondition rejection and postcondition rejection. "
-              "The SPARK smoke also compiles the unchanged original body. "
-              "Witness proofs were skipped because neither original spec nor witness changes. "
+              "The smoke evidence below lists the recorded contract decisions and error controls. "
               "The [earlier Lean baseline](../../lean_baseline/results.md) is a separate run. "
               "Finite test cases establish the reported observations, rather than universal equivalence of the two languages."]
     comparison = output.get("spec_comparison")
@@ -429,10 +521,33 @@ def report(args):
                   "The review rationale and current source hashes are recorded in results.json."]
     if summary["case_errors"]:
         lines += ["", "## Case errors", "", "```json", json.dumps(summary["case_errors"], indent=2), "```"]
+    lines += ["", "## Smoke results", ""]
+    for smoke in gate["smokes"]:
+        lines += [f"- {smoke['item']}: {len(smoke['case_ids'])} records; {smoke['accepted']} accepted; "
+                  f"{smoke['pre_rejected']} Pre rejections; {smoke['post_rejected']} Post rejections; "
+                  f"{len(smoke['error_ids'])} error controls ({', '.join(smoke['error_ids'])})."]
+        if smoke["original_build"]:
+            lines.append("  Original-body compilation recorded successfully.")
+        if smoke["equivalence_axioms"]:
+            lines.append("  Equivalence audits: " + "; ".join(smoke["equivalence_axioms"]) + ".")
+    lines += ["", "## Shard deadlines", "", "| Shard | Wall seconds | Deadline seconds | Within deadline |",
+              "|---|---:|---:|---|"]
+    for shard in gate["shards"]:
+        lines.append(f"| {shard['item']} | {shard['wall_seconds']} | {shard['deadline_seconds']} | {shard['within_deadline']} |")
+    lines += ["", "## Prior-run verdict comparison", ""]
+    for comparison in comparisons:
+        lines += [f"Prior `{comparison['prior_head']}` versus current `{comparison['current_head']}`: "
+                  f"**{comparison['identical']} identical**, **{comparison['differing']} differing** verdicts."]
+        for arm, counts in comparison["by_arm"].items():
+            lines.append(f"- {arm}: {counts['identical']} identical; {counts['differing']} differing.")
+        if comparison["differences"]:
+            lines += ["", "```json", json.dumps(comparison["differences"], indent=2), "```"]
+    if gate["failures"]:
+        lines += ["", "## Gate failures", ""] + ["- " + problem for problem in gate["failures"]]
     (args.output / "results.md").write_text("\n".join(lines) + "\n")
     print(json.dumps({key: len(summary[key]) for key in
                       ("disagreements", "control_disagreements", "machine_bounds")}))
-    return int(bool(summary["case_errors"]))
+    return int(not gate["passed"])
 
 
 def main():
@@ -451,6 +566,7 @@ def main():
     parser.add_argument("--shard", type=int, default=0)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--retry", action="append", default=[])
+    parser.add_argument("--rerun-batch", action="store_true", help="Run every judge shard at the current clean head, retaining prior evidence")
     parser.add_argument("--case-id", action="append", default=[])
     args = parser.parse_args()
     if args.phase == "worker":

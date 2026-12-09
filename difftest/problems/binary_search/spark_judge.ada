@@ -10,7 +10,6 @@ end Binary_Search;
 
 with Ada.Command_Line;
 with Ada.Exceptions;
-with Ada.Environment_Variables;
 with Ada.Text_IO;
 with Binary_Search; use Binary_Search;
 with Judge_IO;
@@ -57,9 +56,6 @@ begin
                end loop;
                Judge_IO.Candidate := Given;
                begin
-                  if Ada.Environment_Variables.Value ("DIFFTEST_FAULT_CASE", "") = Id then
-                     raise Program_Error;
-                  end if;
                   if Control then
                      Weak (Seq, Target, Result);
                   else

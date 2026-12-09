@@ -4,7 +4,7 @@ import random
 
 
 def smoke_cases():
-    """Exercise success, postcondition rejection and precondition rejection."""
+    """Exercise acceptance, contract rejection, errors, recovery and ambient isolation."""
     return [{"id": "smoke-accept", "input": {"seq": ["0"], "target": "0"},
              "candidate": "0"},
             {"id": "smoke-post", "input": {"seq": ["0"], "target": "0"},
@@ -16,8 +16,10 @@ def smoke_cases():
             {"id": "smoke-after-malformed", "input": {"seq": ["0"], "target": "0"},
              "candidate": "0"},
             {"id": "smoke-exception", "input": {"seq": ["0"], "target": "0"},
-             "candidate": "0", "inject_fault": True},
+             "candidate": "0"},
             {"id": "smoke-after-exception", "input": {"seq": ["0"], "target": "0"},
+             "candidate": "0"},
+            {"id": "smoke-ambient", "input": {"seq": ["0"], "target": "0"},
              "candidate": "0"}]
 
 

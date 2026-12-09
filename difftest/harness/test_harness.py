@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from difftest.harness.run import ada_code, compare, merged_records, report, sources_match
-from difftest.harness.worker import ROOT, adapter, case_results, spark_record, verify_ids
+from difftest.harness.run import ada_code, compare, compare_runs, gate_record, merged_records, report, sources_match
+from difftest.harness.worker import ROOT, adapter, case_results, run_case, spark_record, verify_ids
 
 
 class GeneratorTests(unittest.TestCase):
@@ -233,15 +233,79 @@ class RecoveryTests(unittest.TestCase):
             args = Namespace(results=source, output=output)
             with patch("difftest.harness.run.command", side_effect=AssertionError("external command")), \
                  patch("difftest.harness.run.adapter", side_effect=AssertionError("generator")):
-                self.assertEqual(report(args), 0)
+                first_status = report(args)
                 first = (source.read_bytes(), (output / "results.md").read_bytes())
-                self.assertEqual(report(args), 0)
+                self.assertEqual(report(args), first_status)
                 self.assertEqual(first, (source.read_bytes(), (output / "results.md").read_bytes()))
             text = (output / "results.md").read_text()
             self.assertNotIn("77/77", text)
             self.assertNotIn("before/after SPARK spec source is identical", text)
+            self.assertNotIn("Witness proofs were skipped", text)
             self.assertIn("identical = `False`", text)
             self.assertIn("Representable inputs rejected by SPARK Pre: **0**", text)
+
+    def test_uncaught_control_fails_with_and_without_case_errors(self):
+        """An uncaught seeded control always produces a failing gate and preserved evidence."""
+        original = json.loads((ROOT / "difftest/results/binary_search/results.json").read_text())
+        for has_error in (False, True):
+            data = copy.deepcopy(original)
+            data["verdicts"]["control"] = copy.deepcopy(data["verdicts"]["lean"])
+            if has_error:
+                data["verdicts"]["spark"][0].update(pre=None, post=None, error="RuntimeError")
+            with self.subTest(has_error=has_error), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                source = output / "results.json"
+                source.write_text(json.dumps(data))
+                self.assertEqual(report(Namespace(results=source, output=output)), 1)
+                result = json.loads(source.read_text())
+                self.assertFalse(result["gate"]["passed"])
+                self.assertIn("seeded control was not caught", result["gate"]["failures"])
+                self.assertEqual(bool(result["case_errors"]), has_error)
+
+    def test_production_case_cannot_select_smoke_fixture(self):
+        """A production case ID or input flag cannot redirect execution to the fault fixture."""
+        argv = ["judge"]
+        case = {"id": "smoke-exception", "inject_fault": True}
+        with patch("difftest.harness.worker.checked", return_value="production") as invoke:
+            self.assertEqual(run_case(argv, ROOT, "payload", case, False), "production")
+            invoke.assert_called_once_with(argv, ROOT, "payload", timeout=30, env=None)
+
+    def test_production_sources_have_no_ambient_fault_hook(self):
+        """The production Lean and Ada sources cannot read the old fault variable."""
+        for path in ("difftest/harness/protocol.lean", "difftest/problems/binary_search/spark_judge.ada"):
+            self.assertNotIn("DIFFTEST_FAULT_CASE", (ROOT / path).read_text())
+
+    def test_full_rerun_comparison_records_differences(self):
+        """A complete rerun replaces current verdicts while prior differing verdicts remain comparable."""
+        cases = [{"id": "a"}]
+        before = {"id": "a", "pre": True, "post": True}
+        after = {"id": "a", "pre": True, "post": False}
+        attempts = [{"result": {"verdicts": [before]}},
+                    {"full_population": True, "result": {"verdicts": [after]}}]
+        self.assertEqual(merged_records(attempts), [after])
+        arms = {arm: [after] for arm in ("lean", "spark", "control")}
+        evidence = [{"arm": arm, "shard": 0, "smoke": False,
+                     "result": {"status": "pass", "head_sha": "prior", "verdicts": [before]}}
+                    for arm in arms]
+        comparison = compare_runs(cases, arms, evidence, "current")[0]
+        self.assertEqual(comparison["identical"], 0)
+        self.assertEqual(comparison["differing"], 3)
+        self.assertEqual(len(comparison["differences"]), 3)
+
+    def test_gate_requires_head_and_deadline_evidence(self):
+        """A caught control cannot substitute for clean-head actions and deadline measurements."""
+        cases = [{"input_index": 0}]
+        summary = {"control_caught": True, "case_errors": []}
+        keys = ["lean-0", "spark-0", "control-0", "smoke-lean", "smoke-spark", "tests"]
+        evidence = [{"item": key, "result": {"status": "pass", "clean_worktree": True,
+                     "head_sha": "head", "action_wall_seconds": 5, "action_deadline_seconds": 300,
+                     "environment": "lean", "revision": "1.0.0"}} for key in keys]
+        self.assertTrue(gate_record(cases, evidence, summary)["passed"])
+        evidence[0]["result"]["action_wall_seconds"] = 301
+        self.assertFalse(gate_record(cases, evidence, summary)["passed"])
+        evidence[0]["result"]["action_wall_seconds"] = 5
+        evidence[-1]["result"]["head_sha"] = "older"
+        self.assertFalse(gate_record(cases, evidence, summary)["passed"])
 
 
 if __name__ == "__main__":

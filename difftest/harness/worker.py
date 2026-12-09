@@ -73,13 +73,14 @@ def case_results(cases, judge):
     return records
 
 
-def case_environment(case):
-    """Enable an explicit runtime fault only for a smoke control requesting it."""
-    env = dict(os.environ)
-    env.pop("DIFFTEST_FAULT_CASE", None)
-    if case.get("inject_fault"):
-        env["DIFFTEST_FAULT_CASE"] = case["id"]
-    return env
+def run_case(argv, directory, payload, case, smoke):
+    """Invoke production judges directly, using separate process fixtures only in smoke mode."""
+    if smoke and case["id"] == "smoke-exception":
+        return checked(["sh", "-c", "exit 7"], directory, timeout=30)
+    env = None
+    if smoke and case["id"] == "smoke-ambient":
+        env = {**os.environ, "DIFFTEST_FAULT_CASE": case["id"]}
+    return checked(argv, directory, payload, timeout=30, env=env)
 
 
 def lean_record(output):
@@ -102,7 +103,7 @@ def spark_record(output):
     return {"id": case_id, "pre": json.loads(pre), "post": json.loads(post)}
 
 
-def lean(problem, cases):
+def lean(problem, cases, smoke=False):
     """Elaborate equivalence proofs and interpret all cases against finite predicates."""
     version = checked(["lean", "--version"], ROOT).strip()
     if "version 4.36.0" not in version or os.environ.get("GRID_MATHLIB_VERSION") != "v4.36.0":
@@ -121,9 +122,8 @@ def lean(problem, cases):
             raise RuntimeError("equivalence axiom audit failed: " + output)
         def judge(case):
             """Interpret one isolated case, preserving errors as records."""
-            return lean_record(checked(["lean", "--run", "Judge.lean"], directory,
-                                       json.dumps(case) + "\n", timeout=30,
-                                       env=case_environment(case)))
+            return lean_record(run_case(["lean", "--run", "Judge.lean"], directory,
+                                        json.dumps(case) + "\n", case, smoke))
         verdicts = case_results(cases, judge)
     if any("sorry" in line for line in restatement.decode().splitlines()):
         raise RuntimeError("restatement contains sorry")
@@ -134,7 +134,7 @@ def lean(problem, cases):
             "combined_source_sha256": digest(source), "diagnostics": output.split("VERDICT ")[0]}
 
 
-def spark(problem, cases, control):
+def spark(problem, cases, control, smoke=False):
     """Compile the original declaration with a candidate-returning body and run contracts."""
     module = adapter(problem)
     original = (ROOT / "algoveri_data" / problem / "spark_spec.ada").read_bytes()
@@ -181,8 +181,7 @@ def spark(problem, cases, control):
                 exclusions = []
             if exclusions:
                 return {"id": case["id"], "pre": None, "post": None, "bounds": exclusions}
-            return spark_record(checked(argv, work, module.encode_spark([case]), timeout=30,
-                                        env=case_environment(case)))
+            return spark_record(run_case(argv, work, module.encode_spark([case]), case, smoke))
         verdicts = case_results(cases, judge)
         verify_ids(cases, verdicts)
         original_build = None
@@ -211,15 +210,15 @@ def execute(problem, arm, shard, seed, smoke=False, case_ids=None):
         if {case["id"] for case in cases} != set(case_ids):
             raise ValueError("retry case IDs differ from generated cases")
     if arm == "lean":
-        result = lean(problem, cases)
+        result = lean(problem, cases, smoke)
     else:
-        result = spark(problem, cases, arm == "control")
+        result = spark(problem, cases, arm == "control", smoke)
     if smoke:
         actual = {v["id"]: (v["pre"], v["post"]) for v in result["verdicts"] if not v.get("error")}
         errors = {v["id"] for v in result["verdicts"] if v.get("error")}
         if actual != {"smoke-accept": (True, True), "smoke-post": (True, False),
                       "smoke-pre": (False, None), "smoke-after-malformed": (True, True),
-                      "smoke-after-exception": (True, True)} or errors != {"smoke-malformed", "smoke-exception"}:
+                      "smoke-after-exception": (True, True), "smoke-ambient": (True, True)} or errors != {"smoke-malformed", "smoke-exception"}:
             raise RuntimeError("environment smoke failed its contract controls")
     result.update(problem=problem, arm=arm, shard=shard, smoke=smoke,
                   population_sha256=digest(json.dumps(cases, sort_keys=True).encode()),

@@ -25,8 +25,9 @@ python3 -m difftest.harness.run report --state "$pilot_state" --output difftest/
 ```
 
 The two smokes independently exercise an accepted candidate, a rejected
-postcondition, a rejected precondition, malformed input, an injected runtime
-exception, and successful decisions after each error. The SPARK smoke also compiles the
+postcondition, a rejected precondition, malformed input, a separate failing
+subprocess fixture, accepted decisions after each error, and an ambient-variable
+probe. Neither production judge contains a runtime fault hook. The SPARK smoke also compiles the
 unchanged original body. A successful smoke is required before a batch.
 If SPARKlib containers cannot build, stop and report that failure.
 
@@ -42,6 +43,12 @@ Re-running the command with the same checkpoint collects pending items and
 reuses finished results. A failed item is retried explicitly, for example
 `--retry lean-2` on the batch command. Multiple `--retry` arguments are allowed.
 A passed item can be retried only when its recorded source inputs have changed.
+`batch --rerun-batch` explicitly submits all fifteen judge shards at the current
+clean head and retains previous complete runs as prior evidence. The gate requires
+the full batch, both smokes and unit tests to record that same clean execution
+head. After executable changes, run the smokes and unit tests at the final code
+commit before submitting this full batch. Later results-only commits are recorded
+separately from the execution head.
 An item with case errors retains its successful records. Retrying it submits
 only the failed case IDs; report generation merges the repaired decisions with
 the earlier successes and rejects an attempt to replace a successful verdict.
@@ -80,7 +87,11 @@ After a reviewed change confined to failure handling, `report --state` can
 retain successful historical batch verdicts with `--reuse-reason <file>`.
 The JSON records the rationale, current source hashes and reviewed head beside
 the original action SHAs. New environment smokes and unit tests must pass at
-their current source inputs. This does not relabel old evidence as a new run.
+their current source inputs. This does not relabel old evidence as a new run
+or satisfy the requirement for a full batch at the current execution head.
+The report compares complete runs case by case, listing identical and differing
+verdict counts per arm and every difference. Each current shard's measured wall
+time is shown against the action deadline recorded in its grid manifest.
 
 ## Case protocol
 
@@ -98,10 +109,13 @@ decision, crash, timeout or unrelated assertion produces an explicit `error`
 record with null contract decisions. Successful neighbors remain recorded.
 Lean's line reader also emits case-local errors and continues. The Ada driver
 accepts one case per invocation, so malformed fields cannot consume another
-case's input. `DIFFTEST_FAULT_CASE` supplies an explicit runtime-fault control
-for the smokes. Missing and duplicate IDs become case errors at the worker
+case's input. Smoke mode can run a separate failing subprocess in place of a
+case; a population case's ID or fields cannot select that fixture. An additional
+smoke sets the old fault variable for a valid case to check that it has no effect.
+Missing and duplicate IDs become case errors at the worker
 boundary; an unresolvable population mismatch is a protocol error.
-Case errors fail the gate and are listed separately from disagreements.
+Case errors and an uncaught seeded control each fail the gate independently.
+Errors are listed separately from disagreements.
 
 For inputs or outputs outside the Ada scalar types, the worker returns an
 explicit `bounds` record and null contract decisions. These are representation
@@ -153,8 +167,8 @@ The gate requires both equivalence proofs, complete verdict coverage, all
 original disagreements listed, machine bounds listed separately, the weakened
 control caught, unit tests, and the unchanged original spec building. A genuine
 original-spec disagreement is reported after completing the run; neither spec
-is changed. Witness proof is outside this tick because the witness and original
-spec are unchanged. The earlier [Lean baseline](lean_baseline/results.md) and
+is changed. This gate runs runtime contract checks and Lean elaboration; private
+witness proofs are outside its scope. The earlier [Lean baseline](lean_baseline/results.md) and
 [classification](classification.md) remain separate evidence.
 
 ## Add a problem
@@ -173,6 +187,7 @@ Add three files under `difftest/problems/<problem>/` and select it with
    must respectively be `(true,true)`, `(true,false)`, and `(false,null)`;
    `smoke-malformed` and `smoke-exception` are errors, followed by accepted
    `smoke-after-malformed` and `smoke-after-exception` cases.
+   `smoke-ambient` is an additional accepted case for the ambient-variable probe.
 3. `spark_judge.ada`: the original package's candidate-returning body plus a
    `Judge` procedure, including a weakened control selected by argument
    `control`. Emit `BOUNDS <Int32 first> <Int32 last> <Natural first> <Natural last>`
