@@ -3,7 +3,6 @@
 import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
 import io
 import json
 from pathlib import Path
@@ -31,6 +30,22 @@ def provenance():
     if sha.returncode or status.returncode or status.stdout:
         raise RuntimeError("a clean committed worktree is required")
     return {"head_sha": sha.stdout.strip(), "clean_worktree": True}
+
+
+def sources(problem, arm):
+    """Fingerprint inputs that can affect an arm without invalidating reporting-only edits."""
+    paths = [ROOT / "difftest/harness/worker.py", ROOT / "difftest/problems" / problem / "generator.py"]
+    if arm == "lean":
+        paths += [ROOT / "difftest/harness/protocol.lean",
+                  ROOT / "difftest/problems" / problem / "restatement.lean",
+                  ROOT / "algoveri_data" / problem / "lean_spec.lean"]
+    elif arm in {"spark", "control"}:
+        paths += [ROOT / "difftest/harness/judge_io.ada",
+                  ROOT / "difftest/problems" / problem / "spark_judge.ada",
+                  ROOT / "algoveri_data" / problem / "spark_spec.ada"]
+    else:
+        paths += [ROOT / "difftest/harness/run.py", *sorted((ROOT / "difftest/harness").glob("test_*.py"))]
+    return {str(path.relative_to(ROOT)): digest(path.read_bytes()) for path in paths}
 
 
 def save(path, state):
@@ -153,13 +168,16 @@ def run(args):
             keys.append(key)
             attempts = state["jobs"].setdefault(key, [])
             if key in args.retry:
-                if not attempts or attempts[-1].get("result", {}).get("status") in {None, "uncollected", "pass"}:
-                    raise ValueError("retry requires a terminal failed item: " + key)
+                status = attempts[-1].get("result", {}).get("status") if attempts else None
+                changed = attempts and attempts[-1].get("sources") != sources(args.problem, arm)
+                if status in {None, "uncollected"} or (status == "pass" and not changed):
+                    raise ValueError("retry requires failure or changed source inputs: " + key)
             elif attempts:
                 continue
             job = submit(args, arm, shard, smoke, payload)
             attempts.append({"job_id": job, "arm": arm, "shard": shard, "smoke": smoke,
-                             "submission": head, "selector": TOOLS[arm]})
+                             "submission": head, "selector": TOOLS[arm],
+                             "sources": sources(args.problem, arm)})
             save(args.state, state)
         pending = [(key, state["jobs"][key][-1]) for key in keys
                    if state["jobs"][key][-1].get("result", {}).get("status") in {None, "uncollected"}]
@@ -219,8 +237,22 @@ def compare(cases, arms):
                 continue
             if reference["pre"] != other["pre"] or reference["post"] != other["post"]:
                 destination.append({"id": case_id, "lean": reference, arm: other})
+    caught = any(record["lean"]["pre"] and record["control"]["pre"]
+                 and record["lean"]["post"] is False and record["control"]["post"] is True
+                 for record in controls)
     return {"disagreements": disagreements, "control_disagreements": controls,
-            "machine_bounds": bounds, "control_caught": bool(controls)}
+            "machine_bounds": bounds, "control_caught": caught}
+
+
+def portable(value):
+    """Remove worker temporary directory prefixes from historical diagnostics."""
+    if isinstance(value, dict):
+        return {key: portable(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [portable(item) for item in value]
+    if isinstance(value, str):
+        return re.sub(r"/home/[^/\s]+/\.local/share/grid/worker/work/[^/\s]+/tmp/[^/\s]+/", "", value)
+    return value
 
 
 def report(args):
@@ -232,7 +264,7 @@ def report(args):
     for key, attempts in state["jobs"].items():
         for number, attempt in enumerate(attempts, 1):
             result = attempt.get("result", {})
-            evidence.append({"item": key, "attempt": number, **attempt})
+            evidence.append(portable({"item": key, "attempt": number, **attempt}))
         latest = attempts[-1]
         result = latest.get("result", {})
         if result.get("status") != "pass":
@@ -282,7 +314,7 @@ def report(args):
     lines += ["", "## Seeded control example", "", "```json", json.dumps(first, indent=2), "```",
               "", "## Timing and scope", "",
               "Each action and orchestration step records wall seconds in results.json; "
-              "steps over ten seconds have `tick-157:<step>` ledger rows. "
+              "steps over ten seconds have `tick-157:gate` ledger rows, with the item name in the size field. "
               "Smokes exercise acceptance, precondition rejection and postcondition rejection. "
               "The SPARK smoke also compiles the unchanged original body. "
               "Witness proofs were skipped because neither original spec nor witness changes. "

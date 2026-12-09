@@ -125,6 +125,14 @@ class ComparisonTests(unittest.TestCase):
         self.arms["control"] = copy.deepcopy(self.arms["lean"])
         self.assertFalse(compare(self.cases, self.arms)["control_caught"])
 
+    def test_control_precondition_change_does_not_count_as_weakening(self):
+        """A rejected input cannot stand in for acceptance of an incorrect boundary."""
+        self.arms["control"] = copy.deepcopy(self.arms["lean"])
+        self.arms["control"][0].update(pre=False, post=None)
+        result = compare(self.cases, self.arms)
+        self.assertEqual(len(result["control_disagreements"]), 1)
+        self.assertFalse(result["control_caught"])
+
 
 if __name__ == "__main__":
     unittest.main()
