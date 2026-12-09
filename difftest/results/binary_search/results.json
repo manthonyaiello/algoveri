@@ -1,4 +1,5 @@
 {
+  "case_errors": [],
   "cases": [
     {
       "candidate": "0",
@@ -25929,6 +25930,93 @@
       }
     },
     {
+      "arm": "lean",
+      "attempt": 3,
+      "case_ids": null,
+      "item": "smoke-lean",
+      "job_id": "job-fb4bfcf9-b60b-485a-81f3-d7bcbeeacbdc",
+      "result": {
+        "action_wall_seconds": 11.248,
+        "arm": "lean",
+        "cached_result": false,
+        "clean_worktree": true,
+        "combined_source_sha256": "7942a98aa5a34c3d58b99ee7a5e32da79573065de3c7be4281fff7bc94bf0d8b",
+        "cost_logged": true,
+        "cost_step": "tick-157:gate",
+        "diagnostics": "Judge.lean:5:57: warning: Variable name `target` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _target\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\nJudge.lean:15:4: warning: declaration uses `sorry`\nJudge.lean:22:88: warning: Variable name `h_precond` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h_precond\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\nJudge.lean:33:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' does not depend on any axioms\n'DiffTest.post_equiv' does not depend on any axioms\n",
+        "environment": "lean",
+        "equivalence_axioms": [
+          "'DiffTest.pre_equiv' does not depend on any axioms",
+          "'DiffTest.post_equiv' does not depend on any axioms"
+        ],
+        "exit_code": 0,
+        "head_sha": "1ec7fb5f864c7c786a77821f98016272f7e1557b",
+        "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+        "mathlib_version": "v4.36.0",
+        "original_sha256": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "population_sha256": "92f79b105800d14cab57b4265b709f6c974fd99e415958f1743f7836cdd02611",
+        "problem": "binary_search",
+        "revision": "1.0.0",
+        "shard": 0,
+        "smoke": true,
+        "status": "pass",
+        "verdicts": [
+          {
+            "id": "smoke-accept",
+            "post": true,
+            "pre": true
+          },
+          {
+            "id": "smoke-post",
+            "post": false,
+            "pre": true
+          },
+          {
+            "id": "smoke-pre",
+            "post": null,
+            "pre": false
+          },
+          {
+            "error": "invalid decimal integer",
+            "id": "smoke-malformed",
+            "post": null,
+            "pre": null
+          },
+          {
+            "id": "smoke-after-malformed",
+            "post": true,
+            "pre": true
+          },
+          {
+            "error": "unexpected_exception",
+            "id": "smoke-exception",
+            "post": null,
+            "pre": null
+          },
+          {
+            "id": "smoke-after-exception",
+            "post": true,
+            "pre": true
+          }
+        ],
+        "wall_seconds": 11.188
+      },
+      "selector": "lean@1",
+      "shard": 0,
+      "smoke": true,
+      "sources": {
+        "algoveri_data/binary_search/lean_spec.lean": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "difftest/harness/protocol.lean": "68ed4aa06fd9d14f408b23fac2eeab5e1e4a6a2a03daa0bfbe7ff011cdfd19d0",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/restatement.lean": "48a5158db40df74a36283a1c7800a93afd20b856770d9add4921a42fbaf7dd03"
+      },
+      "submission": {
+        "clean_worktree": true,
+        "head_sha": "1ec7fb5f864c7c786a77821f98016272f7e1557b"
+      }
+    },
+    {
       "arm": "spark",
       "attempt": 1,
       "item": "smoke-spark",
@@ -25989,6 +26077,99 @@
       "submission": {
         "clean_worktree": true,
         "head_sha": "a82eb5e1f70e686afe659b0572e2533ed6fa62a6"
+      }
+    },
+    {
+      "arm": "spark",
+      "attempt": 2,
+      "case_ids": null,
+      "item": "smoke-spark",
+      "job_id": "job-babbb4d7-d453-4312-bc9e-c5761543d4e1",
+      "result": {
+        "action_wall_seconds": 2.976,
+        "arm": "spark",
+        "build_diagnostics": "",
+        "build_seconds": 2.563,
+        "cached_result": false,
+        "clean_worktree": true,
+        "declaration_sha256": "82ca239941e46ef1898c2c0d3d5a751f377daebd2af8c26c0c40b18c8c38376b",
+        "environment": "spark-fsf",
+        "exit_code": 0,
+        "head_sha": "1ec7fb5f864c7c786a77821f98016272f7e1557b",
+        "original_build": "",
+        "original_sha256": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "population_sha256": "92f79b105800d14cab57b4265b709f6c974fd99e415958f1743f7836cdd02611",
+        "problem": "binary_search",
+        "revision": 5,
+        "scalar_bounds": {
+          "Int32": [
+            -2147483648,
+            2147483647
+          ],
+          "Natural": [
+            0,
+            2147483647
+          ]
+        },
+        "shard": 0,
+        "smoke": true,
+        "sparklib_version": "16.1.0",
+        "status": "pass",
+        "toolchain": "FSF 16.1.0",
+        "verdicts": [
+          {
+            "id": "smoke-accept",
+            "post": true,
+            "pre": true
+          },
+          {
+            "id": "smoke-post",
+            "post": false,
+            "pre": true
+          },
+          {
+            "id": "smoke-pre",
+            "post": null,
+            "pre": false
+          },
+          {
+            "error": "CONSTRAINT_ERROR",
+            "id": "smoke-malformed",
+            "post": null,
+            "pre": null
+          },
+          {
+            "id": "smoke-after-malformed",
+            "post": true,
+            "pre": true
+          },
+          {
+            "error": "PROGRAM_ERROR",
+            "id": "smoke-exception",
+            "post": null,
+            "pre": null
+          },
+          {
+            "id": "smoke-after-exception",
+            "post": true,
+            "pre": true
+          }
+        ],
+        "wall_seconds": 2.891
+      },
+      "selector": "fsf@5",
+      "shard": 0,
+      "smoke": true,
+      "sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "submission": {
+        "clean_worktree": true,
+        "head_sha": "1ec7fb5f864c7c786a77821f98016272f7e1557b"
       }
     },
     {
@@ -29603,6 +29784,39 @@
         "clean_worktree": true,
         "head_sha": "d5034dff0451a0a694c1dfbe7e8b5e5e8fdac25b"
       }
+    },
+    {
+      "arm": "tests",
+      "attempt": 3,
+      "case_ids": null,
+      "item": "tests",
+      "job_id": "job-748faa45-a40c-4c47-8bc5-4d6dc6fc44ae",
+      "result": {
+        "action_wall_seconds": 0.232,
+        "cached_result": false,
+        "clean_worktree": true,
+        "diagnostics": "{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\ntest_all_postcondition_disagreements (test_harness.ComparisonTests.test_all_postcondition_disagreements)\nBoth false rejection and false acceptance appear in the report. ... ok\ntest_control_is_detected (test_harness.ComparisonTests.test_control_is_detected)\nA bounds-only judge accepting a wrong candidate is caught. ... ok\ntest_control_precondition_change_does_not_count_as_weakening (test_harness.ComparisonTests.test_control_precondition_change_does_not_count_as_weakening)\nA rejected input cannot stand in for acceptance of an incorrect boundary. ... ok\ntest_invalid_predicate_protocol_fails (test_harness.ComparisonTests.test_invalid_predicate_protocol_fails)\nMissing decisions and evaluating a postcondition after rejection fail closed. ... ok\ntest_machine_bounds_are_separate (test_harness.ComparisonTests.test_machine_bounds_are_separate)\nA documented machine-type exclusion cannot become a spec disagreement. ... ok\ntest_missing_duplicate_and_unexpected_ids_fail (test_harness.ComparisonTests.test_missing_duplicate_and_unexpected_ids_fail)\nEvery arm must cover each case exactly once. ... ok\ntest_oracle_and_generator_errors_fail (test_harness.ComparisonTests.test_oracle_and_generator_errors_fail)\nAn invalid generated input or incorrect oracle cannot be reported as agreement. ... ok\ntest_precondition_disagreement (test_harness.ComparisonTests.test_precondition_disagreement)\nAn added representable-input precondition is reported as a disagreement. ... ok\ntest_surviving_control_is_visible (test_harness.ComparisonTests.test_surviving_control_is_visible)\nThe comparison identifies when the seeded control has no distinguishing case. ... ok\ntest_input_and_candidate_coverage (test_harness.GeneratorTests.test_input_and_candidate_coverage)\nEvery sorted input has its unique correct boundary and nearby wrong candidates. ... ok\ntest_machine_bounds_are_retained (test_harness.GeneratorTests.test_machine_bounds_are_retained)\nOut-of-range sequences, targets and results remain in the generated population. ... ok\ntest_seed_reproduction (test_harness.GeneratorTests.test_seed_reproduction)\nThe same seed reproduces cases, while another seed changes random inputs. ... ok\ntest_wire_preserves_values_and_empty_sequences (test_harness.GeneratorTests.test_wire_preserves_values_and_empty_sequences)\nThe line protocol retains IDs, signed values and empty sequences. ... ok\ntest_ada_documentation_preserves_code_comparison (test_harness.ProvenanceTests.test_ada_documentation_preserves_code_comparison)\nFull-line documentation is ignored, while code and string literals remain significant. ... ok\ntest_changed_judge_source_fails (test_harness.ProvenanceTests.test_changed_judge_source_fails)\nA saved result cannot silently judge a changed Lean restatement. ... ok\ntest_ada_error_is_not_a_precondition_failure (test_harness.RecoveryTests.test_ada_error_is_not_a_precondition_failure)\nAn unrelated Ada exception remains separate from a rejected contract. ... ok\ntest_comparison_preserves_cases_around_errors (test_harness.RecoveryTests.test_comparison_preserves_cases_around_errors)\nA case error remains visible without hiding a different case's disagreement. ... ok\ntest_error_retry_retains_good_records (test_harness.RecoveryTests.test_error_retry_retains_good_records)\nRetrying a failed case merges its repaired verdict with previous good work. ... ok\ntest_exception_preserves_neighbors (test_harness.RecoveryTests.test_exception_preserves_neighbors)\nAn unexpected exception between good cases produces three independent records. ... ok\ntest_malformed_verdict_preserves_neighbors (test_harness.RecoveryTests.test_malformed_verdict_preserves_neighbors)\nA malformed protocol record is a case error rather than a shard failure. ... ok\ntest_precondition_input_count_deduplicates_candidates (test_harness.RecoveryTests.test_precondition_input_count_deduplicates_candidates)\nPrecondition counts measure distinct inputs rather than their candidate outputs. ... ok\ntest_report_replays_only_committed_evidence (test_harness.RecoveryTests.test_report_replays_only_committed_evidence)\nPortable JSON alone regenerates both files without scratch state or repository queries. ... ok\n\n----------------------------------------------------------------------\nRan 22 tests in 0.071s\n\nOK\n",
+        "environment": "lean",
+        "exit_code": 0,
+        "head_sha": "1ec7fb5f864c7c786a77821f98016272f7e1557b",
+        "revision": "1.0.0",
+        "status": "pass",
+        "tests": 22,
+        "wall_seconds": 0.127
+      },
+      "selector": "lean@1",
+      "shard": 0,
+      "smoke": false,
+      "sources": {
+        "difftest/harness/run.py": "ef0a13aeb0dbf5caa5fead787add670f37bc322ba295f6848b16711fe0b94d3d",
+        "difftest/harness/test_harness.py": "67405b9aed9ecc2b5fa2812c1c633956bbfcfaafe86c5fbf8728ad3646544c2b",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa"
+      },
+      "submission": {
+        "clean_worktree": true,
+        "head_sha": "1ec7fb5f864c7c786a77821f98016272f7e1557b"
+      }
     }
   ],
   "machine_bounds": [
@@ -30764,8 +30978,199 @@
     }
   ],
   "problem": "binary_search",
-  "schema": 1,
+  "representable_inputs_rejected_by_spark_pre": 0,
+  "representable_inputs_tested": 76,
+  "retained_evidence": [
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "item": "control-0",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "item": "control-1",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "item": "control-2",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "item": "control-3",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "item": "control-4",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/lean_spec.lean": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "difftest/harness/protocol.lean": "68ed4aa06fd9d14f408b23fac2eeab5e1e4a6a2a03daa0bfbe7ff011cdfd19d0",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/restatement.lean": "48a5158db40df74a36283a1c7800a93afd20b856770d9add4921a42fbaf7dd03"
+      },
+      "item": "lean-0",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/lean_spec.lean": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "difftest/harness/protocol.lean": "68ed4aa06fd9d14f408b23fac2eeab5e1e4a6a2a03daa0bfbe7ff011cdfd19d0",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/restatement.lean": "48a5158db40df74a36283a1c7800a93afd20b856770d9add4921a42fbaf7dd03"
+      },
+      "item": "lean-1",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/lean_spec.lean": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "difftest/harness/protocol.lean": "68ed4aa06fd9d14f408b23fac2eeab5e1e4a6a2a03daa0bfbe7ff011cdfd19d0",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/restatement.lean": "48a5158db40df74a36283a1c7800a93afd20b856770d9add4921a42fbaf7dd03"
+      },
+      "item": "lean-2",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/lean_spec.lean": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "difftest/harness/protocol.lean": "68ed4aa06fd9d14f408b23fac2eeab5e1e4a6a2a03daa0bfbe7ff011cdfd19d0",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/restatement.lean": "48a5158db40df74a36283a1c7800a93afd20b856770d9add4921a42fbaf7dd03"
+      },
+      "item": "lean-3",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/lean_spec.lean": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "difftest/harness/protocol.lean": "68ed4aa06fd9d14f408b23fac2eeab5e1e4a6a2a03daa0bfbe7ff011cdfd19d0",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/restatement.lean": "48a5158db40df74a36283a1c7800a93afd20b856770d9add4921a42fbaf7dd03"
+      },
+      "item": "lean-4",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "item": "spark-0",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "item": "spark-1",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "item": "spark-2",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "item": "spark-3",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    },
+    {
+      "current_sources": {
+        "algoveri_data/binary_search/spark_spec.ada": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+        "difftest/harness/judge_io.ada": "440d2826a27e466e7792626a19734b166bd1b4d764424cf8d187f9f2675d0968",
+        "difftest/harness/worker.py": "5e17a6f5f4bf95aab1b48fa9bc62a7a7e1c725576766228675431fac26f9da9e",
+        "difftest/problems/binary_search/generator.py": "6f1d55ccc5654cef2c3a8d8e98dc996929a5bcf24bb381e892a10168563ececa",
+        "difftest/problems/binary_search/spark_judge.ada": "9d8e980e6cd3f5997183c427b221b704f9ad15d58ab079573f3f3dd67205bce1"
+      },
+      "item": "spark-4",
+      "reason": "Retain the successful 80e79f2 batch verdicts. This revision changes case isolation, malformed-input and unexpected-exception handling, retry merging, and report generation. Every retained batch record was successful: none used the failure paths being repaired. The generated population, original contracts, finite predicates, equivalence proofs, candidate-returning body, and weakened control predicates are unchanged. The new smokes exercise failure handling and preservation of neighboring decisions; updated unit tests check retry merging and report replay. Source hashes and original snapshot SHAs remain recorded separately from this review rationale.",
+      "reviewed_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5"
+    }
+  ],
+  "schema": 2,
   "seed": 157,
+  "spec_comparison": {
+    "after_sha256": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+    "base": "78e16e9ee9076021e863ff41bac1de30ca2e39c8",
+    "before_sha256": "2982a78b259e7ac39200074bc986c60f902d58f87366bcaff6bdf07cfa15ad91",
+    "compared_head": "a5ae73ca89d7ff29ffbea5d0eeb2d86f5f976cd5",
+    "identical": true
+  },
   "steps": [
     {
       "clean_worktree": true,
@@ -30796,6 +31201,20 @@
       "head_sha": "d5034dff0451a0a694c1dfbe7e8b5e5e8fdac25b",
       "phase": "tests",
       "wall_seconds": 3.358
+    },
+    {
+      "clean_worktree": true,
+      "cost_logged": true,
+      "cost_step": "tick-157:gate",
+      "head_sha": "1ec7fb5f864c7c786a77821f98016272f7e1557b",
+      "phase": "smoke",
+      "wall_seconds": 13.53
+    },
+    {
+      "clean_worktree": true,
+      "head_sha": "1ec7fb5f864c7c786a77821f98016272f7e1557b",
+      "phase": "tests",
+      "wall_seconds": 1.73
     }
   ],
   "verdicts": {
