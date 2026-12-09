@@ -19,15 +19,27 @@ def verdict (id : String) (pre : Bool) (post : Option Bool) : Lean.Json :=
   Lean.Json.mkObj [("id", Lean.toJson id), ("pre", Lean.toJson pre),
     ("post", match post with | some b => Lean.toJson b | none => Lean.Json.null)]
 
-/-- Interpret one JSON case per line, failing on malformed input. -/
+/-- Encode a case-local decoding or runtime error. -/
+def errorVerdict (id : String) (message : String) : Lean.Json :=
+  Lean.Json.mkObj [("id", Lean.toJson id), ("pre", Lean.Json.null),
+    ("post", Lean.Json.null), ("error", Lean.toJson message)]
+
+/-- Interpret JSON lines, preserving neighboring decisions after a case error. -/
 def runJudge (judge : Lean.Json → Except String Lean.Json) : IO Unit := do
   let input ← IO.getStdin
   let output ← IO.getStdout
   repeat
     let line ← input.getLine
     if line.isEmpty then break
-    match Lean.Json.parse line >>= judge with
-    | .ok result => output.putStrLn ("VERDICT " ++ result.compress)
-    | .error message => throw (IO.userError message)
+    let parsed := Lean.Json.parse line
+    let id := ((parsed >>= fun j => j.getObjValAs? String "id").toOption).getD "invalid-case"
+    let result ← try
+      if (← IO.getEnv "DIFFTEST_FAULT_CASE") == some id then
+        throw (IO.userError "injected runtime error")
+      pure (match parsed >>= judge with
+        | .ok result => result
+        | .error message => errorVerdict id message)
+    catch _ => pure (errorVerdict id "unexpected_exception")
+    output.putStrLn ("VERDICT " ++ result.compress)
 
 end DiffTest

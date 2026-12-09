@@ -1,11 +1,15 @@
 """Regression checks for coverage, protocol failures and disagreement accounting."""
 
 import copy
+from argparse import Namespace
+import json
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
-from difftest.harness.run import ada_code, compare, sources_match
-from difftest.harness.worker import adapter, verify_ids
+from difftest.harness.run import ada_code, compare, merged_records, report, sources_match
+from difftest.harness.worker import ROOT, adapter, case_results, spark_record, verify_ids
 
 
 class GeneratorTests(unittest.TestCase):
@@ -152,6 +156,92 @@ class ProvenanceTests(unittest.TestCase):
         self.assertNotEqual(ada_code(before), ada_code(b'procedure Q;\n'))
         self.assertNotEqual(ada_code(b'Put_Line ("-- first");'),
                             ada_code(b'Put_Line ("-- second");'))
+
+
+class RecoveryTests(unittest.TestCase):
+    """Check errors remain local to their case and retries preserve good records."""
+
+    def test_exception_preserves_neighbors(self):
+        """An unexpected exception between good cases produces three independent records."""
+        cases = [{"id": name} for name in ("before", "broken", "after")]
+        def judge(case):
+            """Simulate one crashed judge invocation among successful invocations."""
+            if case["id"] == "broken":
+                raise RuntimeError("process crashed")
+            return {"id": case["id"], "pre": True, "post": True}
+        records = case_results(cases, judge)
+        self.assertEqual([record["id"] for record in records], ["before", "broken", "after"])
+        self.assertEqual(records[1]["error"], "RuntimeError")
+        self.assertTrue(records[0]["post"] and records[2]["post"])
+        verify_ids(cases, records)
+
+    def test_malformed_verdict_preserves_neighbors(self):
+        """A malformed protocol record is a case error rather than a shard failure."""
+        cases = [{"id": name} for name in ("before", "broken", "after")]
+        records = case_results(cases, lambda c: {"id": c["id"], "pre": True,
+                              "post": None if c["id"] == "broken" else True})
+        self.assertEqual(records[1]["error"], "ValueError")
+        self.assertTrue(records[2]["post"])
+
+    def test_error_retry_retains_good_records(self):
+        """Retrying a failed case merges its repaired verdict with previous good work."""
+        good = {"id": "good", "pre": True, "post": True}
+        error = {"id": "broken", "pre": None, "post": None, "error": "RuntimeError"}
+        repaired = {"id": "broken", "pre": True, "post": False}
+        attempts = [{"result": {"verdicts": [good, error]}}, {"result": {"verdicts": [repaired]}}]
+        self.assertEqual(merged_records(attempts), [good, repaired])
+        attempts.append({"result": {"verdicts": [{**good, "post": False}]}})
+        with self.assertRaises(ValueError):
+            merged_records(attempts)
+
+    def test_ada_error_is_not_a_precondition_failure(self):
+        """An unrelated Ada exception remains separate from a rejected contract."""
+        record = spark_record("BOUNDS -1 1 0 1\nVERDICT broken error PROGRAM_ERROR\n")
+        self.assertIsNone(record["pre"])
+        self.assertEqual(record["error"], "PROGRAM_ERROR")
+
+    def test_comparison_preserves_cases_around_errors(self):
+        """A case error remains visible without hiding a different case's disagreement."""
+        cases = [{"id": name, "candidate": "0", "correct": "0"} for name in ("broken", "other")]
+        normal = [{"id": c["id"], "pre": True, "post": True} for c in cases]
+        arms = {arm: copy.deepcopy(normal) for arm in ("lean", "spark", "control")}
+        arms["spark"][0].update(pre=None, post=None, error="RuntimeError")
+        arms["spark"][1].update(post=False)
+        result = compare(cases, arms)
+        self.assertEqual(result["case_errors"][0]["id"], "broken")
+        self.assertEqual(result["disagreements"][0]["id"], "other")
+
+    def test_precondition_input_count_deduplicates_candidates(self):
+        """Precondition counts measure distinct inputs rather than their candidate outputs."""
+        cases = [{"id": name, "input_index": 0, "candidate": "0", "correct": "0"}
+                 for name in ("first", "second")]
+        records = [{"id": c["id"], "pre": True, "post": True} for c in cases]
+        rejected = [{"id": c["id"], "pre": False, "post": None} for c in cases]
+        result = compare(cases, {"lean": records, "spark": rejected, "control": records})
+        self.assertEqual(result["representable_inputs_tested"], 1)
+        self.assertEqual(result["representable_inputs_rejected_by_spark_pre"], 1)
+
+    def test_report_replays_only_committed_evidence(self):
+        """Portable JSON alone regenerates both files without scratch state or repository queries."""
+        data = json.loads((ROOT / "difftest/results/binary_search/results.json").read_text())
+        data["spec_comparison"] = {"base": "baseline", "compared_head": "checked-head",
+            "before_sha256": "before", "after_sha256": "after", "identical": False}
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            source = output / "results.json"
+            source.write_text(json.dumps(data))
+            args = Namespace(results=source, output=output)
+            with patch("difftest.harness.run.command", side_effect=AssertionError("external command")), \
+                 patch("difftest.harness.run.adapter", side_effect=AssertionError("generator")):
+                self.assertEqual(report(args), 0)
+                first = (source.read_bytes(), (output / "results.md").read_bytes())
+                self.assertEqual(report(args), 0)
+                self.assertEqual(first, (source.read_bytes(), (output / "results.md").read_bytes()))
+            text = (output / "results.md").read_text()
+            self.assertNotIn("77/77", text)
+            self.assertNotIn("before/after SPARK spec source is identical", text)
+            self.assertIn("identical = `False`", text)
+            self.assertIn("Representable inputs rejected by SPARK Pre: **0**", text)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import io
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import tarfile
@@ -109,21 +110,18 @@ def library_payload(path):
     return base64.b64encode(buffer.getvalue()).decode()
 
 
-def submit(args, arm, shard, smoke, payload):
+def submit(args, arm, shard, smoke, payload, case_ids=None):
     """Submit an unpinned detached action, reserving exactly one CPU."""
     argv = ["python3", "-m", "difftest.harness.run", "worker", "--problem", args.problem,
             "--arm", arm, "--shard", str(shard), "--seed", str(args.seed)]
     if smoke:
         argv.append("--smoke")
+    for case_id in case_ids or []:
+        argv.extend(["--case-id", case_id])
     if arm in {"spark", "control"}:
         argv = ["sh", "-c", 'set -eu; printf %s "$@" | base64 -d | tar -xz; '
-                'exec python3 -m difftest.harness.run worker --problem "$PROBLEM" '
-                '--arm "$ARM" --shard "$SHARD" --seed "$SEED" ${SMOKE}',
+                'exec ' + shlex.join(argv),
                 "payload", *[payload[i:i + 60000] for i in range(0, len(payload), 60000)]]
-        script = argv[2]
-        script = script.replace('"$PROBLEM"', args.problem).replace('"$ARM"', arm)
-        script = script.replace('"$SHARD"', str(shard)).replace('"$SEED"', str(args.seed))
-        argv[2] = script.replace("${SMOKE}", "--smoke" if smoke else "")
     result = command(["grid", "job", "run", "--tools", TOOLS[arm], "--up-to", "1",
                       "--timeout", "300", "--detach", "--", *argv])
     match = re.search(r"^job-[a-f0-9-]+$", result.stdout, re.MULTILINE)
@@ -157,6 +155,18 @@ def collect(job):
         except ValueError:
             portable.update(status="protocol_error", stdout=result.stdout, stderr=result.stderr)
     return portable
+
+
+def merged_records(attempts):
+    """Merge case retries without replacing successful decisions from earlier attempts."""
+    records = {}
+    for attempt in attempts:
+        for record in attempt.get("result", {}).get("verdicts", []):
+            previous = records.get(record["id"])
+            if previous and not previous.get("error") and previous != record:
+                raise ValueError("retry tried to replace a successful case: " + record["id"])
+            records[record["id"]] = record
+    return list(records.values())
 
 
 def run(args):
@@ -194,19 +204,22 @@ def run(args):
             key = "smoke-" + arm if smoke else ("tests" if arm == "tests" else f"{arm}-{shard}")
             keys.append(key)
             attempts = state["jobs"].setdefault(key, [])
+            retry_ids = None
             if key in args.retry:
                 status = attempts[-1].get("result", {}).get("status") if attempts else None
                 changed = attempts and attempts[-1].get("sources") != sources(args.problem, arm)
                 if status in {None, "uncollected"} or (status == "pass" and not changed):
                     raise ValueError("retry requires failure or changed source inputs: " + key)
+                if status == "case_errors":
+                    retry_ids = [record["id"] for record in merged_records(attempts) if record.get("error")]
             elif attempts:
                 if attempts[-1].get("result", {}).get("status") == "pass" and not sources_match(attempts[-1], args.problem):
                     raise ValueError("source inputs changed; explicitly retry " + key)
                 continue
-            job = submit(args, arm, shard, smoke, payload)
+            job = submit(args, arm, shard, smoke, payload, retry_ids)
             attempts.append({"job_id": job, "arm": arm, "shard": shard, "smoke": smoke,
                              "submission": head, "selector": TOOLS[arm],
-                             "sources": sources(args.problem, arm)})
+                             "sources": sources(args.problem, arm), "case_ids": retry_ids})
             save(args.state, state)
         pending = [(key, state["jobs"][key][-1]) for key in keys
                    if state["jobs"][key][-1].get("result", {}).get("status") in {None, "uncollected"}]
@@ -250,27 +263,43 @@ def compare(cases, arms):
     for verdicts in arms.values():
         verify_ids(cases, verdicts)
     indexed = {arm: {v["id"]: v for v in records} for arm, records in arms.items()}
-    disagreements, controls, bounds = [], [], []
+    disagreements, controls, bounds, errors = [], [], [], []
+    tested_inputs, rejected_inputs = set(), set()
     for case in cases:
         case_id = case["id"]
+        for arm in arms:
+            record = indexed[arm][case_id]
+            if record.get("error"):
+                errors.append({"arm": arm, **record})
         reference = indexed["lean"][case_id]
+        if reference.get("error"):
+            continue
         if reference["pre"] is not True:
             raise ValueError("generator produced an input outside the Lean precondition")
         if reference["post"] != (case["candidate"] == case["correct"]):
             raise ValueError("generator's oracle disagrees with Lean: " + case_id)
         for arm, destination in (("spark", disagreements), ("control", controls)):
             other = indexed[arm][case_id]
+            if other.get("error"):
+                continue
             if other.get("bounds"):
                 if arm == "spark":
                     bounds.append({"id": case_id, "bounds": other["bounds"]})
                 continue
+            if arm == "spark":
+                input_id = case.get("input_index", case_id)
+                tested_inputs.add(input_id)
+                if other["pre"] is False:
+                    rejected_inputs.add(input_id)
             if reference["pre"] != other["pre"] or reference["post"] != other["post"]:
                 destination.append({"id": case_id, "lean": reference, arm: other})
     caught = any(record["lean"]["pre"] and record["control"]["pre"]
                  and record["lean"]["post"] is False and record["control"]["post"] is True
                  for record in controls)
     return {"disagreements": disagreements, "control_disagreements": controls,
-            "machine_bounds": bounds, "control_caught": caught}
+            "machine_bounds": bounds, "control_caught": caught, "case_errors": errors,
+            "representable_inputs_tested": len(tested_inputs),
+            "representable_inputs_rejected_by_spark_pre": len(rejected_inputs)}
 
 
 def portable(value):
@@ -286,35 +315,64 @@ def portable(value):
 
 def report(args):
     """Regenerate complete portable results and the human-readable evidence report."""
-    state = json.loads(args.state.read_text())
-    cases = list(adapter(state["problem"]).generate(state["seed"]))
-    arms = {arm: [] for arm in ("lean", "spark", "control")}
-    evidence = []
-    for key, attempts in state["jobs"].items():
+    if args.results:
+        data = json.loads(args.results.read_text())
+        cases, arms, evidence = data["cases"], data["verdicts"], data["evidence"]
+        state = {"problem": data["problem"], "seed": data["seed"], "steps": data["steps"]}
+        jobs = {}
+    else:
+        state = json.loads(args.state.read_text())
+        cases = list(adapter(state["problem"]).generate(state["seed"]))
+        arms = {arm: [] for arm in ("lean", "spark", "control")}
+        evidence = []
+        data = {"retained_evidence": []}
+        jobs = state["jobs"]
+    for key, attempts in jobs.items():
         for number, attempt in enumerate(attempts, 1):
             result = attempt.get("result", {})
             evidence.append(portable({"item": key, "attempt": number, **attempt}))
         latest = attempts[-1]
         result = latest.get("result", {})
-        if result.get("status") != "pass":
+        if result.get("status") not in {"pass", "case_errors"}:
             raise ValueError("unfinished or failed item: " + key)
         if not sources_match(latest, state["problem"]):
-            raise ValueError("source inputs changed since item: " + key)
+            if not args.reuse_reason or latest["smoke"] or latest["arm"] == "tests":
+                raise ValueError("source inputs changed since item: " + key)
+            data["retained_evidence"].append({"item": key,
+                "reason": args.reuse_reason.read_text().strip(),
+                "reviewed_head": command(["git", "rev-parse", "HEAD"]).stdout.strip(),
+                "current_sources": sources(state["problem"], latest["arm"])})
         if latest["arm"] in arms and not latest["smoke"]:
-            expected = [case for case in cases if case["input_index"] // 16 == latest["shard"]]
-            if digest(json.dumps(expected, sort_keys=True).encode()) != result["population_sha256"]:
-                raise ValueError("population hash differs: " + key)
-            arms[latest["arm"]].extend(result["verdicts"])
+            for attempt in attempts:
+                record = attempt.get("result", {})
+                if record.get("status") not in {"pass", "case_errors"}:
+                    continue
+                expected = [case for case in cases if case["input_index"] // 16 == attempt["shard"]
+                            and (not attempt.get("case_ids") or case["id"] in attempt["case_ids"])]
+                if digest(json.dumps(expected, sort_keys=True).encode()) != record["population_sha256"]:
+                    raise ValueError("population hash differs: " + key)
+            arms[latest["arm"]].extend(merged_records(attempts))
             source_name = "lean_spec.lean" if latest["arm"] == "lean" else "spark_spec.ada"
             original = ROOT / "algoveri_data" / state["problem"] / source_name
             if result["original_sha256"] != digest(original.read_bytes()):
                 raise ValueError("original spec hash differs: " + key)
     summary = compare(cases, arms)
-    if "tests" not in state["jobs"] or not summary["control_caught"]:
+    if not any(item["item"] == "tests" and item.get("result", {}).get("status") == "pass" for item in evidence):
+        raise ValueError("unit tests missing")
+    if not summary["control_caught"] and not summary["case_errors"]:
         raise ValueError("unit tests or seeded control missing")
     for records in arms.values():
         records.sort(key=lambda v: v["id"])
-    output = {"schema": 1, "problem": state["problem"], "seed": state["seed"],
+    if not args.results:
+        before = command(["git", "show", args.base + ":algoveri_data/" + state["problem"] + "/spark_spec.ada"])
+        if before.returncode:
+            raise ValueError("could not read baseline SPARK source")
+        after = (ROOT / "algoveri_data" / state["problem"] / "spark_spec.ada").read_bytes()
+        data["spec_comparison"] = {"base": args.base,
+            "compared_head": command(["git", "rev-parse", "HEAD"]).stdout.strip(),
+            "before_sha256": digest(before.stdout.encode()), "after_sha256": digest(after),
+            "identical": before.stdout.encode() == after}
+    output = {**data, "schema": 2, "problem": state["problem"], "seed": state["seed"],
               "cases": cases, "verdicts": arms, **summary, "evidence": evidence,
               "steps": state["steps"]}
     args.output.mkdir(parents=True, exist_ok=True)
@@ -324,6 +382,9 @@ def report(args):
              f"Original disagreements: **{len(summary['disagreements'])}**; "
              f"weakened-control disagreements: **{len(summary['control_disagreements'])}**; "
              f"machine-bound cases: **{len(summary['machine_bounds'])}**.", "",
+             f"Representable inputs rejected by SPARK Pre: **{summary['representable_inputs_rejected_by_spark_pre']}** "
+             f"of **{summary['representable_inputs_tested']}** tested representable inputs. "
+             f"Case errors: **{len(summary['case_errors'])}**.", "",
              "Complete cases, separate pre/post verdicts, every disagreement and every scalar "
              "bound exclusion are in [results.json](results.json). This file is generated by the report command.", "",
              "Lean/Mathlib 4.36.0 runs through `lean --run` on `lean@1`. "
@@ -345,7 +406,7 @@ def report(args):
         lines.append("- `" + json.dumps(record, sort_keys=True) + "`")
     if not summary["disagreements"]:
         lines.append("The recorded cases have no original-spec disagreement.")
-    first = summary["control_disagreements"][0]
+    first = next(iter(summary["control_disagreements"]), None)
     lines += ["", "## Seeded control example", "", "```json", json.dumps(first, indent=2), "```",
               "", "## Timing and scope", "",
               "Each action and orchestration step records wall seconds in results.json; "
@@ -353,12 +414,25 @@ def report(args):
               "Smokes exercise acceptance, precondition rejection and postcondition rejection. "
               "The SPARK smoke also compiles the unchanged original body. "
               "Witness proofs were skipped because neither original spec nor witness changes. "
-              "The before/after SPARK spec source is identical. "
-              "The prior Lean baseline is [77/77 originals](../../lean_baseline/results.md). "
+              "The [earlier Lean baseline](../../lean_baseline/results.md) is a separate run. "
               "Finite test cases establish the reported observations, rather than universal equivalence of the two languages."]
+    comparison = output.get("spec_comparison")
+    if comparison:
+        lines += ["", "## SPARK source check", "",
+                  f"Compared `{comparison['base']}` with `{comparison['compared_head']}`: "
+                  f"identical = `{comparison['identical']}`.",
+                  f"Before SHA-256: `{comparison['before_sha256']}`. "
+                  f"After SHA-256: `{comparison['after_sha256']}`."]
+    if output.get("retained_evidence"):
+        lines += ["", "## Retained batch results", "",
+                  "The successful batch results retain their original snapshot SHAs. "
+                  "The review rationale and current source hashes are recorded in results.json."]
+    if summary["case_errors"]:
+        lines += ["", "## Case errors", "", "```json", json.dumps(summary["case_errors"], indent=2), "```"]
     (args.output / "results.md").write_text("\n".join(lines) + "\n")
     print(json.dumps({key: len(summary[key]) for key in
                       ("disagreements", "control_disagreements", "machine_bounds")}))
+    return int(bool(summary["case_errors"]))
 
 
 def main():
@@ -370,10 +444,14 @@ def main():
     parser.add_argument("--state", type=Path)
     parser.add_argument("--sparklib", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--results", type=Path, help="Regenerate reports solely from portable committed evidence")
+    parser.add_argument("--reuse-reason", type=Path, help="Document why changed failure handling preserves successful batch results")
+    parser.add_argument("--base", default="78e16e9ee9076021e863ff41bac1de30ca2e39c8")
     parser.add_argument("--arm", choices=list(TOOLS))
     parser.add_argument("--shard", type=int, default=0)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--retry", action="append", default=[])
+    parser.add_argument("--case-id", action="append", default=[])
     args = parser.parse_args()
     if args.phase == "worker":
         try:
@@ -387,18 +465,17 @@ def main():
                           "diagnostics": result.stdout + result.stderr,
                           "wall_seconds": round(time.monotonic() - started, 3)}
             else:
-                output = execute(args.problem, args.arm, args.shard, args.seed, args.smoke)
+                output = execute(args.problem, args.arm, args.shard, args.seed, args.smoke, args.case_id)
         except Exception as exc:
             output = {"status": "fail", "cause": str(exc)}
         print(json.dumps(output))
         return 0
-    if not args.state:
+    if not args.state and not (args.phase == "report" and args.results):
         parser.error("--state is required")
     if args.phase == "report":
         if not args.output:
             parser.error("--output is required")
-        report(args)
-        return 0
+        return report(args)
     return run(args)
 
 

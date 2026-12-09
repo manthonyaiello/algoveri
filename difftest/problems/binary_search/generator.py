@@ -10,6 +10,14 @@ def smoke_cases():
             {"id": "smoke-post", "input": {"seq": ["0"], "target": "0"},
              "candidate": "1"},
             {"id": "smoke-pre", "input": {"seq": ["1", "0"], "target": "0"},
+             "candidate": "0"},
+            {"id": "smoke-malformed", "input": {"seq": ["0"], "target": "0"},
+             "candidate": "invalid"},
+            {"id": "smoke-after-malformed", "input": {"seq": ["0"], "target": "0"},
+             "candidate": "0"},
+            {"id": "smoke-exception", "input": {"seq": ["0"], "target": "0"},
+             "candidate": "0", "inject_fault": True},
+            {"id": "smoke-after-exception", "input": {"seq": ["0"], "target": "0"},
              "candidate": "0"}]
 
 

@@ -6,7 +6,7 @@ package Judge_IO is
    --  Whether the tested subprogram body was entered.
    function Failure (E : Ada.Exceptions.Exception_Occurrence;
                      Unit_Name : String) return String;
-   --  Classify a contract failure attributed to the expected source unit.
+   --  Return an attributed contract verdict or a case-local runtime error.
 end Judge_IO;
 --  Share candidate state and attributed assertion results with contract judges.
 
@@ -32,6 +32,6 @@ package body Judge_IO is
             return "true false";
          end if;
       end if;
-      Ada.Exceptions.Reraise_Occurrence (E);
+      return "error " & Ada.Exceptions.Exception_Name (E);
    end Failure;
 end Judge_IO;
