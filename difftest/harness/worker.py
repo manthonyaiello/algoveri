@@ -290,9 +290,16 @@ def execute(problem, arm, shard, seed, smoke=False, case_ids=None, process_timeo
             raise RuntimeError("environment smoke failed its contract controls")
         if (result.get("non_contract_exception_check") or {}).get("passed") is not True:
             raise RuntimeError("non-contract exception check was not executed")
+    if result.get("unfinished_case_ids"):
+        status = "process_incomplete"
+    elif result.get("protocol_errors"):
+        status = "protocol_error"
+    elif not smoke and any(record.get("error") for record in result["verdicts"]):
+        status = "case_errors"
+    else:
+        status = "pass"
     result.update(problem=problem, arm=arm, shard=shard, smoke=smoke,
                   population_sha256=digest(json.dumps(cases, sort_keys=True).encode()),
                   wall_seconds=round(time.monotonic() - started, 3),
-                  status="process_incomplete" if result.get("unfinished_case_ids") else
-                  ("case_errors" if not smoke and any(v.get("error") for v in result["verdicts"]) else "pass"))
+                  status=status)
     return result

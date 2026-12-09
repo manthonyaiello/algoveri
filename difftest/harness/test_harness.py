@@ -361,7 +361,8 @@ class LeanProcessTests(unittest.TestCase):
         finished_error = {"id": "finished-error", "pre": None, "post": None, "error": "unexpected_exception"}
         script = 'import json,os\n'
         script += 'print("VERDICT "+' + repr(json.dumps(before)) + ',flush=True)\n'
-        script += 'print("VERDICT "+' + repr(json.dumps(finished_error)) + ',flush=True)\nos._exit(9)\n'
+        script += 'print("VERDICT "+' + repr(json.dumps(finished_error)) + ',flush=True)\n'
+        script += 'print(\'VERDICT {"id":"unfinished"\',end="",flush=True)\nos._exit(9)\n'
         cases = [{"id": name} for name in ("before", "finished-error", "unfinished")]
         result = lean_process([sys.executable, "-c", script], ROOT, cases, timeout=10)
         self.assertEqual(result["process_returncode"], 9)
@@ -380,6 +381,15 @@ class LeanProcessTests(unittest.TestCase):
         self.assertTrue(result["process_timed_out"])
         self.assertTrue(result["verdicts"][0]["post"])
         self.assertEqual(result["unfinished_case_ids"], ["unfinished"])
+
+    def test_unknown_output_keeps_known_decisions_and_reports_protocol_error(self):
+        """An extra output ID cannot silently pass or discard a different case's result."""
+        script = ('import json\n'
+                  'for name in ["unexpected","known"]:\n'
+                  ' print("VERDICT "+json.dumps(dict(id=name,pre=True,post=True)),flush=True)\n')
+        result = lean_process([sys.executable, "-c", script], ROOT, [{"id": "known"}], timeout=10)
+        self.assertTrue(result["protocol_errors"])
+        self.assertEqual(result["verdicts"], [{"id": "known", "pre": True, "post": True}])
 
 
 if __name__ == "__main__":
