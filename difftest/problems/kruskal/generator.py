@@ -1,0 +1,247 @@
+"""Generate small directed weighted graphs and exhaustive tree competitors."""
+
+import itertools
+import json
+import random
+from collections import deque
+
+
+DESCRIPTION = {
+    "representation": "Lean Nat vertices map to Usize and Int weights to I64. "
+    "Vector lengths map to Index'Base. Directed adjacency and undirected selected-edge "
+    "connectivity are preserved. Lean's pair-based simplicity permits repeated identical "
+    "adjacency pairs; SPARK's target uniqueness rejects them. The unchanged Lean "
+    "well_formed definition is at lines 14-19, SPARK Well_Formed at lines 82-93. "
+    "Tree cases execute Kruskal_MST and Lemma_Optimal against every enumerated "
+    "spanning-tree competitor, including repeated triples. Graph-path and tree-path "
+    "cases test the corresponding Skolem witness contract against its original "
+    "nonempty path, endpoint and step clauses, varying each certificate conjunct.",
+    "control": "The weakened tree arm checks spanning-tree validity while dropping "
+    "global optimality. Witness controls keep nonempty paths and endpoints while "
+    "dropping edge-step validity.",
+}
+
+
+def graph(rows):
+    """Encode adjacency pairs as decimal strings."""
+    return {"adj": [[[str(v), str(w)] for v, w in row] for row in rows]}
+
+
+def triples(data):
+    """Enumerate distinct directed input triples in storage order."""
+    return list(dict.fromkeys((u, int(v), int(w))
+                              for u, row in enumerate(data["adj"]) for v, w in row))
+
+
+def route(size, steps, start, target):
+    """Find a directed path by breadth-first search."""
+    queue = deque([[start]])
+    seen = {start}
+    while queue:
+        path = queue.popleft()
+        if path[-1] == target:
+            return path
+        for v in steps.get(path[-1], []):
+            if 0 <= v < size and v not in seen:
+                seen.add(v)
+                queue.append(path + [v])
+    return None
+
+
+def steps_for(edges, undirected=False):
+    """Build directed or undirected adjacency from edge triples."""
+    steps = {}
+    for u, v, _ in edges:
+        steps.setdefault(u, []).append(v)
+        if undirected:
+            steps.setdefault(v, []).append(u)
+    return steps
+
+
+def valid_input(data):
+    """Check each original Lean input conjunct with an independent graph search."""
+    rows = data["adj"]
+    size = len(rows)
+    if not 0 < size <= 100000:
+        return False
+    for row in rows:
+        targets = {}
+        for raw_v, raw_w in row:
+            v, w = int(raw_v), int(raw_w)
+            if not 0 <= v < size or not -100000 <= w <= 100000:
+                return False
+            if v in targets and targets[v] != w:
+                return False
+            targets[v] = w
+    steps = steps_for(triples(data))
+    return all(route(size, steps, u, v) is not None
+               for u in range(size) for v in range(size))
+
+
+def spanning(data, edges):
+    """Judge edge count, directed triple validity and undirected connectivity."""
+    size = len(data["adj"])
+    allowed = set(triples(data))
+    if not size or len(edges) != size - 1 or any(e not in allowed for e in edges):
+        return False
+    steps = steps_for(edges, True)
+    return all(route(size, steps, 0, v) is not None for v in range(size))
+
+
+def trees(data):
+    """Enumerate every length-N-1 list of stored triples, preserving repetitions."""
+    if not valid_input(data):
+        return []
+    return [list(es) for es in itertools.product(triples(data), repeat=len(data["adj"]) - 1)
+            if spanning(data, es)]
+
+
+def encoded(edges):
+    """Encode selected edge triples without changing their order."""
+    return [[str(x) for x in e] for e in edges]
+
+
+def candidate(edges, mode="tree", path=None, u=0, v=0):
+    """Frame a main-result or Skolem-witness candidate."""
+    return {"mode": mode, "edges": encoded(edges), "path": list(map(str, path or [])),
+            "u": str(u), "v": str(v)}
+
+
+def smoke_cases():
+    """Exercise both contract failures, malformed edges and recovery."""
+    data = graph([[(1, 1)], [(0, 1)]])
+    good = candidate([(0, 1, 1)])
+    bad = candidate([])
+    malformed = candidate([(0, 1, 1)])
+    malformed["edges"][0][2] = "invalid"
+    return [{"id": "smoke-accept", "input": data, "candidate": good},
+            {"id": "smoke-post", "input": data, "candidate": bad},
+            {"id": "smoke-pre", "input": graph([[] , []]), "candidate": good},
+            {"id": "smoke-malformed", "input": data, "candidate": malformed},
+            {"id": "smoke-after-malformed", "input": data, "candidate": good},
+            {"id": "smoke-ambient", "input": data, "candidate": good}]
+
+
+def generate(seed=235):
+    """Yield valid graphs, precondition misses and targeted result/certificate mutations."""
+    fixtures = [([[]], "singleton"), ([[(0, -3)]], "self-loop"),
+                ([[(1, 1)], [(0, 1)]], "symmetric"),
+                ([[(1, 7)], [(0, -2)]], "asymmetric-weight"),
+                ([[(1, 1)], [(2, 2)], [(0, 3)]], "directed-cycle"),
+                ([[(1, 0), (2, 0)], [(0, 0), (2, 0)], [(0, 0), (1, 0)]], "ties"),
+                ([[(1, -100000)], [(2, 100000)], [(0, 0)]], "weight-extrema"),
+                ([[(1, 1), (1, 1)], [(0, 1)]], "identical-adjacency-pairs"),
+                ([[(1, 1)], [(2, 2)], [(3, 3)], [(4, 4)], [(0, 5)]], "five-cycle")]
+    inputs = [(graph(rows), tag) for rows, tag in fixtures]
+    rng = random.Random(seed)
+    for _ in range(31):
+        size = rng.randrange(3, 5)
+        rows = [[((u + 1) % size, rng.randrange(-4, 5))] for u in range(size)]
+        for u in range(size):
+            if rng.random() < 0.6:
+                v = rng.choice([v for v in range(size) if v != (u + 1) % size])
+                rows[u].append((v, rng.randrange(-4, 5)))
+        inputs.append((graph(rows), "generated"))
+    inputs.extend([(graph([]), "pre-nonempty"),
+                   (graph([[(1, 0)]]), "pre-target"),
+                   (graph([[(1, 0), (1, 1)], [(0, 0)]]), "pre-simple"),
+                   (graph([[], []]), "pre-connected"),
+                   (graph([[(0, -100001)]]), "pre-weight-low"),
+                   (graph([[(0, 100001)]]), "pre-weight-high"),
+                   (graph([[]] * 100001), "pre-size"),
+                   (graph([[(2**64, 0)]]), "machine-target"),
+                   (graph([[(0, -(2**63)-1)]]), "machine-weight-low"),
+                   (graph([[(0, 2**63)]]), "machine-weight-high")])
+    for index, (data, origin) in enumerate(inputs):
+        pre = valid_input(data)
+        competitors = trees(data)
+        competitors.sort(key=lambda es: sum(w for _, _, w in es))
+        best = competitors[0] if competitors else []
+        minimum = sum(w for _, _, w in best)
+        options = [(candidate(es), "minimum-tree") for es in competitors[:3]
+                   if sum(w for _, _, w in es) == minimum]
+        options.extend([(candidate(best), "correct"), (candidate([]), "empty"),
+                        (candidate(best + [(0, 0, 0)]), "extra-edge"),
+                        (candidate([(0, 0, 0)] * max(0, len(data["adj"]) - 1)), "disconnected")])
+        if best:
+            options.extend([(candidate(best[:-1]), "missing-edge"),
+                            (candidate([(best[0][0], best[0][1], best[0][2] + 1), *best[1:]]), "wrong-weight"),
+                            (candidate([(2**64, best[0][1], best[0][2]), *best[1:]]), "machine-output-vertex"),
+                            (candidate([(best[0][0], best[0][1], 2**63), *best[1:]]), "machine-output-weight")])
+        worse = next((es for es in competitors if sum(w for _, _, w in es) > minimum), None)
+        if worse is not None:
+            options.append((candidate(worse), "nonminimum-tree"))
+        if pre and origin != "identical-adjacency-pairs":
+            size = len(data["adj"])
+            u, v = 0, size - 1
+            for mode, steps in [("graph-path", steps_for(triples(data))),
+                                ("tree-path", steps_for(best, True))]:
+                path = route(size, steps, u, v)
+                for p, tag in [(path, "valid-path"), ([], "empty-path"),
+                               ([v, *path[1:]], "wrong-start"),
+                               ([*path[:-1], u], "wrong-end"),
+                               ([u, size, v], "invalid-step"),
+                               ([u, 2**64, v], "machine-path-vertex")]:
+                    options.append((candidate(best, mode, p, u, v), tag))
+        if not pre:
+            options = [(candidate([]), "precondition-near-miss")]
+        unique = {}
+        for output, tag in options:
+            key = json.dumps(output, sort_keys=True)
+            unique.setdefault(key, (output, []))[1].append(tag)
+        for number, (output, tags) in enumerate(unique.values()):
+            es = [tuple(map(int, e)) for e in output["edges"]]
+            if output["mode"] == "tree":
+                accepted = spanning(data, es) and sum(w for _, _, w in es) == minimum
+            else:
+                p = list(map(int, output["path"]))
+                steps = steps_for(triples(data) if output["mode"] == "graph-path" else es,
+                                  output["mode"] == "tree-path")
+                accepted = bool(p) and p[0] == int(output["u"]) and p[-1] == int(output["v"]) \
+                    and all(b in steps.get(a, []) for a, b in zip(p, p[1:]))
+            yield {"schema": 1, "problem": "kruskal", "id": f"i{index:03d}-c{number:02d}",
+                   "input_index": index, "seed": seed, "input": data, "candidate": output,
+                   "correct": candidate(best), "expected_pre": pre,
+                   "expected_post": accepted, "tags": [origin, output["mode"], *tags]}
+
+
+def machine_bounds(case, bounds):
+    """List scalar and vector representation exclusions with their JSON locations."""
+    data, output = case["input"], case["candidate"]
+    fields = [("input.adj.length", len(data["adj"]), "Count")]
+    for u, row in enumerate(data["adj"]):
+        fields.append((f"input.adj[{u}].length", len(row), "Count"))
+        for i, (v, w) in enumerate(row):
+            fields.extend([(f"input.adj[{u}][{i}][0]", int(v), "Usize"),
+                           (f"input.adj[{u}][{i}][1]", int(w), "I64")])
+    fields.append(("candidate.edges.length", len(output["edges"]), "Count"))
+    for i, edge in enumerate(output["edges"]):
+        fields.extend((f"candidate.edges[{i}][{k}]", int(x), "I64" if k == 2 else "Usize")
+                      for k, x in enumerate(edge))
+    fields.extend((f"candidate.path[{i}]", int(v), "Usize") for i, v in enumerate(output["path"]))
+    fields.extend(("candidate." + key, int(output[key]), "Usize") for key in ("u", "v"))
+    return [{"field": field, "value": str(value), "type": kind,
+             "first": str(bounds[kind][0]), "last": str(bounds[kind][1])}
+            for field, value, kind in fields if not bounds[kind][0] <= value <= bounds[kind][1]]
+
+
+def wire_edges(edges):
+    """Frame a list of weighted edge triples."""
+    return [str(len(edges)), *(str(x) for edge in edges for x in edge)]
+
+
+def encode_spark(cases):
+    """Encode candidates and every spanning competitor for original contract calls."""
+    lines = []
+    for case in cases:
+        data, output = case["input"], case["candidate"]
+        lines.extend([case["id"], output["mode"], str(len(data["adj"]))])
+        for row in data["adj"]:
+            lines.extend([str(len(row)), *(x for pair in row for x in pair)])
+        lines.extend(wire_edges(output["edges"]))
+        lines.extend([output["u"], output["v"], str(len(output["path"])), *output["path"]])
+        competitors = trees(data) if output["mode"] == "tree" else []
+        lines.append(str(len(competitors)))
+        for other in competitors:
+            lines.extend(wire_edges(other))
+    return "\n".join(lines) + ("\n" if lines else "")
