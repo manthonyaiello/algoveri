@@ -53,8 +53,8 @@ theorem reachable_step (g : DFSGraph) (s u v : Nat)
   refine ⟨p ++ [v], (path_chain g _).mpr ⟨by simp, ?_⟩, ?_, by simp⟩
   · apply hc.append (by simp)
     intro x hx y hy
-    have hx' : x = u := by simpa [hu] using hx
-    have hy' : y = v := by simpa using hy
+    have hx' : u = x := by simpa [hu] using hx
+    have hy' : v = y := by simpa using hy
     simpa [hx', hy'] using he
   · simpa [List.head?_append_of_ne_nil _ hn] using hs
 
@@ -64,8 +64,8 @@ theorem reach_closed (g : DFSGraph) (s t : Nat) (hr : g.reachable s t)
   obtain ⟨p, hp, hfirst, hlast⟩ := hr
   obtain ⟨hn, chain⟩ := (path_chain g p).mp hp
   have first : p.head hn = s := by simpa [List.head?_eq_some_head hn] using hfirst
-  have last : p.getLast hn = t := by simpa [List.getLast?_eq_getLast hn] using hlast
-  have allmem := chain.induction (fun x => x ∈ a)
+  have last : p.getLast hn = t := by simpa [List.getLast?_eq_some_getLast hn] using hlast
+  have allmem := List.IsChain.induction (fun x => x ∈ a) p chain
     (fun {_ _} he hm => hc _ hm _ he.2)
     (fun _ => first ▸ hs)
   exact last ▸ allmem _ (List.getLast_mem hn)

@@ -38,6 +38,7 @@ with Ada.Text_IO;
 with Candidate_State;
 with Dfs; use Dfs;
 with Judge_IO;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
