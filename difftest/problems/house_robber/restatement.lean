@@ -31,7 +31,7 @@ theorem valid_equiv (houses : List Nat) (len : Nat) :
 
 /-- Every valid plan is an increasing sublist of the finite index range. -/
 theorem valid_sublist (houses : List Nat) (len : Nat)
-    (h : is_valid_robbery houses len) : houses <+ List.range len := by
+    (h : is_valid_robbery houses len) : houses.Sublist (List.range len) := by
   have increasing : ∀ j i, i < j → j < houses.length →
       houses.getD i 0 < houses.getD j 0 := by
     intro j
