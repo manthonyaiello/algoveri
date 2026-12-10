@@ -41,7 +41,9 @@ package body Selection_States is
             Next_States : Lists.Vector;
             --  Distinct pairs for the prefix extended by one item.
 
-            procedure Include (Item : State);
+            procedure Include (Item : State)
+              with Pre => Item.Weight = Total_Weight (Item.Selected, Weights)
+                and then Item.Value = Total_Value (Item.Selected, Values);
             --  Retain a selection unless its weight/value pair is already represented.
 
             procedure Include (Item : State) is
