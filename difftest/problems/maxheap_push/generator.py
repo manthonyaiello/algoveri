@@ -40,8 +40,8 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": correct}]
 
 
-def generate(seed=200, include_near_misses=False):
-    """Yield eighty valid inputs and optionally each input-predicate near miss."""
+def generate(seed=200, include_near_misses=True):
+    """Yield valid inputs and near misses for both precondition conjuncts."""
     high = 2**32 - 1
     fixtures = [([], 0), ([], high), ([], -1), ([], high + 1),
                 ([0], 0), ([1], 2), ([2], 1), ([3, 3, 3], 3),
@@ -82,6 +82,7 @@ def generate(seed=200, include_near_misses=False):
                    "input_index": index, "seed": seed,
                    "input": {"heap": list(map(str, h)), "v": str(v)},
                    "candidate": list(map(str, candidate)), "correct": list(map(str, correct)),
+                   "expected_pre": is_heap(h) and len(h) < 1023,
                    "expected_post": accepted, "tags": [origin, *tags, "correct" if accepted else "wrong"]}
 
 
