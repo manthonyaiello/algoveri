@@ -5,24 +5,23 @@ namespace DiffTest
 /-- Check every present child and the pruning invariant. -/
 def validNode (t : Node) : Bool :=
   decide (t.children.length = 256) && t.children.attach.all (fun x =>
-    match x.val with
+    match hx : x.val with
     | none => true
     | some child => validNode child && !is_empty_node child)
 termination_by sizeOf t
 decreasing_by
-  trace_state
-  cases t with
-  | mk b children =>
-    have h := List.sizeOf_lt_of_mem (show some child ∈ children from by assumption)
-    simp_all [Node.children]
-    omega
+  have hm : some child ∈ t.children := hx ▸ x.property
+  have h := List.sizeOf_lt_of_mem hm
+  cases t
+  simp_all [Node.children]
+  omega
 
 /-- The finite recursive child check agrees with original well-formedness. -/
 theorem validNode_equiv (t : Node) : validNode t = true ↔ well_formed t := by
   cases t with
   | mk b children =>
     rw [validNode, well_formed]
-    simp only [Node.children, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
+    simp only [Node.children, Bool.and_eq_true, List.all_eq_true]
     constructor
     · rintro ⟨hlen, hall⟩
       refine ⟨of_decide_eq_true hlen, ?_⟩
@@ -41,8 +40,9 @@ theorem validNode_equiv (t : Node) : validNode t = true ↔ well_formed t := by
 termination_by sizeOf t
 decreasing_by
   all_goals
-    trace_state
-    have h := List.sizeOf_lt_of_mem (show some child ∈ children from by assumption)
+    have hm : some child ∈ children := by
+      first | assumption | simpa only [hx] using x.property
+    have h := List.sizeOf_lt_of_mem hm
     simp_all
     omega
 
@@ -64,7 +64,7 @@ theorem fold_member (ps : List (Nat × Option Node)) (key : List Int) :
   induction ps with
   | nil => simp
   | cons p ps ih =>
-    cases hp : p.2 <;> simp [List.foldr, hp, ih, Set.mem_image, or_comm, and_assoc]
+    cases hp : p.2 <;> simp [List.foldr, hp, ih, Set.mem_image, or_comm]
 
 /-- Key-directed finite membership agrees with the original set view. -/
 theorem member_equiv (key : List Int) (t : Node) :
