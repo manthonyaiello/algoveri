@@ -23,6 +23,8 @@ with Sieve_Method; use Sieve_Method;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type Usize;
+
    function Weak (N : Usize) return Vectors.Vector
      with Pre => N <= 100_000,
        Post => Vectors.Last_Index (Weak'Result) = Natural (N);
