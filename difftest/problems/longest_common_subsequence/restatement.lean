@@ -28,7 +28,7 @@ theorem post_equiv (s t : List Char) (result : Nat)
 #print axioms pre_equiv
 #print axioms post_equiv
 
-/-- Decode a Unicode scalar without silently replacing an invalid code point. -/
+/-- Decode a valid Unicode scalar code point. -/
 def scalar (j : Lean.Json) : Except String Char := do
   let n ← natural j
   if n > 0x10FFFF ∨ (0xD800 ≤ n ∧ n ≤ 0xDFFF) then
