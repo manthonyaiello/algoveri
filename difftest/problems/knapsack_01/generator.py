@@ -7,11 +7,14 @@ DESCRIPTION = {
     "representation": "Lean Nat maps to U64 for weights, values, capacity and result; "
                       "list positions map to one-based SPARKlib vectors. U64 representation "
                       "exclusions follow Verus and are listed separately. SPARK's explicit "
-                      "100-item and 1000-value/capacity restrictions are compared as predicates. "
-                      "Lean length near-misses are available through generate(include_near_misses=True), "
-                      "but await the comparator change before joining the gate population.",
+                      "100-item and 1000-value/capacity restrictions follow Verus and Dafny; "
+                      "Lean requires only equal list lengths. These extra SPARK preconditions "
+                      "are reported as disagreements. Unequal-length near-misses exercise "
+                      "Lean's input clause in both length directions with expected_pre=false.",
     "control": "The weakened control calls the original Solve and Witness_Selection contracts, "
-               "retaining attainability but omitting all Lemma_Upper_Bound calls.",
+               "retaining input validity and attainability as its contracts. "
+               "The control headline counts Pre and Post differences separately. "
+               "Regenerate this report with python3 -m difftest.problems.knapsack_01.report.",
 }
 
 
@@ -36,8 +39,8 @@ def attainable(weights, values):
     return states
 
 
-def generate(seed=178, include_near_misses=False):
-    """Yield deterministic Lean-valid inputs and optional unequal-length near-misses."""
+def generate(seed=178, include_near_misses=True):
+    """Yield deterministic valid inputs and unequal-length precondition near-misses."""
     last = 2**64 - 1
     fixtures = [
         ([], [], 0, "empty"), ([], [], 1000, "empty-capacity"),
