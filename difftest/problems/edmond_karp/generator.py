@@ -9,7 +9,19 @@ DESCRIPTION = {
     "Lean Nat vertex labels map to Usize (unsigned 64-bit); capacities and result "
     "map from Int to I64. Array lengths use Natural. Bounds are listed separately. "
     "Finite flows assign each stored coordinate a value from zero through its capacity; "
-    "all other coordinates are zero. Both judges preserve the original flow folds.",
+    "all other coordinates are zero. Both judges preserve the original flow folds.\n\n"
+    "Identical repeated edges cause the precondition disagreements. The Lean uniqueness "
+    "clause at [lean_spec.lean:17](../../../algoveri_data/edmond_karp/lean_spec.lean#L17) "
+    "requires same-target pairs to be equal, permitting repeated copies of an identical "
+    "pair. SPARK Well_Formed at "
+    "[spark_spec.ada:65-69](../../../algoveri_data/edmond_karp/spark_spec.ada#L65-L69), "
+    "Dafny at [dafny_spec.dfy:32-35](../../../algoveri_data/edmond_karp/dafny_spec.dfy#L32-L35), "
+    "and Verus at [verus_spec.rs:26-31](../../../algoveri_data/edmond_karp/verus_spec.rs#L26-L31) "
+    "require distinct storage positions to have distinct targets. Consequently, the "
+    "identical-duplicate and duplicate-conservation fixtures pass Lean Pre and fail "
+    "SPARK Pre. For example, adjacency [[[1,1],[1,1]],[]], source 0, sink 1, and "
+    "candidate 2 give Lean (pre=true, post=true) and SPARK (pre=false, post=null). "
+    "These values fit the machine types; the difference is in the input predicates.",
     "control": "The weakened control keeps the original input predicate and Witness_Flow "
     "attainment contract, omitting calls to the maximality lemma. A smaller attainable "
     "flow value exposes the weakening.",
