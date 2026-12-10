@@ -8,11 +8,13 @@ LAST = 2**64 - 1
 
 DESCRIPTION = {
     "representation": "Lean UInt64 and SPARK U64 both range from 0 to 18446744073709551615, "
-                      "following Verus. No Lean-valid input or output lies outside that range. "
+                      "following Verus. "
                       "The sample uses exponents 0 through 64 to bound the unchanged recursive "
                       "SPARK Spec_Pow evaluation. It includes 0^0 and U64 endpoints. "
-                      "The two restatements are definitionally equal to the original contracts; "
-                      "no prelude or original edit is required.",
+                      "Sixteen additional input pairs exceed the power-fit bound, including "
+                      "six powers equal to 2^64 and large bases squared, with three U64 "
+                      "candidates each. All three arms compare their Pre decisions. "
+                      "The two restatements are definitionally equal to the original contracts.",
     "control": "The weakened control preserves the power-fit precondition and accepts any U64 "
                "result, replacing exact power equality with the implied nonnegative bound.",
 }
@@ -32,7 +34,7 @@ def smoke_cases():
 
 
 def generate(seed=166):
-    """Yield eighty Lean-valid input pairs with exact and nearby wrong outputs."""
+    """Yield eighty valid power inputs and sixteen precondition boundary misses."""
     fixtures = [(0, 0), (0, 1), (0, 64), (1, 0), (1, 64), (LAST, 0),
                 (LAST, 1), (2, 63), (2, 32), (2, 1), (3, 40), (10, 19),
                 (2**32 - 1, 2), (2**32, 1), (2**63, 1), (7, 0)]
@@ -53,6 +55,19 @@ def generate(seed=166):
                    "input": {"b": str(b), "e": str(e)}, "candidate": str(candidate),
                    "correct": str(correct),
                    "tags": [tag, "exact-power" if candidate == correct else "wrong-power"]}
+
+    near_misses = [(2, 64), (4, 32), (16, 16), (256, 8), (65536, 4),
+                   (2**32, 2), (2**32 + 1, 2), (LAST, 2), (LAST - 1, 2),
+                   (2**63, 2), (3, 41), (10, 20), (4, 33), (16, 17),
+                   (256, 9), (65536, 5)]
+    for index, (b, e) in enumerate(near_misses, start=len(inputs)):
+        for candidate in (0, 1, LAST):
+            yield {"schema": 1, "problem": "fast_exponential",
+                   "id": f"i{index:03d}-r{candidate}", "input_index": index, "seed": seed,
+                   "input": {"b": str(b), "e": str(e)}, "candidate": str(candidate),
+                   "expected_pre": False,
+                   "tags": ["fixture", "pre-near-miss",
+                            "one-past-bound" if b**e == LAST + 1 else "above-bound"]}
 
 
 def machine_bounds(case, bounds):
