@@ -166,7 +166,8 @@ class LeanOriginalTests(unittest.TestCase):
 class GhostOriginalTests(unittest.TestCase):
     """Compile Ada 2022 originals and execute checked model ghosts with ignored loops."""
 
-    def native_fixture(self, filename="ghost_spec.ada", model=None, probe=False, million=False):
+    def native_fixture(self, filename="ghost_spec.ada", model=None, probe=False, million=False,
+                       ghost_post=False):
         """Execute native contract controls with a selected original and ghost model."""
         fixture_root = worker.ROOT
         with tempfile.TemporaryDirectory() as directory:
@@ -194,6 +195,9 @@ class GhostOriginalTests(unittest.TestCase):
                     "end SPARK.Contract_Probe;\n")
                 original = "with SPARK.Contract_Probe;\n" + original.replace(
                     "return Integer is (X)", "return Integer is (SPARK.Contract_Probe.Value (X))")
+            if ghost_post:
+                original = original.replace("with Ghost => SPARKlib_Full;",
+                    "with Ghost => SPARKlib_Full, Post => X /= 2;", 1)
             if million:
                 original = original.replace("Vectors.Vector (1)", "Vectors.Vector (1_000_001)")
                 original = original.replace("Vectors.Append (V, X);", "Vectors.Append (V, X, 1_000_001);")
@@ -233,6 +237,10 @@ class GhostOriginalTests(unittest.TestCase):
             self.assertEqual(library["assertion_policy"], worker.LIBRARY_POLICY)
             self.assertEqual(library["source_sha256"]["sparklib/src/spark__exec.ads"],
                              library["runtime_spark_ads_sha256"])
+            self.assertEqual(library["runtime_source_sha256"]["sparklib/src/spark__exec.ads"],
+                             library["runtime_spark_ads_sha256"])
+            for name, source_hash in library["source_sha256"].items():
+                self.assertEqual(source_hash, worker.digest((root / name).read_bytes()))
             if probe:
                 self.assertIn("sparklib/src/full/spark-contract_probe.ads", library["source_sha256"])
             self.assertEqual([(v["pre"], v["post"]) for v in result["verdicts"]],
@@ -258,6 +266,10 @@ class GhostOriginalTests(unittest.TestCase):
     def test_library_output_contracts_are_not_evaluated(self):
         """Library Post and Contract_Cases traps stay dormant while original ghost contracts reject."""
         self.native_fixture(probe=True)
+
+    def test_original_ghost_postcondition_stays_checked(self):
+        """An original Full ghost's failing Post rejects while library output traps stay dormant."""
+        self.native_fixture(probe=True, ghost_post=True)
 
     def test_million_element_container_in_checked_ghost(self):
         """A million-element construction and original ghost rejection fit within ten seconds."""

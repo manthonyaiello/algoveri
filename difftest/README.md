@@ -278,8 +278,7 @@ Each source project uses its own `Local_Configuration_Pragmas`: the original,
 candidate body and judge retain checked contracts; only the library project
 adds `Post => Ignore, Contract_Cases => Ignore`. Library preconditions stay
 checked, and `SPARKlib_Full` and `SPARKlib_Logic` ghost functions execute under
-both policies. This avoids repeatedly checking proved library output contracts
-while retaining executable ghost definitions. Since named assertion levels
+both policies. Since named assertion levels
 take precedence over assertion kinds, temporary library compiler inputs relabel
 SPARKlib-tagged Post, Contract_Cases and Refined_Post assertions with the ignored
 `Difftest_Library_Post` level. Ghost declarations, original problem sources and
