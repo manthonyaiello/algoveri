@@ -279,6 +279,13 @@ become case-local errors. A separate harness-only `Weak` procedure retains the o
 precondition and result bound but omits both partition clauses. The gate requires
 an incorrect representable boundary accepted by `Weak` and rejected by Lean.
 
+The native regression fixtures execute a formal-vector append/lookup and a
+functional-sequence construction/lookup from checked ghost preconditions.
+They also split the unchanged unionfind original with and without Ada 2022
+enabled, demonstrating why the source splitter needs the language switch.
+Portable JSON and smoke summaries retain inherited admissions, the runtime
+policy and library variant hashes; the generated Markdown renders this evidence.
+
 The gate requires both equivalence proofs, complete verdict coverage, all
 original disagreements listed, machine bounds listed separately, the weakened
 control caught, unit tests, and the unchanged original spec building. A genuine

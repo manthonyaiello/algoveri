@@ -1,5 +1,8 @@
 """Exercise source splitting, executable model ghosts and admission provenance."""
 
+from argparse import Namespace
+import copy
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -7,6 +10,62 @@ import unittest
 from unittest.mock import patch
 
 from difftest.harness import worker
+from difftest.harness.run import gate_record, report, sources
+
+
+class AuditReportTests(unittest.TestCase):
+    """Preserve admission and runtime provenance in gate summaries and portable reports."""
+
+    def test_gate_and_report_retain_audits_policy_and_hashes(self):
+        """Replay exposes inherited originals and exact runtime configuration alongside totality."""
+        data = json.loads((worker.ROOT / "difftest/results/binary_search/results.json").read_text())
+        audit = [{"theorem": "DiffTest.post_equiv", "axioms": ["sorryAx"],
+                  "original_sorry_dependencies": ["Original.model"]}]
+        library = {"runtime_source": "sparklib/src/spark__exec.ads",
+                   "original_spark_ads_sha256": "a" * 64,
+                   "runtime_spark_ads_sha256": "b" * 64,
+                   "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic"}
+        fields = {"smoke-lean": {"original_axiom_audit": audit,
+                                 "total_precondition_arms": ["spark"],
+                                 "precondition_rejection_skipped": False},
+                  "smoke-spark": {"assertion_policy": worker.RUNTIME_POLICY,
+                                  "runtime_library_policy": library}}
+        for item in data["evidence"]:
+            item["result"].update(copy.deepcopy(fields.get(item["item"], {})))
+        gate = gate_record(data["cases"], data["evidence"], data)
+        self.assertTrue(gate["passed"])
+        for smoke in gate["smokes"]:
+            for name, value in fields[smoke["item"]].items():
+                self.assertEqual(smoke[name], value)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            source = output / "results.json"
+            source.write_text(json.dumps(data))
+            args = Namespace(results=source, output=output)
+            self.assertEqual(report(args), 0)
+            replayed = json.loads(source.read_text())
+            self.assertEqual(replayed["gate"]["smokes"], gate["smokes"])
+            for item in replayed["evidence"]:
+                for name, value in fields.get(item["item"], {}).items():
+                    self.assertEqual(item["result"][name], value)
+            text = (output / "results.md").read_text()
+            self.assertIn("inherits `sorryAx` through unchanged original declarations: Original.model", text)
+            self.assertIn(worker.RUNTIME_POLICY.strip().replace("\n", " "), text)
+            for name in ("runtime_source", "original_spark_ads_sha256", "runtime_spark_ads_sha256"):
+                self.assertIn(library[name], text)
+            self.assertIn("Problem adapter declares total preconditions for: spark", text)
+            first = source.read_bytes(), (output / "results.md").read_bytes()
+            self.assertEqual(report(args), 0)
+            self.assertEqual(first, (source.read_bytes(), (output / "results.md").read_bytes()))
+
+    def test_source_fingerprints_include_both_ticks(self):
+        """The audit helper, all totality tests and every native fixture affect their inputs."""
+        self.assertIn("difftest/harness/axiom_audit.lean", sources("binary_search", "lean"))
+        fingerprints = sources("binary_search", "tests")
+        for name in ("test_smoke.py", "test_run.py", "test_totality.py", "test_preconditions.py",
+                     "test_lost_attempts.py", "test_originals.py", "axiom_audit.lean",
+                     "fixtures/ghost_spec.ada", "fixtures/ghost_judge.ada"):
+            self.assertIn("difftest/harness/" + name, fingerprints)
 
 
 class AxiomAuditTests(unittest.TestCase):
@@ -87,8 +146,8 @@ class LeanOriginalTests(unittest.TestCase):
 class GhostOriginalTests(unittest.TestCase):
     """Compile Ada 2022 originals and execute checked model ghosts with ignored loops."""
 
-    def test_original_and_judge_use_runtime_policy(self):
-        """Both source splits and both builds accept the unchanged ghost-bearing original."""
+    def native_fixture(self, filename="ghost_spec.ada", model=None):
+        """Execute native contract controls with a selected original and ghost model."""
         fixture_root = worker.ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -99,16 +158,27 @@ class GhostOriginalTests(unittest.TestCase):
             for name in ("judge_io.ada", "exception_check.ada"):
                 shutil.copyfile(fixture_root / "difftest/harness" / name,
                                 root / "difftest/harness" / name)
-            for name, target in (
-                ("ghost_spec.ada", "algoveri_data/ghost_fixture/spark_spec.ada"),
-                ("ghost_judge.ada", "difftest/problems/ghost_fixture/spark_judge.ada")):
-                shutil.copyfile(fixture_root / "difftest/harness/fixtures" / name, root / target)
+            fixtures = fixture_root / "difftest/harness/fixtures"
+            original = (fixtures / filename).read_text()
+            if model:
+                original = original.replace("Vector_Model (X) and then Sequence_Model (X)", model + " (X)")
+            (root / "algoveri_data/ghost_fixture/spark_spec.ada").write_text(original)
+            body = "package body " + original.split("package body ", 1)[1]
+            driver = "with Ada.Text_IO;" + (fixtures / "ghost_judge.ada").read_text().split("with Ada.Text_IO;", 1)[1]
+            (root / "difftest/problems/ghost_fixture/spark_judge.ada").write_text(body + "\n" + driver)
             with patch.object(worker, "ROOT", root), \
                  patch.object(worker, "adapter", return_value=self), \
                  patch.object(worker, "checked", wraps=worker.checked) as invoke:
                 cases = [{"id": "accepted", "value": 0}, {"id": "rejected", "value": -1},
                          {"id": "post-rejected", "value": 2}]
                 result = worker.spark("ghost_fixture", cases, False, smoke=True)
+            self.assertEqual(result["assertion_policy"], worker.RUNTIME_POLICY)
+            library = result["runtime_library_policy"]
+            self.assertEqual(library["original_spark_ads_sha256"], worker.digest(
+                (fixture_root / "sparklib/src/full/spark.ads").read_bytes()))
+            self.assertEqual(library["runtime_spark_ads_sha256"], worker.digest(
+                (fixture_root / "sparklib/src/spark__exec.ads").read_bytes()))
+            self.assertEqual(library["runtime_source"], "sparklib/src/spark__exec.ads")
             self.assertEqual([(v["pre"], v["post"]) for v in result["verdicts"]],
                              [(True, True), (False, None), (True, False)])
             self.assertIsNotNone(result["original_build"])
@@ -119,6 +189,18 @@ class GhostOriginalTests(unittest.TestCase):
                 if argv[0] == "gprbuild":
                     self.assertIn("-gnatec=runtime.adc", argv)
 
+    def test_original_and_judge_use_runtime_policy(self):
+        """Both source splits and both builds accept the unchanged ghost-bearing original."""
+        self.native_fixture()
+
+    def test_formal_vector_from_ghost_pre(self):
+        """A valid formal-vector append in a checked ghost Pre accepts its candidate."""
+        self.native_fixture("container_spec.ada", "Vector_Model")
+
+    def test_functional_sequence_from_ghost_pre(self):
+        """Valid sequence construction in a checked ghost Pre accepts its candidate."""
+        self.native_fixture("container_spec.ada", "Sequence_Model")
+
     def encode_spark(self, cases):
         """Encode one fixture case for the native judge."""
         return "".join(f"{case['id']}\n{case['value']}\n" for case in cases)
@@ -126,3 +208,18 @@ class GhostOriginalTests(unittest.TestCase):
     def machine_bounds(self, case, bounds):
         """Retain the fixture's representable scalar inputs."""
         return []
+
+    def test_unchanged_unionfind_original_requires_ada_2022_split(self):
+        """An actual original fails without Ada 2022 and splits unchanged with the switch."""
+        original = (worker.ROOT / "algoveri_data/unionfind_find/spark_spec.ada").read_bytes()
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            source = work / "original.ada"
+            source.write_bytes(original)
+            (work / "src").mkdir()
+            with self.assertRaisesRegex(RuntimeError, "Ada 2022 feature"):
+                worker.checked(["gnatchop", "-w", "original.ada", "src"], work)
+            worker.checked(["gnatchop", "-gnat2022", "-w", "original.ada", "src"], work)
+            self.assertEqual(source.read_bytes(), original)
+            self.assertTrue((work / "src/unionfind_find.ads").is_file())
+            self.assertTrue((work / "src/unionfind_find.adb").is_file())
