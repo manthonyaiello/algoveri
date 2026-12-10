@@ -15,13 +15,22 @@ def valid : Node → Bool
     | _, _ => false
 
 /-- The recursive Boolean invariant agrees with the original predicate. -/
-theorem valid_equiv (t : Node) : valid t = true ↔ is_segment_tree t := by
-  induction t with
-  | mk v lo hi l r ihl ihr =>
+theorem valid_equiv : (t : Node) → (valid t = true ↔ is_segment_tree t)
+  | .mk v lo hi l r => by
     rw [is_segment_tree]
-    cases l <;> cases r <;>
-      simp_all [valid, Node.low, Node.high, Node.val, Node.left, Node.right,
-        and_assoc, and_left_comm, and_comm]
+    cases l with
+    | none =>
+      cases r <;> simp [valid, Node.low, Node.high, Node.val, Node.left, Node.right]
+    | some left =>
+      cases r with
+      | none => simp [valid, Node.low, Node.high, Node.val, Node.left, Node.right]
+      | some right =>
+        have hl := valid_equiv left
+        have hr := valid_equiv right
+        simp only [valid, Node.low, Node.high, Node.val, Node.left, Node.right,
+          Bool.and_eq_true, decide_eq_true_eq, hl, hr, and_assoc, and_left_comm, and_comm]
+termination_by t => sizeOf t
+decreasing_by all_goals simp_all; omega
 
 /-- Decide the value, tree and update-index requirements. -/
 def pre (t : Node) (idx v : Int) : Prop :=
