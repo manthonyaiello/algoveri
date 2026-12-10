@@ -68,14 +68,15 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": initial, "candidate": correct}]
 
 
-def generate(seed=202, include_pre_misses=False):
+def generate(seed=202, include_pre_misses=True):
     """Yield deterministic valid forests and optional misses at every input clause."""
     rng = random.Random(seed)
     inputs = [([0], [0], 0), ([1, 1], [0, 1], 0),
               ([1, 2, 3, 3], [0, 1, 2, 3], 0),
               ([0, 1, 2], [0, 0, 0], 1),
-              ([2, 2, 2, 4, 4], [0, 1, 2, 0, 1], 0)]
-    for _ in range(59):
+              ([2, 2, 2, 4, 4], [0, 1, 2, 0, 1], 0),
+              ([2, 2, 2], [0, 0, 2], 0)]
+    for _ in range(58):
         n = rng.randrange(1, 9)
         parent = [rng.randrange(j, n) for j in range(n)]
         inputs.append((parent, list(range(n)), rng.randrange(n)))
@@ -84,6 +85,7 @@ def generate(seed=202, include_pre_misses=False):
         population.extend([
             ({"parent": [], "rank": [], "i": 0}, "empty-query"),
             ({"parent": [0], "rank": [], "i": 0}, "rank-length"),
+            ({"parent": [0], "rank": [0, 0], "i": 0}, "extra-rank-length"),
             ({"parent": [1], "rank": [0], "i": 0}, "parent-bound"),
             ({"parent": [0], "rank": [1], "i": 0}, "rank-bound"),
             ({"parent": [1, 1], "rank": [0, 0], "i": 0}, "rank-monotonicity"),
@@ -94,10 +96,11 @@ def generate(seed=202, include_pre_misses=False):
         ])
     for index, (uf, origin) in enumerate(population):
         n, i = len(uf["parent"]), uf["i"]
+        expected_pre = valid(uf) and i < n
         root = representative(uf, i)
         correct = {"parent": uf["parent"][:], "rank": uf["rank"][:], "root": root}
         candidates = [(correct, "unchanged-correct")]
-        if valid(uf) and i < n:
+        if expected_pre:
             compressed = {**correct, "parent": [representative(uf, j) for j in range(n)]}
             candidates.append((compressed, "compressed-correct"))
             partial = copy.deepcopy(correct)
@@ -116,9 +119,24 @@ def generate(seed=202, include_pre_misses=False):
             candidates.append((bad_rank, "rank-machine-bound"))
             candidates.append(({**correct, "parent": list(range(n)), "rank": [0] * n},
                                "changed-sets-and-ranks"))
-            changed_rank = copy.deepcopy(correct)
-            changed_rank["rank"][root] = n - 1 if uf["rank"][root] != n - 1 else 0
-            candidates.append((changed_rank, "changed-rank"))
+            for j in range(n):
+                for rank in range(n):
+                    changed_rank = copy.deepcopy(compressed)
+                    changed_rank["rank"][j] = rank
+                    if rank != uf["rank"][j] and valid(changed_rank):
+                        candidates.append((changed_rank, "changed-rank"))
+                        break
+                else:
+                    continue
+                break
+            if n > 1:
+                bad_edge = copy.deepcopy(correct)
+                top = max(range(n), key=lambda j: uf["rank"][j])
+                bad_edge["parent"][top] = (top + 1) % n
+                candidates.append((bad_edge, "invalid-rank-monotonicity"))
+            candidates.append(({**correct, "rank": uf["rank"][:-1]}, "output-rank-length"))
+            candidates.append(({**correct, "parent": uf["parent"] + [n]}, "output-parent-length"))
+            candidates.append(({"parent": [], "rank": [], "root": root}, "empty-output"))
             candidates.append(({"parent": uf["parent"] + [n], "rank": uf["rank"] + [0],
                                 "root": root}, "changed-length"))
             detached = {**correct, "parent": list(range(n))}
@@ -132,8 +150,9 @@ def generate(seed=202, include_pre_misses=False):
             yield {"schema": 1, "problem": "unionfind_find", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": encoded(uf),
                    "candidate": encoded(candidate), "correct": encoded(correct),
-                   "expected_post": accepted, "tags": [origin, *tags,
-                                                          "correct" if accepted else "wrong"]}
+                   "expected_pre": expected_pre, "expected_post": accepted,
+                   "tags": [origin, *tags, ("correct" if accepted else "wrong")
+                            if expected_pre else "pre-rejected"]}
 
 
 def machine_bounds(case, bounds):
