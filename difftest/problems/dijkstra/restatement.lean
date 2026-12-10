@@ -212,7 +212,7 @@ theorem Walk.lift_cost {g : WeightedGraph} (hf : g.well_formed)
     Relation.ReflTransGen (restricted (costUniverse g d) (costEdge g))
       (u, c) (v, c + w.toNat) := by
   induction h generalizing c with
-  | refl => simpa using (Relation.ReflTransGen.refl :
+  | refl u => simpa using (Relation.ReflTransGen.refl :
       Relation.ReflTransGen (restricted (costUniverse g d) (costEdge g)) (u, c) (u, c))
   | @step u x v we wr he ht ih =>
     have hwe := hn u x we he
@@ -229,7 +229,8 @@ theorem Walk.lift_cost {g : WeightedGraph} (hf : g.well_formed)
       · refine ⟨by omega, ?_⟩
         apply (edge_equiv g u x _).mpr
         convert he using 1 <;> omega
-    convert tail.head first using 1 <;> omega
+    have hend : c + (we + wr).toNat = c + we.toNat + wr.toNat := by omega
+    simpa only [hend] using tail.head first
 
 /-- Exact finite reachability agrees with original weighted walks. -/
 theorem exactWeight_equiv (g : WeightedGraph) (s v d : Nat)
@@ -353,7 +354,13 @@ def post (g : WeightedGraph) (s : Nat) (result : List (Option Int)) : Prop :=
 
 /-- Compute the finite output predicate. -/
 instance postDecidable (g : WeightedGraph) (s : Nat) (result : List (Option Int)) :
-    Decidable (post g s result) := inferInstanceAs (Decidable (_ ∧ _ ∧ ∀ v : Fin g.size, _))
+    Decidable (post g s result) := by
+  haveI : DecidablePred (fun v : Fin g.size => match result.getD v.val none with
+      | some d => shortest g s v.val d
+      | none => ¬ reaches (Finset.range g.size) (connected g) s v.val) := fun v => by
+    split <;> infer_instance
+  unfold post
+  infer_instance
 
 /-- The finite output decision preserves every original path clause. -/
 theorem post_equiv (g : WeightedGraph) (s : Nat) (result : List (Option Int))
