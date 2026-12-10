@@ -35,8 +35,8 @@ class PreconditionTests(unittest.TestCase):
         self.assertEqual(result["disagreements"], [])
         self.assertEqual(result["lean_pre_rejected_inputs"], 2)
         self.assertEqual(result["lean_pre_rejected_cases"], 3)
-        self.assertEqual(result["representable_inputs_rejected_by_spark_pre"], 2)
-        self.assertEqual(result["representable_inputs_tested"], 3)
+        self.assertEqual(result["representable_inputs_rejected_by_spark_pre"], 0)
+        self.assertEqual(result["representable_inputs_tested"], 1)
         self.assertTrue(result["control_caught"])
         self.assertEqual(self.arms, original)
 
@@ -58,6 +58,15 @@ class PreconditionTests(unittest.TestCase):
         for case in self.cases[2:]:
             case["expected_post"] = "unevaluated"
         self.assertEqual(compare(self.cases, self.arms)["disagreements"], [])
+
+    def test_only_spark_rejections_of_lean_accepted_inputs_count_as_stricter_pre(self):
+        """Matching near-miss rejections stay separate from a genuine stricter SPARK predicate."""
+        self.arms["spark"][0].update(pre=False, post=None)
+        result = compare(self.cases, self.arms)
+        self.assertEqual(result["representable_inputs_rejected_by_spark_pre"], 1)
+        self.assertEqual(result["representable_inputs_tested"], 1)
+        self.assertEqual(result["lean_pre_rejected_inputs"], 2)
+        self.assertEqual([item["id"] for item in result["disagreements"]], ["good"])
 
     def test_precondition_oracle_defaults_true_and_checks_declared_booleans(self):
         """Unexpected Lean rejection, unexpected acceptance and malformed oracle values fail closed."""
@@ -135,6 +144,8 @@ class PreconditionTests(unittest.TestCase):
                                                    for arm, records in self.arms.items()})
             self.assertEqual(replayed["disagreements"][0]["predicate"], "pre")
             self.assertIn("Lean Pre rejected: **2** distinct inputs; **3** candidate cases.",
+                          (output / "results.md").read_text())
+            self.assertIn("Representable Lean-accepted inputs rejected by SPARK Pre: **0** of **1**",
                           (output / "results.md").read_text())
             first = source.read_bytes(), (output / "results.md").read_bytes()
             self.assertEqual(report(args), 0)

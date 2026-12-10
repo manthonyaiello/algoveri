@@ -32,19 +32,20 @@ class SmokeRetryTests(unittest.TestCase):
         def collected(job):
             """Return the selected environment's successful current-head action evidence."""
             return {**self.result, "head_sha": "after",
-                    "environment": "lean" if job == "lean" else "spark-fsf",
-                    "revision": "1.0.0" if job == "lean" else "5.0.0"}
+                    "environment": "lean" if job in {"lean", "tests"} else "spark-fsf",
+                    "revision": "1.0.0" if job in {"lean", "tests"} else "5.0.0"}
         with patch("difftest.harness.run.provenance", return_value={"head_sha": "after", "clean_worktree": True}), \
              patch("difftest.harness.run.sources", return_value={"source": "unchanged"}), \
              patch("difftest.harness.run.library_payload", return_value="payload"), \
              patch("difftest.harness.run.submit", side_effect=lambda args, arm, *rest, **options: arm) as submit, \
              patch("difftest.harness.run.collect", side_effect=collected):
             status = run(args)
+            self.submissions = submit.call_args_list
         return status, submit.call_count
 
     def test_lost_operation_is_explicitly_retryable_without_losing_attempts(self):
         """A permanently missing operation can be resubmitted while its evidence remains visible."""
-        self.jobs["smoke-lean"][-1]["result"].update(status="operation_lost", action_wall_seconds=None)
+        self.jobs["smoke-lean"][-1]["result"].update(status="operation_lost", head_sha="after", action_wall_seconds=None)
         original = copy.deepcopy(self.jobs)
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory) / "state.json"
@@ -55,6 +56,30 @@ class SmokeRetryTests(unittest.TestCase):
             self.assertEqual(len(attempts), 2)
             self.assertEqual(attempts[0], original[key][0])
             self.assertEqual(attempts[-1]["result"]["status"], "pass")
+
+    def test_lost_batch_and_unit_items_resubmit_without_cache(self):
+        """Lost judge and unit actions request fresh execution while ordinary failures keep their cache policy."""
+        smokes = copy.deepcopy(self.jobs)
+        for key in ("lean-0", "spark-0", "control-0", "tests"):
+            for failure in ("operation_lost", "action_error"):
+                with self.subTest(key=key, failure=failure), tempfile.TemporaryDirectory() as directory:
+                    self.jobs = copy.deepcopy(smokes)
+                    for arm in ("lean", "spark", "control", "tests"):
+                        for shard in range(1 if arm == "tests" else 5):
+                            name = "tests" if arm == "tests" else f"{arm}-{shard}"
+                            self.jobs[name] = [{"arm": arm, "shard": shard, "smoke": False,
+                                "sources": {"source": "unchanged"}, "result": copy.deepcopy(self.result)}]
+                    self.jobs[key][-1]["result"].update(status=failure, head_sha="after", action_wall_seconds=None)
+                    original = copy.deepcopy(self.jobs[key][0])
+                    state = Path(directory) / "state.json"
+                    state.write_text(json.dumps({"problem": "binary_search", "seed": 157,
+                                                 "jobs": self.jobs, "steps": []}))
+                    self.assertEqual(self.drive(state, "tests" if key == "tests" else "batch", [key]), (0, 1))
+                    self.assertEqual(self.submissions[0].kwargs["no_cache"], failure == "operation_lost")
+                    attempts = json.loads(state.read_text())["jobs"][key]
+                    self.assertEqual(len(attempts), 2)
+                    self.assertEqual(attempts[0], original)
+                    self.assertEqual(attempts[-1]["result"]["status"], "pass")
 
     def test_passed_smokes_rerun_at_later_head_and_keep_attempts(self):
         """Unchanged-source smokes can rerun after a rebase and satisfy the later-head gate."""

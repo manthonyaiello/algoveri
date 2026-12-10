@@ -233,9 +233,11 @@ def run(args):
             keys.append(key)
             attempts = state["jobs"].setdefault(key, [])
             retry_ids = None
+            lost_retry = False
             full_rerun = args.phase == "batch" and args.rerun_batch and arm != "tests"
             if key in args.retry or (full_rerun and attempts):
                 status = attempts[-1].get("result", {}).get("status") if attempts else None
+                lost_retry = status == "operation_lost"
                 changed = attempts and attempts[-1].get("sources") != sources(args.problem, arm)
                 if status in {None, "uncollected"} or (status == "pass" and not changed and not full_rerun and not smoke):
                     raise ValueError("retry requires failure, changed source inputs or a smoke item: " + key)
@@ -246,7 +248,7 @@ def run(args):
                     raise ValueError("source inputs changed; explicitly retry " + key)
                 continue
             job = submit(args, arm, shard, smoke, payload, retry_ids,
-                         no_cache=smoke and key in args.retry)
+                         no_cache=lost_retry or (smoke and key in args.retry))
             submitted += 1
             attempts.append({"job_id": job, "arm": arm, "shard": shard, "smoke": smoke,
                              "submission": head, "selector": TOOLS[arm],
@@ -333,7 +335,7 @@ def compare(cases, arms):
                 if arm == "spark":
                     bounds.append({"id": case_id, "bounds": other["bounds"]})
                 continue
-            if arm == "spark":
+            if arm == "spark" and reference["pre"]:
                 input_id = case.get("input_index", case_id)
                 tested_inputs.add(input_id)
                 if other["pre"] is False:
@@ -633,14 +635,15 @@ def report(args):
         precondition_lines = [f"Lean Pre rejected: **{summary['lean_pre_rejected_inputs']}** distinct inputs; "
                               f"**{summary['lean_pre_rejected_cases']}** candidate cases. "
                               "Only preconditions are compared for these cases.", ""]
+    pre_scope = " Lean-accepted" if summary.get("lean_pre_rejected_cases") else ""
     lines = ["# " + state["problem"].replace("_", " ").capitalize() + " differential testing", "",
              f"Seed: `{state['seed']}`; inputs: {len({c['input_index'] for c in cases})}; candidate cases: {len(cases)}.",
              *precondition_lines,
              f"Original disagreements: **{len(summary['disagreements'])}**; "
              f"weakened-control disagreements: **{len(summary['control_disagreements'])}**; "
              f"machine-bound cases: **{len(summary['machine_bounds'])}**.", "",
-             f"Representable inputs rejected by SPARK Pre: **{summary['representable_inputs_rejected_by_spark_pre']}** "
-             f"of **{summary['representable_inputs_tested']}** tested representable inputs. "
+             f"Representable{pre_scope} inputs rejected by SPARK Pre: **{summary['representable_inputs_rejected_by_spark_pre']}** "
+             f"of **{summary['representable_inputs_tested']}** tested representable{pre_scope} inputs. "
              f"Case errors: **{len(summary['case_errors'])}**.", "",
              f"Designed 300-second deadline misses across all attempts: "
              f"**{len(gate['current_deadline_misses'])} current**, **{len(gate['historical_deadline_misses'])} historical**. "

@@ -75,6 +75,8 @@ judge-only fix. Both current-head smokes are required by the gate, even when
 their source inputs match an earlier head. Every attempt stays in the checkpoint
 and exported evidence.
 Explicit smoke retries bypass the action cache to request a fresh execution.
+Every lost-operation retry also bypasses it, including batch judge and unit-test
+items, so an unavailable cached operation cannot be selected again.
 A grid collection error reporting a permanently lost operation is recorded as
 `operation_lost` and can be resubmitted with `--retry`; ordinary collection
 transport failures stay pending for collection. Earlier attempts and their
@@ -190,6 +192,9 @@ regardless of its postcondition decision. Rejections by both arms agree.
 Precondition disagreements in either direction carry this predicate label;
 postconditions are compared only when both arms accept the input. Precondition
 differences alone cannot satisfy the seeded wrong-output control.
+The SPARK Pre rejection count and its tested-input denominator include only
+representable inputs accepted by Lean. Matching rejection of a Lean-invalid
+near-miss contributes solely to the separate Lean-rejected counts.
 When Lean rejects cases, results add `lean_pre_rejected_inputs` (distinct
 `input_index` values) and `lean_pre_rejected_cases` (candidate cases), with the
 same counts in Markdown. These fields are omitted when both counts are zero,
