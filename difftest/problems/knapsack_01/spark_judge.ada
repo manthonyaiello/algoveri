@@ -1,0 +1,177 @@
+with Knapsack_01;
+package Candidate_State is
+   Candidate : Knapsack_01.U64 := 0;
+   --  Candidate returned by the original Solve declaration.
+end Candidate_State;
+
+with Knapsack_01; use Knapsack_01;
+with SPARK.Containers.Formal.Unbounded_Vectors;
+package Selection_States with Ghost is
+   use type Selections.Sequence;
+   package Lists is new SPARK.Containers.Formal.Unbounded_Vectors
+     (Index_Type => Positive, Element_Type => Selections.Sequence);
+   --  One representative selection per attainable weight/value pair.
+
+   function Representatives (Weights, Values : Vectors.Vector) return Lists.Vector;
+   --  Enumerate distinct attainable pairs with full-length Boolean representatives.
+end Selection_States;
+
+with SPARK.Big_Integers; use SPARK.Big_Integers;
+package body Selection_States is
+   function Representatives (Weights, Values : Vectors.Vector) return Lists.Vector is
+      States : Lists.Vector;
+      --  Representatives for the prefix already traversed.
+   begin
+      Lists.Append (States, Selections.Empty_Sequence);
+      for I in 1 .. Vectors.Last_Index (Weights) loop
+         declare
+            Next_States : Lists.Vector;
+            --  Distinct pairs for the prefix extended by one item.
+
+            procedure Include (Selected : Selections.Sequence);
+            --  Retain a selection unless its weight/value pair is already represented.
+
+            procedure Include (Selected : Selections.Sequence) is
+            begin
+               for J in 1 .. Lists.Last_Index (Next_States) loop
+                  if Total_Weight (Lists.Element (Next_States, J), Weights)
+                       = Total_Weight (Selected, Weights)
+                    and then Total_Value (Lists.Element (Next_States, J), Values)
+                       = Total_Value (Selected, Values)
+                  then
+                     return;
+                  end if;
+               end loop;
+               Lists.Append (Next_States, Selected);
+            end Include;
+         begin
+            for J in 1 .. Lists.Last_Index (States) loop
+               Include (Selections.Add (Lists.Element (States, J), False));
+               Include (Selections.Add (Lists.Element (States, J), True));
+            end loop;
+            States := Next_States;
+         end;
+      end loop;
+      return States;
+   end Representatives;
+end Selection_States;
+
+with Candidate_State;
+with Judge_IO;
+with Selection_States;
+package body Knapsack_01 is
+   function Solve (Weights, Values : Vectors.Vector; Capacity : U64) return U64 is
+   begin
+      Judge_IO.Entered := True;
+      return Candidate_State.Candidate;
+   end Solve;
+   --  Return the candidate while executing the original input contract.
+
+   function Witness_Selection
+     (Weights, Values : Vectors.Vector; Capacity : U64) return Selections.Sequence is
+      States : constant Selection_States.Lists.Vector :=
+        Selection_States.Representatives (Weights, Values);
+      --  Complete attainable pairs with representative selections.
+   begin
+      for I in 1 .. Selection_States.Lists.Last_Index (States) loop
+         declare
+            Selected : constant Selections.Sequence := Selection_States.Lists.Element (States, I);
+            --  Candidate witness checked by the unchanged existential contract.
+         begin
+            if Is_Valid_Strategy (Selected, Weights, Capacity)
+              and then Total_Value (Selected, Values)
+                = Value_Numbers.To_Big_Integer (Candidate_State.Candidate)
+            then
+               return Selected;
+            end if;
+         end;
+      end loop;
+      return Selection_States.Lists.Element (States, 1);
+   end Witness_Selection;
+   --  Supply a matching witness when present, otherwise let the original Post reject it.
+
+   procedure Lemma_Upper_Bound
+     (Weights, Values : Vectors.Vector; Capacity : U64; Selected : Selections.Sequence) is
+   begin
+      null;
+   end Lemma_Upper_Bound;
+   --  Execute the original upper-bound contract for the supplied selection.
+end Knapsack_01;
+
+with Ada.Command_Line;
+with Ada.Exceptions;
+with Ada.Text_IO;
+with Candidate_State;
+with Judge_IO;
+with Knapsack_01; use Knapsack_01;
+with Selection_States;
+procedure Judge is
+   function Read_Vector return Vectors.Vector;
+   --  Decode one independently framed list of U64 values.
+
+   function Read_Vector return Vectors.Vector is
+      Size : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+      --  Number of elements to read.
+      Result : Vectors.Vector;
+      --  One-based input representation.
+   begin
+      for I in 1 .. Size loop
+         Vectors.Append (Result, U64'Value (Ada.Text_IO.Get_Line));
+      end loop;
+      return Result;
+   end Read_Vector;
+
+   Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
+     and then Ada.Command_Line.Argument (1) = "control";
+   --  Whether to retain only the original attainability clause.
+begin
+   Ada.Text_IO.Put_Line ("BOUNDS U64 " & U64'Image (U64'First) & " " & U64'Image (U64'Last));
+   if not Ada.Text_IO.End_Of_File then
+      declare
+         Id : constant String := Ada.Text_IO.Get_Line;
+         --  Stable case identifier.
+      begin
+         Judge_IO.Entered := False;
+         begin
+            declare
+               Given : constant U64 := U64'Value (Ada.Text_IO.Get_Line);
+               --  Candidate scalar output.
+               Capacity : constant U64 := U64'Value (Ada.Text_IO.Get_Line);
+               --  Input capacity.
+               Weights : constant Vectors.Vector := Read_Vector;
+               --  Input weights.
+               Values : constant Vectors.Vector := Read_Vector;
+               --  Input values.
+               Result : U64;
+               --  Output from the judge-side Solve body.
+               Witness : Selections.Sequence with Ghost;
+               --  Witness judged by the original existential Post.
+               States : Selection_States.Lists.Vector with Ghost;
+               --  Representatives covering every attainable weight/value pair.
+            begin
+               Candidate_State.Candidate := Given;
+               begin
+                  Result := Solve (Weights, Values, Capacity);
+                  Witness := Witness_Selection (Weights, Values, Capacity);
+                  if not Control then
+                     States := Selection_States.Representatives (Weights, Values);
+                     for I in 1 .. Selection_States.Lists.Last_Index (States) loop
+                        Lemma_Upper_Bound
+                          (Weights, Values, Capacity, Selection_States.Lists.Element (States, I));
+                     end loop;
+                  end if;
+                  Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
+               exception
+                  when E : others =>
+                     Ada.Text_IO.Put_Line
+                       ("VERDICT " & Id & " " & Judge_IO.Failure (E, "knapsack_01.ads"));
+               end;
+            end;
+         exception
+            when E : others =>
+               Ada.Text_IO.Put_Line ("VERDICT " & Id & " error " & Ada.Exceptions.Exception_Name (E));
+         end;
+      end;
+   end if;
+end Judge;
+--  Judge scalar candidates using the unchanged Solve, witness and upper-bound declarations.
