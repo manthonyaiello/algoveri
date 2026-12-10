@@ -13,11 +13,16 @@ def keys (t : Node) : Finset (List Int) :=
 
 /-- Finite key enumeration equals membership in the original set view. -/
 theorem keys_membership (t : Node) (s : List Int) : s ∈ keys t ↔ s ∈ view t := by
-  induction t using Node.rec with
-  | mk v b l m r ihl ihm ihr =>
+  cases t with
+  | mk v b l m r =>
+    have hl (c : Node) (_hc : l = some c) (s : List Int) := keys_membership c s
+    have hm (c : Node) (_hc : m = some c) (s : List Int) := keys_membership c s
+    have hr (c : Node) (_hc : r = some c) (s : List Int) := keys_membership c s
     rw [keys.eq_def, view]
     cases l <;> cases m <;> cases r <;> cases b <;>
       simp_all [Node.left, Node.mid, Node.right, Node.val, Node.is_end, or_assoc]
+termination_by sizeOf t
+decreasing_by all_goals simp_all; omega
 
 /-- Require a nonempty key whose first character satisfies the given relation. -/
 def headBound (relation : Int → Int → Prop) (v : Int) (s : List Int) : Prop :=
@@ -53,12 +58,18 @@ def valid (t : Node) : Bool :=
 
 /-- Finite validity agrees with the original quantified recursive predicate. -/
 theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
-  induction t using Node.rec with
-  | mk v b l m r ihl ihm ihr =>
+  cases t with
+  | mk v b l m r =>
+    have hl (c : Node) (_hc : l = some c) := valid_equiv c
+    have hm (c : Node) (_hc : m = some c) := valid_equiv c
+    have hr (c : Node) (_hc : r = some c) := valid_equiv c
     rw [valid.eq_def, well_formed]
     cases l <;> cases m <;> cases r <;>
-      simp_all [Node.left, Node.mid, Node.right, Node.val, head_decide_equiv,
-        headBound, and_assoc]
+      simp only [Node.left, Node.mid, Node.right, Node.val, Bool.and_eq_true] <;>
+      simp only [head_decide_equiv, decide_eq_true_eq] <;>
+      simp_all [headBound, and_assoc]
+termination_by sizeOf t
+decreasing_by all_goals simp_all; omega
 
 /-- Decide root validity, pruning and the byte range of every key element. -/
 def pre (t : Option Node) (key : List Int) : Prop :=
