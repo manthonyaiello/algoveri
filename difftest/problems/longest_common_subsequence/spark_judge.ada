@@ -19,7 +19,6 @@ end Longest_Common_Subsequence;
 with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Text_IO;
-with SPARK.Containers;
 with Longest_Common_Subsequence; use Longest_Common_Subsequence;
 with Candidate_State;
 with Judge_IO;
@@ -39,8 +38,8 @@ procedure Judge is
          declare
             Item : constant Scalar := Scalar'Value (Ada.Text_IO.Get_Line);
             --  Repeated Unicode scalar value.
-            Count : constant SPARK.Containers.Count_Type :=
-              SPARK.Containers.Count_Type'Value (Ada.Text_IO.Get_Line);
+            Count : constant Vectors.Capacity_Range :=
+              Vectors.Capacity_Range'Value (Ada.Text_IO.Get_Line);
             --  Number of occurrences in this run.
          begin
             Vectors.Append (Value, Item, Count);
