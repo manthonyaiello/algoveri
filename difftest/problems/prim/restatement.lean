@@ -165,6 +165,7 @@ theorem connected_equiv (n : Nat) (r : Nat → Nat → Prop)
       Relation.ReflTransGen r u.val v.val := by
     intro u v h
     have h' := (SimpleGraph.reachable_iff_reflTransGen _ _).mp h
+    clear h
     induction h' with
     | refl => exact .refl
     | @tail v w huv hvw ih =>
@@ -294,7 +295,7 @@ theorem words_equiv (a : List MSTEdge) (n : Nat) (es : List MSTEdge) :
   | succ n ih =>
     cases es with
     | nil => simp [words]
-    | cons e es => simp [words, ih, Nat.succ_eq_add_one, and_assoc, and_left_comm, and_comm]
+    | cons e es => simp [words, ih, and_assoc, and_left_comm, and_comm]
 
 /-- Decide spanning and minimal weight over all finitely many fixed-length edge lists. -/
 def post (g : WeightedGraph) (es : List MSTEdge) : Prop :=
