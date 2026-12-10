@@ -69,8 +69,8 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": correct}]
 
 
-def generate(seed=211, include_near_misses=False):
-    """Yield eighty valid inputs, with optional near-misses for every input clause."""
+def generate(seed=211, include_near_misses=True):
+    """Yield eighty valid inputs and ten structural or ordering near-misses."""
     high = 2**64 - 1
     fixtures = [list(range(3)), list(range(4)), list(range(5)), [0, 1, high],
                 [0, high - 1, high], [-1, 0, 1], [0, 1, high + 1],
@@ -89,7 +89,17 @@ def generate(seed=211, include_near_misses=False):
     if include_near_misses:
         inputs += [(None, "missing-root"), (shaped([0]), "missing-left"),
                    (shaped([0, 1], "left"), "missing-grandchild"),
-                   (["2", ["1", ["3", None, None], None], None], "input-ordering")]
+                   (["4", ["5", ["1", None, None], None], None], "input-left-ordering"),
+                   (["4", ["2", ["1", None, None], None], ["3", None, None]],
+                    "input-right-ordering"),
+                   (["4", ["4", ["1", None, None], None], None], "input-left-equal"),
+                   (["4", ["2", ["1", None, None], None], ["4", None, None]],
+                    "input-right-equal"),
+                   (["8", ["4", ["5", None, None], None], None], "input-deep-left"),
+                   (["8", ["4", ["2", None, None], ["3", None, None]], None],
+                    "input-deep-right"),
+                   (["8", ["4", ["2", None, None], ["9", None, None]], None],
+                    "input-ancestor-ordering")]
     for index, (tree, origin) in enumerate(inputs):
         valid = valid_input(tree)
         if valid:
@@ -117,7 +127,8 @@ def generate(seed=211, include_near_misses=False):
             accepted = post(tree, candidate) if valid else False
             yield {"schema": 1, "problem": "bst_zigzig", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": {"tree": tree},
-                   "candidate": candidate, "correct": correct, "expected_post": accepted,
+                   "candidate": candidate, "correct": correct, "expected_pre": valid,
+                   "expected_post": accepted,
                    "tags": [origin, *tags, "correct" if accepted else "wrong"]}
 
 
