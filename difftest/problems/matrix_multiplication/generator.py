@@ -9,9 +9,8 @@ DESCRIPTION = {
     "representation": "Lean Nat cells map to Verus U64; candidate cells above U64'Last "
                       "are listed as machine-bound exclusions. List positions map to "
                       "one-based SPARKlib vector indices. Inputs have dimensions 1..10 "
-                      "and cells 0..100. Precondition near-misses can be enabled with "
-                      "generate(seed, include_pre_misses=True); the committed-driver "
-                      "population omits them pending #239.",
+                      "and cells 0..100. Each precondition conjunct has a distinct "
+                      "near-miss input; coupled failures are recorded per case.",
     "control": "The weakened control retains the original input predicate and exact "
                "output dimensions, dropping only the dot-product cell equalities.",
 }
@@ -29,15 +28,15 @@ def product(a, b):
 
 
 def pre_misses():
-    """Target every original conjunct, including redundant shape constraints."""
-    return [([], [[1]], "a-nonempty"),
+    """Target each conjunct with a distinct input and preserve dimension compatibility."""
+    return [([], [], "a-nonempty"),
             ([[1]] * 11, [[1]], "a-row-limit"),
-            ([[]], [[1]], "a-row-nonempty"),
-            ([[1] * 11], [[1]] * 11, "a-column-limit"),
+            ([[1], []], [[1]], "a-row-nonempty"),
+            ([[1], [1] * 11], [[1]], "a-column-limit"),
             ([[1], [1, 1]], [[1]], "a-rectangular"),
             ([[101]], [[1]], "a-value-bound"),
             ([[1]], [[101]], "b-value-bound"),
-            ([[1]], [], "b-nonempty"),
+            ([[]], [], "b-nonempty"),
             ([[1] * 11], [[1]] * 11, "b-row-limit"),
             ([[1]], [[]], "b-row-nonempty"),
             ([[1]], [[1] * 11], "b-column-limit"),
@@ -45,6 +44,23 @@ def pre_misses():
             ([[1, 1]], [[1]], "compatible-dimensions"),
             ([[2**64]], [[1]], "a-machine-bound"),
             ([[1]], [[2**64]], "b-machine-bound")]
+
+
+def pre_conjuncts(a, b):
+    """Evaluate each original conjunct independently for near-miss coverage auditing."""
+    return {"a-nonempty": len(a) > 0,
+            "a-row-limit": len(a) <= 10,
+            "a-row-nonempty": all(len(row) > 0 for row in a),
+            "a-column-limit": all(len(row) <= 10 for row in a),
+            "a-rectangular": len({len(row) for row in a}) <= 1,
+            "a-value-bound": all(value <= 100 for row in a for value in row),
+            "b-value-bound": all(value <= 100 for row in b for value in row),
+            "b-nonempty": len(b) > 0,
+            "b-row-limit": len(b) <= 10,
+            "b-row-nonempty": all(len(row) > 0 for row in b),
+            "b-column-limit": all(len(row) <= 10 for row in b),
+            "b-rectangular": len({len(row) for row in b}) <= 1,
+            "compatible-dimensions": len(a[0] if a else []) == len(b)}
 
 
 def smoke_cases():
@@ -60,8 +76,8 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": correct}]
 
 
-def generate(seed=186, include_pre_misses=False):
-    """Yield eighty valid inputs and optionally every precondition near-miss class."""
+def generate(seed=186):
+    """Yield eighty valid inputs plus conjunct-targeted and machine-bound near-misses."""
     fixtures = [([[0]], [[0]]), ([[1]], [[1]]), ([[100]], [[100]]),
                 ([[2, 3]], [[4], [5]]), ([[1], [2]], [[3, 4]]),
                 ([[1, 0], [0, 1]], [[7, 8], [9, 10]]),
@@ -107,12 +123,14 @@ def generate(seed=186, include_pre_misses=False):
                    "seed": seed, "input": {"a": strings(a), "b": strings(b)},
                    "candidate": strings(candidate), "correct": strings(correct),
                    "tags": [origin, *tags]}
-    if include_pre_misses:
-        for offset, (a, b, tag) in enumerate(pre_misses()):
-            yield {"schema": 1, "problem": "matrix_multiplication",
-                   "id": f"pre-{offset:02d}", "input_index": len(inputs) + offset,
-                   "seed": seed, "input": {"a": strings(a), "b": strings(b)},
-                   "candidate": [], "correct": [], "tags": ["pre-near-miss", tag]}
+    for offset, (a, b, tag) in enumerate(pre_misses()):
+        yield {"schema": 1, "problem": "matrix_multiplication",
+               "id": f"pre-{offset:02d}", "input_index": len(inputs) + offset,
+               "seed": seed, "input": {"a": strings(a), "b": strings(b)},
+               "candidate": [[] for _ in a], "correct": [], "expected_pre": False,
+               "failed_conjuncts": [name for name, holds in pre_conjuncts(a, b).items()
+                                    if not holds],
+               "tags": ["pre-near-miss", tag]}
 
 
 def matrix_fields(matrix, path):
