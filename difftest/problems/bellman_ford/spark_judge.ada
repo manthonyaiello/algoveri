@@ -2,6 +2,12 @@ with Bellman_Ford;
 package Candidate_State is
    Candidate : Bellman_Ford.Optional_Distances;
    --  Candidate observed by the original result and ghost contracts.
+   Certificate_Mode : Character := 'A';
+   --  Automatic search, supplied attaining path, or supplied cycle.
+   Certificate_Vertex : Bellman_Ford.Usize := 0;
+   --  Vertex whose attaining witness is supplied directly.
+   Certificate : Bellman_Ford.Paths.Sequence;
+   --  Supplied vertex sequence retaining order and repeated vertices.
 end Candidate_State;
 --  Share a candidate with the contract-only package body.
 
@@ -53,12 +59,17 @@ package body Bellman_Ford is
    function Witness_Path
      (Graph : Weighted_Graph; Start, V : Usize) return Paths.Sequence is
    begin
+      if Candidate_State.Certificate_Mode = 'P'
+        and then Candidate_State.Certificate_Vertex = V
+      then
+         return Candidate_State.Certificate;
+      end if;
       return Find_Path
         (Graph, Paths.Add (Paths.Empty_Sequence, Start), Size (Graph), False, V,
          Integers.To_Big_Integer
            (Distances.Element (Candidate_State.Candidate.Dists, Natural (V) + 1).Distance));
    end Witness_Path;
-   --  Supply a finite attaining path to the original witness contract.
+   --  Return the supplied witness or search for an automatic attaining path.
 
    procedure Lemma_No_Shorter
      (Graph : Weighted_Graph; Start : Usize; P : Paths.Sequence) is
@@ -70,6 +81,9 @@ package body Bellman_Ford is
    function Witness_Negative_Cycle
      (Graph : Weighted_Graph; Start : Usize) return Paths.Sequence is
    begin
+      if Candidate_State.Certificate_Mode = 'C' then
+         return Candidate_State.Certificate;
+      end if;
       for U in 1 .. Size (Graph) loop
          declare
             Found : constant Paths.Sequence := Find_Path
@@ -84,7 +98,7 @@ package body Bellman_Ford is
       end loop;
       return Paths.Empty_Sequence;
    end Witness_Negative_Cycle;
-   --  Supply a finite negative cycle to the original witness contract.
+   --  Return the supplied certificate or search for an automatic negative cycle.
 end Bellman_Ford;
 
 with Ada.Command_Line;
@@ -164,6 +178,30 @@ procedure Judge is
    end Read_Candidate;
    --  Decode a candidate without changing the original result types.
 
+   procedure Read_Certificate is
+      Marker : constant String := Ada.Text_IO.Get_Line;
+      --  Certificate selection independent of the candidate result.
+   begin
+      if Marker /= "A" and then Marker /= "P" and then Marker /= "C" then
+         raise Constraint_Error;
+      end if;
+      Candidate_State.Certificate_Mode := Marker (Marker'First);
+      if Marker /= "A" then
+         Candidate_State.Certificate_Vertex := Usize'Value (Ada.Text_IO.Get_Line);
+         declare
+            Count : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+            --  Number of supplied vertices, including empty certificates.
+         begin
+            Candidate_State.Certificate := Paths.Empty_Sequence;
+            for I in 1 .. Count loop
+               Candidate_State.Certificate := Paths.Add
+                 (Candidate_State.Certificate, Usize'Value (Ada.Text_IO.Get_Line));
+            end loop;
+         end;
+      end if;
+   end Read_Certificate;
+   --  Decode the supplied witness verbatim before exercising original contracts.
+
    procedure Check_Paths
      (Graph : Weighted_Graph; Start : Usize; P : Paths.Sequence;
       Remaining : Natural) with Ghost is
@@ -219,6 +257,7 @@ begin
                --  Input graph judged by the original precondition.
             begin
                Candidate_State.Candidate := Read_Candidate;
+               Read_Certificate;
                begin
                   declare
                      Result : constant Optional_Distances :=

@@ -577,13 +577,110 @@ theorem nonePost_equiv (g : WeightedGraph) (wf : g.well_formed) :
   · exact negative_witness g wf
 
 /-- The finite postcondition is equivalent for every candidate and valid input. -/
-theorem post_equiv (g : WeightedGraph) (start : Nat)
+theorem result_equiv (g : WeightedGraph) (start : Nat)
     (result : Option (List (Option Int))) (h : bellman_ford_precond g start)
     :
     post g start result ↔ bellman_ford_postcond g start result h := by
   cases result with
   | none => exact nonePost_equiv g h.1
   | some ds => exact somePost_equiv g start ds h
+
+/-- Select automatic witnesses or supply one concrete Skolem certificate. -/
+inductive Certificate where
+  /-- Let the witness body search for its own certificate. -/
+  | automatic
+  /-- Supply an attaining path for the specified result vertex. -/
+  | attaining (vertex : Nat) (vertices : List Nat)
+  /-- Supply a negative-cycle witness for an absent result. -/
+  | cycle (vertices : List Nat)
+
+/-- Decide the original witness obligations on the supplied vertex sequence. -/
+def certificate (g : WeightedGraph) (start : Nat) (result : Option (List (Option Int)))
+    (c : Certificate) : Prop :=
+  match c, result with
+  | .automatic, _ => True
+  | .attaining v p, some ds => match ds.getD v none with
+    | none => False
+    | some d => path g p ∧ p.head? = some start ∧ p.getLast? = some v ∧ cost g p = d
+  | .cycle p, none =>
+    path g p ∧ 1 < p.length ∧ p.head? = p.getLast? ∧ cost g p < 0
+  | _, _ => False
+
+/-- Compute each concrete certificate obligation without searching for a replacement. -/
+instance certificateDecidable (g : WeightedGraph) (start : Nat)
+    (result : Option (List (Option Int))) (c : Certificate) :
+    Decidable (certificate g start result c) := by
+  cases c with
+  | automatic => exact isTrue trivial
+  | attaining v p =>
+    cases result with
+    | none => exact isFalse (by simp [certificate])
+    | some ds =>
+      cases hd : ds.getD v none <;> simp only [certificate, hd] <;> infer_instance
+  | cycle p => cases result <;> simp only [certificate] <;> infer_instance
+
+/-- Express the supplied certificate with the unchanged Lean path and weight predicates. -/
+def originalCertificate (g : WeightedGraph) (start : Nat)
+    (result : Option (List (Option Int))) (c : Certificate) : Prop :=
+  match c, result with
+  | .automatic, _ => True
+  | .attaining v p, some ds => match ds.getD v none with
+    | none => False
+    | some d => g.is_path p ∧ p.head? = some start ∧ p.getLast? = some v ∧ g.path_has_weight p d
+  | .cycle p, none => g.is_path p ∧ 1 < p.length ∧ p.head? = p.getLast? ∧
+    ∃ w, g.path_has_weight p w ∧ w < 0
+  | _, _ => False
+
+/-- Negative computed weight implies the length conjunct for every vertex list. -/
+theorem negative_cost_length (g : WeightedGraph) (p : List Nat) (hw : cost g p < 0) :
+    1 < p.length := by
+  cases p with
+  | nil => simp [cost] at hw
+  | cons u us =>
+    cases us with
+    | nil => simp [cost] at hw
+    | cons v vs => simp
+
+/-- Each finite certificate decision agrees with the original witness predicates. -/
+theorem certificate_equiv (g : WeightedGraph) (wf : g.well_formed) (start : Nat)
+    (result : Option (List (Option Int))) (c : Certificate) :
+    certificate g start result c ↔ originalCertificate g start result c := by
+  cases c with
+  | automatic => rfl
+  | attaining v p =>
+    cases result with
+    | none => rfl
+    | some ds =>
+      cases hd : ds.getD v none with
+      | none => simp only [certificate, originalCertificate, hd]
+      | some d =>
+        simp only [certificate, originalCertificate, hd]
+        constructor
+        · rintro ⟨hp, hs, he, hw⟩
+          exact ⟨(path_equiv g p).mp hp, hs, he, (cost_equiv g wf p hp d).mpr hw.symm⟩
+        · rintro ⟨hp, hs, he, hw⟩
+          have hpath := (path_equiv g p).mpr hp
+          exact ⟨hpath, hs, he, ((cost_equiv g wf p hpath d).mp hw).symm⟩
+  | cycle p =>
+    cases result with
+    | some ds => rfl
+    | none =>
+      constructor
+      · rintro ⟨hp, _, he, hw⟩
+        exact ⟨(path_equiv g p).mp hp, negative_cost_length g p hw, he,
+          cost g p, (cost_equiv g wf p hp _).mpr rfl, hw⟩
+      · rintro ⟨hp, hl, he, w, hw, hn⟩
+        have hpath := (path_equiv g p).mpr hp
+        have weight := (cost_equiv g wf p hpath w).mp hw
+        exact ⟨hpath, hl, he, by omega⟩
+
+/-- Preserve the original result contract and the concrete supplied witness obligations. -/
+theorem post_equiv (g : WeightedGraph) (start : Nat)
+    (result : Option (List (Option Int))) (h : bellman_ford_precond g start)
+    (c : Certificate := .automatic) :
+    (post g start result ∧ certificate g start result c) ↔
+      (bellman_ford_postcond g start result h ∧ originalCertificate g start result c) :=
+  and_congr (result_equiv g start result h) (certificate_equiv g h.1 start result c)
 
 #print axioms pre_equiv
 #print axioms post_equiv
@@ -600,6 +697,15 @@ def decodeDistance (j : Lean.Json) : Except String (Option Int) := do
   if j == .null then return none
   return some (← integer j)
 
+/-- Decode a supplied certificate while preserving all vertices and empty sequences. -/
+def decodeCertificate (j : Lean.Json) : Except String Certificate := do
+  let kind ← (← j.getObjVal? "kind").getStr?
+  let vertices ← (← (← j.getObjVal? "path").getArr?).toList.mapM natural
+  match kind with
+  | "path" => return .attaining (← natural (← j.getObjVal? "vertex")) vertices
+  | "cycle" => return .cycle vertices
+  | _ => throw "unknown certificate kind"
+
 /-- Decide both predicates for one decoded graph candidate. -/
 def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let id ← (← j.getObjVal? "id").getStr?
@@ -610,8 +716,12 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let candidate ← j.getObjVal? "candidate"
   let result ← if candidate == .null then pure none
     else pure (some (← (← candidate.getArr?).toList.mapM decodeDistance))
+  let supplied ← match j.getObjVal? "certificate" with
+    | .ok value => decodeCertificate value
+    | .error _ => pure Certificate.automatic
   let accepted := decide (pre g start)
-  return verdict id accepted (if accepted then some (decide (post g start result)) else none)
+  return verdict id accepted
+    (if accepted then some (decide (post g start result ∧ certificate g start result supplied)) else none)
 
 end DiffTest
 
