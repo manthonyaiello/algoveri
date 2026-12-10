@@ -59,14 +59,14 @@ theorem post_equiv (t : BinarySearchTree) (v : Int) (result : BinarySearchTree)
     intro x
     have hx := Finset.ext_iff.mp hv x
     simpa only [Finset.mem_sdiff, Finset.mem_singleton, values_membership,
-      Set.mem_diff, Set.mem_singleton_iff] using hx
+      Set.mem_sdiff, Set.mem_singleton_iff] using hx
   · rintro ⟨ho, hv⟩
     refine ⟨(ordered_equiv result).mpr ho, ?_⟩
     apply Finset.ext
     intro x
     have hx := Set.ext_iff.mp hv x
     simpa only [Finset.mem_sdiff, Finset.mem_singleton, values_membership,
-      Set.mem_diff, Set.mem_singleton_iff] using hx
+      Set.mem_sdiff, Set.mem_singleton_iff] using hx
 
 #print axioms pre_equiv
 #print axioms post_equiv

@@ -65,8 +65,8 @@ def pre_near_misses():
     ]
 
 
-def generate(seed=208, include_pre_near_misses=False):
-    """Yield eighty valid inputs and optionally eight inputs outside strict BST ordering."""
+def generate(seed=208, include_pre_near_misses=True):
+    """Yield eighty valid inputs and eight ordering near misses by default."""
     high = 2**64 - 1
     fixtures = [([], 0, "balanced"), ([], -1, "balanced"), ([], high + 1, "balanced"),
                 ([0], 0, "balanced"), ([0], 1, "balanced"), ([1], 0, "balanced"),
@@ -110,7 +110,8 @@ def generate(seed=208, include_pre_near_misses=False):
             accepted = ordered(candidate) and set(members(candidate)) == set(expected)
             yield {"schema": 1, "problem": "bst_delete", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": {"tree": tree, "v": str(value)},
-                   "candidate": candidate, "correct": correct, "expected_post": accepted,
+                   "candidate": candidate, "correct": correct,
+                   "expected_pre": ordered(tree), "expected_post": accepted,
                    "tags": [origin, shape, *tags, "correct" if accepted else "wrong"]}
 
 
