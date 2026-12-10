@@ -87,12 +87,19 @@ procedure Judge is
    procedure Check_Post
      (G : Graph; Start, Target : Usize; Result : Optional_Distance;
       Reachable, Control : Boolean) with Ghost;
-   --  Evaluate witness and universal contracts using the minimum-path certificate.
+   --  Check the universal minimum before using its certificate as a witness.
 
    procedure Check_Post
      (G : Graph; Start, Target : Usize; Result : Optional_Distance;
       Reachable, Control : Boolean) is
    begin
+      if Reachable then
+         if Control then
+            Weak_Lemma (G, Start, Target, Candidate_State.Shortest);
+         else
+            Lemma_No_Shorter (G, Start, Target, Candidate_State.Shortest);
+         end if;
+      end if;
       if Result.Present then
          declare
             P : constant Paths.Sequence :=
@@ -102,13 +109,6 @@ procedure Judge is
          begin
             null;
          end;
-      end if;
-      if Reachable then
-         if Control then
-            Weak_Lemma (G, Start, Target, Candidate_State.Shortest);
-         else
-            Lemma_No_Shorter (G, Start, Target, Candidate_State.Shortest);
-         end if;
       end if;
    end Check_Post;
 
