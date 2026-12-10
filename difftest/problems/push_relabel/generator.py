@@ -1,0 +1,135 @@
+"""Generate small capacity graphs and candidate maximum-flow values."""
+
+import itertools
+import random
+
+
+DESCRIPTION = {
+    "representation": "Adjacency lists preserve target order and repeated entries. "
+                      "Lean Nat vertex indices map to Usize; Int capacities and results map to I64. "
+                      "Finite flow tables assign bounded nonnegative amounts to vertex pairs "
+                      "and zero elsewhere, retaining the original incoming and outgoing folds.",
+    "control": "The weakened arm checks attainment by Witness_Flow but omits "
+               "the universal Lemma_No_Larger_Flow checks, accepting feasible nonmaximum values.",
+}
+
+
+def graph(adj, s=0, t=1):
+    """Serialize an adjacency graph with unbounded decimal scalar fields."""
+    return {"adj": [[[str(v), str(c)] for v, c in row] for row in adj],
+            "s": str(s), "t": str(t)}
+
+
+def flow_values(adj, s, t):
+    """Enumerate conserved flows independently using explicit integer matrices."""
+    n = len(adj)
+    edges = [(u, v, c) for u, row in enumerate(adj) for v, c in row]
+    values = set()
+    for amounts in itertools.product(*(range(c + 1) for _, _, c in edges)):
+        incoming, outgoing = [0] * n, [0] * n
+        for (u, v, _), amount in zip(edges, amounts):
+            outgoing[u] += amount
+            incoming[v] += amount
+        if all(incoming[u] == outgoing[u] for u in range(n) if u not in (s, t)):
+            values.add(outgoing[s] - incoming[s])
+    return values
+
+
+def smoke_cases():
+    """Exercise acceptance, both contract rejections, malformed input and recovery."""
+    good = graph([[(1, 1)], []])
+    return [{"id": name, "input": value, "candidate": candidate}
+            for name, value, candidate in [
+                ("smoke-accept", good, "1"),
+                ("smoke-post", good, "2"),
+                ("smoke-pre", graph([[(1, 1)], []], 0, 0), "0"),
+                ("smoke-malformed", good, "invalid"),
+                ("smoke-after-malformed", good, "1"),
+                ("smoke-ambient", good, "1")]]
+
+
+def generate(seed=238):
+    """Yield eighty inputs including each input-conjunct near miss and scalar bounds."""
+    fixtures = [([[], []], 0, 1, "disconnected"),
+                ([[(1, 1)], []], 0, 1, "single-edge"),
+                ([[(1, 0)], []], 0, 1, "zero-capacity"),
+                ([[(1, 2)], [(0, 2)]], 0, 1, "antiparallel"),
+                ([[(0, 1), (1, 1)], [(1, 1)]], 0, 1, "self-loops"),
+                ([[(1, 2)], [(2, 1)], []], 0, 2, "bottleneck"),
+                ([[(1, 1), (2, 1)], [(2, 1)], []], 0, 2, "two-paths"),
+                ([[], [(0, 2)]], 0, 1, "negative-feasible-value"),
+                ([[(1, 1)], [(2, 1)], [(0, 1)]], 0, 2, "cycle"),
+                ([[(2, 1), (1, 1)], [(0, 1)], []], 1, 2, "permuted-edges")]
+    inputs = [(adj, s, t, tag, True) for adj, s, t, tag in fixtures]
+    rng = random.Random(seed)
+    while len(inputs) < 64:
+        n = rng.choice([2, 3])
+        pairs = rng.sample(list(itertools.product(range(n), repeat=2)), rng.randrange(5))
+        adj = [[] for _ in range(n)]
+        for u, v in pairs:
+            adj[u].append((v, rng.randrange(3)))
+        s, t = rng.sample(range(n), 2)
+        inputs.append((adj, s, t, "generated", True))
+    invalid = [([[(2, 1)], []], 0, 1, "target-outside-graph"),
+               ([[(1, 0), (1, 1)], []], 0, 1, "duplicate-target-distinct-capacities"),
+               ([[(1, 1), (1, 1)], []], 0, 1, "duplicate-identical-edge"),
+               ([[(1, -1)], []], 0, 1, "negative-capacity"),
+               ([[(1, 100001)], []], 0, 1, "capacity-above-limit"),
+               ([[] for _ in range(1001)], 0, 1, "size-above-limit"),
+               ([[], []], 2, 1, "source-outside-graph"),
+               ([[], []], 0, 2, "sink-outside-graph"),
+               ([[], []], 0, 0, "equal-endpoints"),
+               ([], 0, 1, "empty-graph"),
+               ([[(1, -(2**63) - 1)], []], 0, 1, "capacity-below-i64"),
+               ([[(1, 2**63)], []], 0, 1, "capacity-above-i64"),
+               ([[(2**64, 1)], []], 0, 1, "target-above-usize"),
+               ([[], []], 2**64, 1, "source-above-usize"),
+               ([[], []], 0, 2**64, "sink-above-usize"),
+               ([[(1, 100000)], []], 0, 0, "capacity-limit-invalid-endpoints")]
+    inputs.extend((adj, s, t, tag, False) for adj, s, t, tag in invalid)
+    for index, (adj, s, t, tag, accepted) in enumerate(inputs):
+        values = flow_values(adj, s, t) if accepted else {0}
+        correct = max(values)
+        candidates = {correct, correct - 1, correct + 1, 0, -1, -(2**63) - 1, 2**63}
+        if values:
+            candidates.add(min(values))
+        for number, candidate in enumerate(sorted(candidates)):
+            tags = [tag, "maximum" if candidate == correct else "wrong"]
+            if candidate in values and candidate != correct:
+                tags.append("attained-nonmaximum")
+            if candidate not in values:
+                tags.append("unattainable")
+            yield {"schema": 1, "problem": "push_relabel", "id": f"i{index:03d}-c{number}",
+                   "input_index": index, "seed": seed, "input": graph(adj, s, t),
+                   "candidate": str(candidate), "correct": str(correct),
+                   "expected_pre": accepted, "expected_post": candidate == correct,
+                   "tags": tags}
+
+
+def machine_bounds(case, bounds):
+    """List all scalar representation exclusions using compiler-observed limits."""
+    value = case["input"]
+    fields = [("input.s", int(value["s"]), "Usize"),
+              ("input.t", int(value["t"]), "Usize"),
+              ("candidate", int(case["candidate"]), "I64")]
+    for u, row in enumerate(value["adj"]):
+        for i, (v, c) in enumerate(row):
+            fields.extend([(f"input.adj[{u}][{i}][0]", int(v), "Usize"),
+                           (f"input.adj[{u}][{i}][1]", int(c), "I64")])
+    return [{"field": field, "value": str(number), "type": kind,
+             "first": str(bounds[kind][0]), "last": str(bounds[kind][1])}
+            for field, number, kind in fields
+            if not bounds[kind][0] <= number <= bounds[kind][1]]
+
+
+def encode_spark(cases):
+    """Encode framed adjacency lists and one candidate per native invocation."""
+    lines = []
+    for case in cases:
+        value = case["input"]
+        lines.extend([case["id"], value["s"], value["t"], case["candidate"], str(len(value["adj"]))])
+        for row in value["adj"]:
+            lines.append(str(len(row)))
+            for v, c in row:
+                lines.extend([v, c])
+    return "\n".join(lines) + ("\n" if lines else "")
