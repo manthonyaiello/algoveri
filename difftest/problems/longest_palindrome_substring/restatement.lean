@@ -43,7 +43,7 @@ theorem pre_equiv (s : Array UInt8) :
     pre s ↔ longest_palindromic_substring_precond s := by
   rfl
 
-/-- Every valid slice has both coordinates at most the sequence size. -/
+/-- The finite candidate predicate is equivalent to the original postcondition. -/
 theorem post_equiv (s : Array UInt8) (result : Nat × Nat)
     (h : longest_palindromic_substring_precond s) :
     post s result ↔ longest_palindromic_substring_postcond s result h := by

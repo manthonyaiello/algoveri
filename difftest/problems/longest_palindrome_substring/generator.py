@@ -8,7 +8,7 @@ DESCRIPTION = {
     "Lean Nat offsets and lengths map to Usize (0..2**64-1), following Verus. "
     "Candidates outside Usize are listed as machine-bound exclusions. "
     "Offsets are zero-based and SPARK vectors store bytes at index offset+1. "
-    "The size-bound near-miss generator is switchable; gate populations omit it pending #239.",
+    "The gated population includes a repeated-byte input one byte past the size bound.",
     "control": "The weakened control keeps the original size precondition, candidate range "
     "and palindrome clauses, dropping maximality.",
 }
@@ -39,8 +39,8 @@ def smoke_cases():
             {"id": "smoke-ambient", **valid}]
 
 
-def generate(seed=182, include_pre_near_misses=False):
-    """Yield seeded valid inputs and optionally the one-conjunct size near-miss."""
+def generate(seed=182, include_pre_near_misses=True):
+    """Yield seeded inputs, candidate ranges and the optional size-bound near-miss."""
     fixtures = [[], [0], [255], [0, 255], [0, 0], [0, 1, 0], [0, 1, 1, 0],
                 [1, 2, 1, 3, 1, 2, 1], [0, 1, 2, 3], [255, 0, 255, 0],
                 [7] * 8, [0, 255, 1, 255, 0], [1, 2, 3, 2],
@@ -65,11 +65,16 @@ def generate(seed=182, include_pre_near_misses=False):
                           (len(values) + 1, 0), (0, len(values) + 1),
                           (2**64, 0), (0, 2**64)]:
             add(candidate, "boundary")
+        if values:
+            add((len(values), 1), "sum-out-of-range")
         suboptimal = next((p for p in palindromes if p[1] < best), None)
         if suboptimal is not None:
             add(suboptimal, "nonmaximal-palindrome")
+        almost_best = next((p for p in palindromes if p[1] == best - 1), None)
+        if almost_best is not None:
+            add(almost_best, "best-minus-one-palindrome")
         nonpalindrome = next(((a, b) for a in range(len(values))
-                              for b in range(2, len(values) - a + 1)
+                              for b in range(max(2, best), len(values) - a + 1)
                               if values[a:a + b] != values[a:a + b][::-1]), None)
         if nonpalindrome is not None:
             add(nonpalindrome, "nonpalindrome")
@@ -78,13 +83,15 @@ def generate(seed=182, include_pre_near_misses=False):
                    "id": f"i{index:03d}-c{ordinal:02d}", "input_index": index, "seed": seed,
                    "input": {"s": list(map(str, values))}, "candidate": pair(start, length),
                    "correct": pair(*correct[0]),
+                   "expected_pre": True,
                    "expected_post": (start, length) in correct,
                    "tags": ["fixture" if index < len(fixtures) else "generated", *tags]}
     if include_pre_near_misses:
         yield {"schema": 1, "problem": "longest_palindrome_substring", "id": "size-one-past",
                "input_index": len(inputs), "seed": seed,
                "input": {"s": {"repeat": "1000001", "value": "0"}},
-               "candidate": pair(0, 0), "correct": pair(0, 0), "expected_post": None,
+               "candidate": pair(0, 0), "correct": pair(0, 0),
+               "expected_pre": False, "expected_post": None,
                "tags": ["pre-size-near-miss"]}
 
 
