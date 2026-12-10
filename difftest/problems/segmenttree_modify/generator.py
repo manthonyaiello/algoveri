@@ -133,7 +133,10 @@ def generate(seed=205, include_pre_near_misses=True):
                 elif tag == "child-mid-right": t[4] = build([2, 3, 4], 3)
                 elif tag == "child-high": t[4] = build([3, 4, 0], 4)
                 assert invariant_failures(t) == {tag}
-            elif tag == "child-invariant": t[3][0] = "-1"
+            elif tag == "child-invariant":
+                t = build([1, 2, 3, 4])
+                t[3][0] = "3"
+                assert invariant_failures(t) == {tag}
             elif tag == "maximum": t[0] = "3"
             elif tag == "index-below": t, idx = build([1, 2], 1), 0
             elif tag == "index-at-high": idx = 2
