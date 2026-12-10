@@ -41,6 +41,7 @@ with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type I64;
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Whether the lower-bound clause is weakened.

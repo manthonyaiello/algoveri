@@ -35,7 +35,15 @@ instance preDecidable (coins : List Nat) (amount : Nat) : Decidable (pre coins a
 theorem pre_equiv (coins : List Nat) (amount : Nat) :
     pre coins amount ↔ coin_change_precond coins amount := by
   unfold pre coin_change_precond
-  rw [indexed_all_iff]
+  rw [indexed_all_iff coins 0 (fun c => c > 0 ∧ c ≤ 10000)]
+
+/-- Normalize the original list conversion to an explicit natural-number map. -/
+theorem to_int_eq (coins : List Nat) :
+    listNatToInt coins = coins.map Int.ofNat := by
+  induction coins with
+  | nil => rfl
+  | cons c cs ih =>
+    simpa [listNatToInt, List.map, List.flatMap] using congrArg (List.cons (c : Int)) ih
 
 /-- Move an initial accumulator outside an additive fold. -/
 theorem fold_add {α : Type} (xs : List α) (f : α → Int) (a : Int) :
@@ -52,7 +60,7 @@ theorem fold_add {α : Type} (xs : List α) (f : α → Int) (a : Int) :
 theorem amount_cons (x : Int) (xs : List Int) (c : Nat) (cs : List Nat) :
     total_amount (x :: xs) (listNatToInt (c :: cs)) =
       x * (c : Int) + total_amount xs (listNatToInt cs) := by
-  simp only [total_amount, listNatToInt, List.map_cons, List.zip_cons_cons,
+  simp only [total_amount, to_int_eq, List.map_cons, List.zip_cons_cons,
     List.foldl_cons]
   exact fold_add _ _ _
 
@@ -84,24 +92,39 @@ theorem weighted_bounds (xs : List Int) (coins : List Nat)
         · have := tail.2 y hy
           linarith
 
+/-- Enumerate each integer between zero and the natural bound. -/
+def entries (bound : Nat) : List Int := (List.range (bound + 1)).map Int.ofNat
+
+/-- Entry enumeration has exactly the stated integer bounds. -/
+theorem entries_mem (bound : Nat) (x : Int) :
+    x ∈ entries bound ↔ 0 ≤ x ∧ x ≤ (bound : Int) := by
+  constructor
+  · intro hx
+    obtain ⟨n, hn, rfl⟩ := List.mem_map.mp hx
+    have hn := List.mem_range.mp hn
+    exact ⟨by omega, by omega⟩
+  · rintro ⟨hn, hb⟩
+    apply List.mem_map.mpr
+    exact ⟨x.toNat, List.mem_range.mpr (by omega), by omega⟩
+
 /-- Enumerate all fixed-length integer vectors with entries from zero to bound. -/
 def vectors : Nat → Nat → List (List Int)
   | 0, _ => [[]]
   | n + 1, bound =>
     (vectors n bound).flatMap fun tail =>
-      (Finset.Icc (0 : Int) (bound : Int)).toList.map fun x => x :: tail
+      (entries bound).map fun x => x :: tail
 
 /-- Enumeration membership states exactly the length and entry bounds. -/
 theorem vectors_mem (n bound : Nat) (xs : List Int) :
     xs ∈ vectors n bound ↔
       xs.length = n ∧ ∀ x ∈ xs, 0 ≤ x ∧ x ≤ (bound : Int) := by
   induction n generalizing xs with
-  | zero => simp [vectors]
+  | zero => cases xs <;> simp [vectors]
   | succ n ih =>
     cases xs with
     | nil => simp [vectors]
     | cons x xs =>
-      simp [vectors, List.mem_flatMap, ih, and_assoc, and_left_comm, and_comm]
+      simp [vectors, List.mem_flatMap, entries_mem, ih, and_assoc, and_left_comm, and_comm]
 
 /-- Decide the original validity predicate using finite element membership. -/
 def valid (counts : List Int) (coins : List Nat) (amount : Nat) : Prop :=
@@ -117,7 +140,7 @@ instance validDecidable (counts : List Int) (coins : List Nat) (amount : Nat) :
 theorem valid_equiv (counts : List Int) (coins : List Nat) (amount : Nat) :
     valid counts coins amount ↔
       is_valid_change counts (listNatToInt coins) (amount : Int) := by
-  simp only [valid, is_valid_change, listNatToInt, List.length_map, indexed_all_iff]
+  simp only [valid, is_valid_change, to_int_eq, List.length_map, indexed_all_iff]
 
 /-- Every original valid change is present in the finite enumeration. -/
 theorem valid_mem (counts : List Int) (coins : List Nat) (amount : Nat)
