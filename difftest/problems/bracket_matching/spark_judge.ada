@@ -46,7 +46,9 @@ begin
                --  Number of explicitly encoded bytes.
                Zeros : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
                --  Number of trailing neutral bytes.
-               S : Vectors.Vector;
+               S : Vectors.Vector :=
+                 (if Size = 0 then Vectors.To_Vector (0, Vectors.Capacity_Range (Zeros))
+                  else Vectors.Empty_Vector);
                --  Full one-based byte sequence.
                Result : Boolean;
                --  Contract-checked candidate result.
@@ -54,7 +56,9 @@ begin
                for I in 1 .. Size loop
                   Vectors.Append (S, U8'Value (Ada.Text_IO.Get_Line));
                end loop;
-               Vectors.Append (S, 0, Vectors.Capacity_Range (Zeros));
+               if Size > 0 then
+                  Vectors.Append (S, 0, Vectors.Capacity_Range (Zeros));
+               end if;
                Judge_IO.Candidate := Boolean'Pos (Given);
                begin
                   Result := (if Control then Weak (S) else Bracket_Match (S));

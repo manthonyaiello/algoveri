@@ -47,7 +47,7 @@ def generate(seed=185):
                 ([40] * 16 + [41] * 16, 0), ([41] * 16 + [40] * 16, 0),
                 ([40, 41] * 16, 0), ([41, 40] * 16, 0),
                 ([], 1), ([40, 41], 32), ([41, 40], 32),
-                ([], 1000001), ([40, 41], 999999)]
+                ([], 1000001), ([], 1000002)]
     rng = random.Random(seed)
     inputs = [(values, zeros, "fixture") for values, zeros in fixtures]
     while len(inputs) < 128:
