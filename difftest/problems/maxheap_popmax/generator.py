@@ -69,6 +69,11 @@ def generate(seed=201, include_pre_misses=False):
         remaining.sort(reverse=True)
         correct = candidate(remaining, maximum)
         alternatives = [(correct, "correct-descending")]
+        lesser = next((x for x in xs if x < maximum), None)
+        if lesser is not None:
+            other = list(xs)
+            other.remove(lesser)
+            alternatives.append((candidate(sorted(other, reverse=True), lesser), "nonmaximum-removal"))
         sibling = list(remaining)
         if len(sibling) >= 3:
             sibling[1], sibling[2] = sibling[2], sibling[1]

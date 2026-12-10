@@ -27,6 +27,7 @@ with Candidate_State;
 with Judge_IO;
 procedure Judge is
    pragma Unevaluated_Use_Of_Old (Allow);
+   use type U32, Usize, Bags.Multiset;
 
    function Read_Heap return Binary_Max_Heap;
    --  Construct storage with its full list length as the active prefix.
