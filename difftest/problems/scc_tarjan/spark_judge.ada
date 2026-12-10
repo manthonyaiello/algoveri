@@ -38,10 +38,34 @@ with Ada.Text_IO;
 with Candidate_State;
 with Judge_IO;
 with Scc_Tarjan; use Scc_Tarjan;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
-   --  Select the control that retains internal connectivity and drops maximality.
+   --  Select the forward-path postcondition variant of the maximality contract.
+
+   procedure Weak_Maximal
+     (G : Graph; I, J : Positive; P, Q : Paths.Sequence)
+     with Ghost, Always_Terminates,
+       Pre => Well_Formed (G) and then Size (G) <= 1000
+         and then I <= Vertex_Lists.Last_Index (Find_Sccs (G))
+         and then J <= Vertex_Lists.Last_Index (Find_Sccs (G))
+         and then I /= J
+         and then Is_Path (G, P) and then Paths.Length (Q) > 0
+         and then Member (Find_Sccs (G), I, Paths.Get (P, 1))
+         and then Member
+           (Find_Sccs (G), J, Paths.Get (P, Paths.Last (P)))
+         and then Member (Find_Sccs (G), J, Paths.Get (Q, 1))
+         and then Member
+           (Find_Sccs (G), I, Paths.Get (Q, Paths.Last (Q))),
+       Post => Is_Path (G, P);
+   --  Check the original lemma domain and validity of its forward path.
+
+   procedure Weak_Maximal
+     (G : Graph; I, J : Positive; P, Q : Paths.Sequence) is
+   begin
+      null;
+   end Weak_Maximal;
 
    function Read_Row return Vertices.Vector is
       Length : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
@@ -132,49 +156,51 @@ begin
                                  end;
                               end loop;
                            end loop;
-                           if not Control then
-                              for J in 1 .. Vertex_Lists.Last_Index (Result) loop
-                                 if I /= J then
-                                    declare
-                                       D : constant Vertices.Vector := Vertex_Lists.Element (Result, J);
-                                       --  Distinct component checked for a condensation cycle.
-                                       Forward : Vertices.Vector;
-                                       --  Connecting path from any member of C to any member of D.
-                                       Backward : Vertices.Vector;
-                                       --  Connecting path from any member of D to any member of C.
-                                    begin
-                                       for K in 1 .. Vertices.Last_Index (C) loop
-                                          for L in 1 .. Vertices.Last_Index (D) loop
-                                             declare
-                                                U : constant Usize := Vertices.Element (C, K);
-                                                --  Member of the first component.
-                                                V : constant Usize := Vertices.Element (D, L);
-                                                --  Member of the second component.
-                                                UV : constant Vertices.Vector := Route (U, V);
-                                                --  Finite forward route for this endpoint pair.
-                                                VU : constant Vertices.Vector := Route (V, U);
-                                                --  Finite reverse route for this endpoint pair.
-                                             begin
-                                                if Vertices.Last_Index (UV) > 0 then
-                                                   Forward := UV;
-                                                end if;
-                                                if Vertices.Last_Index (VU) > 0 then
-                                                   Backward := VU;
-                                                end if;
-                                             end;
-                                          end loop;
+                           for J in 1 .. Vertex_Lists.Last_Index (Result) loop
+                              if I /= J then
+                                 declare
+                                    D : constant Vertices.Vector := Vertex_Lists.Element (Result, J);
+                                    --  Distinct component checked for a condensation cycle.
+                                    Forward : Vertices.Vector;
+                                    --  Connecting path from any member of C to any member of D.
+                                    Backward : Vertices.Vector;
+                                    --  Connecting path from any member of D to any member of C.
+                                 begin
+                                    for K in 1 .. Vertices.Last_Index (C) loop
+                                       for L in 1 .. Vertices.Last_Index (D) loop
+                                          declare
+                                             U : constant Usize := Vertices.Element (C, K);
+                                             --  Member of the first component.
+                                             V : constant Usize := Vertices.Element (D, L);
+                                             --  Member of the second component.
+                                             UV : constant Vertices.Vector := Route (U, V);
+                                             --  Finite forward route for this endpoint pair.
+                                             VU : constant Vertices.Vector := Route (V, U);
+                                             --  Finite reverse route for this endpoint pair.
+                                          begin
+                                             if Vertices.Last_Index (UV) > 0 then
+                                                Forward := UV;
+                                             end if;
+                                             if Vertices.Last_Index (VU) > 0 then
+                                                Backward := VU;
+                                             end if;
+                                          end;
                                        end loop;
-                                       if Vertices.Last_Index (Forward) > 0
-                                         and then Vertices.Last_Index (Backward) > 0
-                                       then
-                                          P := To_Path (Forward);
-                                          Q := To_Path (Backward);
+                                    end loop;
+                                    if Vertices.Last_Index (Forward) > 0
+                                      and then Vertices.Last_Index (Backward) > 0
+                                    then
+                                       P := To_Path (Forward);
+                                       Q := To_Path (Backward);
+                                       if Control then
+                                          Weak_Maximal (G, I, J, P, Q);
+                                       else
                                           Lemma_Maximal (G, I, J, P, Q);
                                        end if;
-                                    end;
-                                 end if;
-                              end loop;
-                           end if;
+                                    end if;
+                                 end;
+                              end if;
+                           end loop;
                         end;
                      end loop;
                   end;

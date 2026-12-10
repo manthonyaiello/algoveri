@@ -8,9 +8,17 @@ import random
 DESCRIPTION = {
     "representation": "Lean Nat vertices map to the full Verus Usize range; "
                       "adjacency and component lengths use Natural. Within-component "
-                      "duplicates are preserved. Paths use reflexive singleton witnesses.",
+                      "duplicates are preserved. Paths use reflexive singleton witnesses. "
+                      "The original Lean candidate is a component list, with existential "
+                      "path quantifiers. A malformed selected certificate can accompany "
+                      "a valid component candidate. The adapter supplies canonical paths "
+                      "as judge-side existential evidence; comparing arbitrary certificates "
+                      "would require a separate certificate contract and verdict. "
+                      "The coverage here is component-predicate agreement under "
+                      "canonical judge-side certificate implementations.",
     "control": "The weakened SPARK control retains partition, component validity and "
-               "internal reachability, omitting the maximality lemma challenges.",
+               "internal reachability. Its Weak_Maximal procedure uses the original "
+               "lemma precondition and a forward-path validity postcondition.",
 }
 
 
@@ -78,7 +86,7 @@ def smoke_cases():
 
 
 def generate(seed=231):
-    """Generate eighty graph inputs with ordered, repeated and malformed partitions."""
+    """Generate small graph partitions and an inclusive size-boundary precondition probe."""
     fixtures = [[], [[]], [[0]], [[], []], [[1], [0]], [[1], []],
                 [[1], [2], [0]], [[1], [0, 2], [3], [2]],
                 [[0, 1, 1], [2], []], [[], [], [], []],
@@ -124,6 +132,11 @@ def generate(seed=231):
                    "expected_pre": valid,
                    "expected_post": accepted(adj, candidate, table) if valid else False,
                    "tags": [origin, *tags]}
+    yield {"schema": 1, "problem": "scc_tarjan", "id": "i080-c0",
+           "input_index": 80, "seed": seed, "input": {"adj": [[] for _ in range(1000)]},
+           "candidate": [], "correct": [[str(v)] for v in range(1000)],
+           "expected_pre": True, "expected_post": False,
+           "tags": ["fixture", "size-1000", "missing-coverage"]}
 
 
 def machine_bounds(case, bounds):
@@ -148,12 +161,16 @@ def matrix_wire(rows):
 
 
 def encode_spark(cases):
-    """Supply candidates and one finite path challenge per ordered graph-vertex pair."""
+    """Supply canonical paths for component candidates with potential path obligations.
+
+    Empty candidates on nonempty graphs fail coverage before ghost path calls, so
+    their table is empty. This keeps the size-boundary probe linear in graph size.
+    """
     lines = []
     for case in cases:
         adj = [[int(v) for v in row] for row in case["input"]["adj"]]
         valid = len(adj) <= 1000 and all(v < len(adj) for row in adj for v in row)
-        table = paths(adj) if valid else []
+        table = paths(adj) if valid and case["candidate"] else []
         lines.extend([case["id"], *matrix_wire(adj), *matrix_wire(case["candidate"]),
                       *matrix_wire(table)])
     return "\n".join(lines) + ("\n" if lines else "")
