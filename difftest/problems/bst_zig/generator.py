@@ -81,8 +81,8 @@ def input_misses():
             (["3", ["1", None, None], ["2", None, None]], "right-order")]
 
 
-def generate(seed=209, include_pre_misses=False):
-    """Yield eighty valid inputs and optionally append precondition boundary cases."""
+def generate(seed=209, include_pre_misses=True):
+    """Yield eighty valid inputs and the enabled precondition boundary cases."""
     high = 2**64 - 1
     fixtures = [([0, 1], 1, 0), ([0, 1, 2], 1, 0), ([0, 1, 2], 2, 1),
                 ([0, 1, 2, 3], 3, 0), ([0, 1, 2, 3], 3, 1),
