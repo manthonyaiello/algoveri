@@ -7,8 +7,7 @@ import random
 DESCRIPTION = {
     "representation": "Both originals are generic. The SPARK judge instantiates "
                       "Element_Type with Interfaces.Integer_32, while Lean uses Int. "
-                      "The instance's signed 32-bit bounds are representation exclusions, "
-                      "not restrictions stated by the generic Verus or SPARK contracts. "
+                      "The instance's signed 32-bit bounds are representation exclusions. "
                       "Lists store elements bottom-to-top; candidates contain value and stack.",
     "control": "The weakened control retains input nonemptiness and exact remaining-stack "
                "equality, dropping the returned-value equality.",
@@ -32,7 +31,7 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": correct}]
 
 
-def generate(seed=196, include_pre_misses=False):
+def generate(seed=196, include_pre_misses=True):
     """Yield eighty nonempty inputs, optionally followed by the empty-input boundary."""
     low, high = -(2**31), 2**31 - 1
     fixtures = [[0], [1], [-1], [low], [high], [low - 1], [high + 1],
@@ -77,8 +76,9 @@ def generate(seed=196, include_pre_misses=False):
                    "input_index": index, "seed": seed,
                    "input": {"stack": list(map(str, values))},
                    "candidate": output, "correct": correct,
+                   "expected_pre": bool(values),
                    "expected_post": output == correct if values else None,
-                   "tags": [origin, *tags]}
+                   "tags": ["correct"] if output == correct else [origin, *tags]}
 
 
 def machine_bounds(case, bounds):
