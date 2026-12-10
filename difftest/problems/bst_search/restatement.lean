@@ -52,7 +52,8 @@ theorem pre_equiv (t : BinarySearchTree) (v : Int) : pre t v ↔ search_precond 
 /-- Finite membership decides the unchanged original Boolean postcondition. -/
 theorem post_equiv (t : BinarySearchTree) (v : Int) (result : Bool)
     (h : search_precond t v) : post t v result ↔ search_postcond t v result h := by
-  simp [post, search_postcond, values_membership]
+  cases result <;> by_cases hm : v ∈ values t <;>
+    simp_all [post, search_postcond, ← values_membership]
 
 #print axioms pre_equiv
 #print axioms post_equiv
