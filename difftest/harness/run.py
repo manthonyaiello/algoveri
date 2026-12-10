@@ -86,15 +86,16 @@ def save(path, state):
     temporary.replace(path)
 
 
-def cost(record, step, seconds, size):
+def cost(record, step, seconds, size, tick=157):
     """Write measured steps over ten seconds through the cost ledger command."""
     if seconds is None or seconds < 10 or record.get("cost_logged"):
         return
-    result = command(["cost-row", "-r", "algoveri", "tick-157:gate", size + "; " + step, str(seconds)])
+    ledger_step = f"tick-{tick}:gate"
+    result = command(["cost-row", "-r", "algoveri", ledger_step, size + "; " + step, str(seconds)])
     if result.returncode:
         raise RuntimeError("cost-row failed: " + result.stderr.strip())
     record["cost_logged"] = True
-    record["cost_step"] = "tick-157:gate"
+    record["cost_step"] = ledger_step
 
 
 def library_payload(path):
@@ -191,6 +192,7 @@ def run(args):
     started = time.monotonic()
     state = json.loads(args.state.read_text()) if args.state.exists() else {
         "schema": 1, "problem": args.problem, "seed": args.seed, "jobs": {}, "steps": []}
+    state.setdefault("tick", getattr(args, "tick", 157))
     if (state["problem"], state["seed"]) != (args.problem, args.seed):
         raise ValueError("checkpoint problem or seed differs")
     head = provenance()
@@ -199,9 +201,9 @@ def run(args):
     for key, attempts in state["jobs"].items():
         for attempt in attempts:
             result = attempt.get("result", {})
-            cost(result, key, result.get("action_wall_seconds"), "1 action")
+            cost(result, key, result.get("action_wall_seconds"), "1 action", state["tick"])
     for step in state["steps"]:
-        cost(step, step["phase"], step["wall_seconds"], "1 orchestration")
+        cost(step, step["phase"], step["wall_seconds"], "1 orchestration", state["tick"])
     save(args.state, state)
     if args.phase == "smoke":
         items = [("lean", 0, True), ("spark", 0, True)]
@@ -270,7 +272,7 @@ def run(args):
                     or str(result.get("revision")).split(".")[0] != major
                 ):
                     result.update(status="environment_error")
-                cost(result, key, result.get("action_wall_seconds"), "1 action")
+                cost(result, key, result.get("action_wall_seconds"), "1 action", state["tick"])
                 save(args.state, state)
         statuses = {key: state["jobs"][key][-1].get("result", {}).get("status") for key in keys}
         for key in keys:
@@ -285,7 +287,7 @@ def run(args):
                 "submitted_actions": submitted}
         state["steps"].append(step)
         save(args.state, state)
-        cost(step, args.phase, step["wall_seconds"], f"{submitted} actions; {len(keys)} items")
+        cost(step, args.phase, step["wall_seconds"], f"{submitted} actions; {len(keys)} items", state["tick"])
         save(args.state, state)
 
 
@@ -307,7 +309,8 @@ def compare(cases, arms):
             continue
         if reference["pre"] is not True:
             raise ValueError("generator produced an input outside the Lean precondition")
-        if reference["post"] != (case["candidate"] == case["correct"]):
+        expected_post = case.get("expected_post", case["candidate"] == case["correct"])
+        if type(expected_post) is not bool or reference["post"] != expected_post:
             raise ValueError("generator's oracle disagrees with Lean: " + case_id)
         for arm, destination in (("spark", disagreements), ("control", controls)):
             other = indexed[arm][case_id]
@@ -626,6 +629,7 @@ def main():
     parser.add_argument("phase", choices=["smoke", "batch", "tests", "report", "worker"])
     parser.add_argument("--problem", default="binary_search")
     parser.add_argument("--seed", type=int, default=157)
+    parser.add_argument("--tick", type=int, default=157, help="Issue number for cost ledger attribution")
     parser.add_argument("--state", type=Path)
     parser.add_argument("--sparklib", type=Path)
     parser.add_argument("--output", type=Path)

@@ -161,6 +161,24 @@ def spark_record(output):
     return {"id": case_id, "pre": json.loads(pre), "post": json.loads(post)}
 
 
+def scalar_bounds(output):
+    """Decode legacy scalar pairs or named scalar ranges without narrowing integers."""
+    fields = output.split()
+    if not fields or fields.pop(0) != "BOUNDS":
+        raise ValueError("invalid scalar bounds protocol")
+    if len(fields) == 4 and re.fullmatch(r"-?\d+", fields[0]):
+        return {"Int32": list(map(int, fields[:2])), "Natural": list(map(int, fields[2:]))}
+    if not fields or len(fields) % 3:
+        raise ValueError("invalid named scalar bounds protocol")
+    bounds = {}
+    for i in range(0, len(fields), 3):
+        name, first, last = fields[i:i + 3]
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name) or name in bounds or int(first) > int(last):
+            raise ValueError("invalid scalar range")
+        bounds[name] = [int(first), int(last)]
+    return bounds
+
+
 def lean(problem, cases, smoke=False, process_timeout=280):
     """Elaborate equivalence proofs and interpret all cases against finite predicates."""
     version = checked(["lean", "--version"], ROOT).strip()
@@ -190,7 +208,8 @@ def lean(problem, cases, smoke=False, process_timeout=280):
             boundary = exception_check(checked(["lean", "--run", "ExceptionCheck.lean"], directory, payload), True)
     if any("sorry" in line for line in restatement.decode().splitlines()):
         raise RuntimeError("restatement contains sorry")
-    return {**run, "lean_version": version, "non_contract_exception_check": boundary,
+    return {**run, "lean_version": version, "lean_command": ["lean", "--run", "Judge.lean"],
+            "non_contract_exception_check": boundary,
             "mathlib_version": os.environ["GRID_MATHLIB_VERSION"],
             "equivalence_axioms": axioms, "original_sha256": digest(original),
             "combined_source_sha256": digest(source), "diagnostics": output.split("VERDICT ")[0]}
@@ -231,10 +250,7 @@ def spark(problem, cases, control, smoke=False):
         build_seconds = round(time.monotonic() - build_started, 3)
         argv = [str(work / "judge")] + (["control"] if control else [])
         bounds_output = checked(argv, work, "")
-        values = bounds_output.strip().split()
-        if len(values) != 5 or values[0] != "BOUNDS":
-            raise ValueError("invalid scalar bounds protocol")
-        bounds = {"Int32": list(map(int, values[1:3])), "Natural": list(map(int, values[3:5]))}
+        bounds = scalar_bounds(bounds_output)
         def judge(case):
             """Run one framed process so malformed Ada input cannot consume another case."""
             try:
@@ -261,6 +277,7 @@ def spark(problem, cases, control, smoke=False):
                      "src/exception_check.adb", "-cargs", "-gnatec=runtime.adc"], work)
             boundary = exception_check(checked([str(work / "exception_check")], work), False)
     return {"verdicts": verdicts, "toolchain": toolchain, "scalar_bounds": bounds,
+            "compile_flags": ["-gnat2022", "-gnata", "-gnato", "-gnatec=runtime.adc"],
             "original_sha256": digest(original), "declaration_sha256": digest(declaration),
             "build_seconds": build_seconds, "build_diagnostics": build_output,
             "original_build": original_build, "sparklib_version": "16.1.0",
