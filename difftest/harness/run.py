@@ -37,7 +37,8 @@ def sources(problem, arm):
     """Fingerprint inputs that can affect an arm without invalidating reporting-only edits."""
     paths = [ROOT / "difftest/harness/worker.py", ROOT / "difftest/problems" / problem / "generator.py"]
     if arm == "lean":
-        paths += [ROOT / "difftest/harness/protocol.lean",
+        paths += [ROOT / "difftest/harness/axiom_audit.lean",
+                  ROOT / "difftest/harness/protocol.lean",
                   ROOT / "difftest/harness/exception_check.lean",
                   ROOT / "difftest/problems" / problem / "restatement.lean",
                   ROOT / "algoveri_data" / problem / "lean_spec.lean"]
@@ -47,7 +48,9 @@ def sources(problem, arm):
                   ROOT / "difftest/problems" / problem / "spark_judge.ada",
                   ROOT / "algoveri_data" / problem / "spark_spec.ada"]
     else:
-        paths += [ROOT / "difftest/harness/run.py", *sorted((ROOT / "difftest/harness").glob("test_*.py"))]
+        paths += [ROOT / "difftest/harness/run.py", ROOT / "difftest/harness/axiom_audit.lean",
+                  *sorted((ROOT / "difftest/harness").glob("test_*.py")),
+                  *sorted((ROOT / "difftest/harness/fixtures").glob("*.ada"))]
     return {str(path.relative_to(ROOT)): digest(path.read_bytes()) for path in paths}
 
 
@@ -447,6 +450,7 @@ def gate_record(cases, evidence, summary):
             "original_build": record.get("original_build") is not None,
             "non_contract_exception_check": record.get("non_contract_exception_check"),
             "equivalence_axioms": record.get("equivalence_axioms", []),
+            "original_axiom_audit": record.get("original_axiom_audit", []),
             **{name: record[name] for name in ("total_precondition_arms", "precondition_rejection_skipped")
                if name in record}})
     return {"passed": not problems, "head_sha": head, "clean_worktree": bool(batch) and
@@ -708,6 +712,10 @@ def report(args):
             lines.append("  Original-body compilation recorded successfully.")
         if smoke["equivalence_axioms"]:
             lines.append("  Equivalence audits: " + "; ".join(smoke["equivalence_axioms"]) + ".")
+        for audit in smoke["original_axiom_audit"]:
+            if audit["original_sorry_dependencies"]:
+                lines.append(f"  `{audit['theorem']}` inherits `sorryAx` through unchanged original declarations: "
+                             + ", ".join(audit["original_sorry_dependencies"]) + ".")
         if smoke["non_contract_exception_check"]:
             check = smoke["non_contract_exception_check"]
             lines.append(f"  Executed non-contract exception check: `{check['handler']}`; passed = `{check['passed']}`.")
