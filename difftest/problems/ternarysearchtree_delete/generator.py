@@ -9,8 +9,8 @@ DESCRIPTION = {
     "representation": "Lean Int maps to Byte (Unsigned_8) for every stored character and key element. "
                       "Trees are null or [value, is_end, left, mid, right]; key lists retain order. "
                       "Values outside 0 through 255 are listed as machine bounds.",
-    "control": "The weakened control retains the original input predicate and exact key-set "
-               "difference, dropping candidate well-formedness and eager pruning.",
+    "control": "The weakened control retains the original precondition and exact key-set "
+               "difference, dropping the output Optional_Well_Formed predicate.",
 }
 
 
@@ -71,7 +71,7 @@ def smoke_cases():
 
 
 def generate(seed=223):
-    """Yield eighty inputs covering deletion, every validity clause, and key-byte bounds."""
+    """Yield deletion inputs covering recursive ordering, pruning, and key-byte bounds."""
     fixtures = [([], []), ([], [0]), ([(0,)], [0]), ([(255,)], [255]),
                 ([(0,), (255,)], [0]), ([(0,), (255,)], [255]),
                 ([(1,), (1, 2), (1, 2, 3)], [1]),
@@ -107,6 +107,12 @@ def generate(seed=223):
         (node(2), (256,), "key-above-byte"),
         (node(2), (2, -1), "suffix-below-byte"),
         (node(2), (2, 256), "suffix-above-byte"),
+        (node(10, left=node(5, right=node(11))), (10,), "left-descendant-order"),
+        (node(10, right=node(15, left=node(9))), (10,), "right-descendant-order"),
+        (node(10, left=node(5, right=node(11, False, mid=node(2)))),
+         (10,), "left-descendant-prefix-order"),
+        (node(10, right=node(15, left=node(9, False, mid=node(20)))),
+         (10,), "right-descendant-prefix-order"),
     ])
     for index, (tree, key, origin) in enumerate(inputs):
         expected_pre = valid(tree) and not empty(tree) and all(0 <= k < 256 for k in key)
@@ -120,13 +126,17 @@ def generate(seed=223):
         if expected:
             candidates.append((shaped(expected - {min(expected)}), "lost-other-key"))
             unpruned = copy.deepcopy(correct)
-            unpruned[2] = node(0, False)
+            leaf = unpruned
+            while leaf[2] is not None:
+                leaf = leaf[2]
+            leaf[2] = node(0, False)
             candidates.append((unpruned, "unpruned-child"))
             duplicate = node(int(correct[0]), False, left=copy.deepcopy(correct))
             candidates.append((duplicate, "unordered-same-view"))
             swapped = copy.deepcopy(correct)
             swapped[2], swapped[4] = swapped[4], swapped[2]
-            candidates.append((swapped, "swapped-branches"))
+            if swapped != correct:
+                candidates.append((swapped, "swapped-branches"))
         else:
             candidates.append((node(0, False), "unpruned-root"))
         candidates.extend([(node(-1), "candidate-below-byte"),
