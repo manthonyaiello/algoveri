@@ -10,7 +10,7 @@ DESCRIPTION = {
                       "Seed 171 samples 80 intervals with n at most 128, then probes 99999, 100000, "
                       "100001, 100002 and the Usize upper boundary. Boundary probes have at most one flag, "
                       "so Pre rejection or the leading length check keeps decisions small.",
-    "control": "The weakened control retains n <= 100000 and exact result length, dropping primality flags.",
+    "control": "The weakened control checks n <= 100000 and exact result length.",
 }
 
 
@@ -81,6 +81,7 @@ def generate(seed=171):
             yield {"schema": 1, "problem": "sieve_method", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": {"n": str(n)},
                    "candidate": candidate, "correct": None,
+                   "expected_pre": n <= 100000,
                    "expected_post": False if n <= 100000 else None,
                    "tags": tags.copy()}
 
