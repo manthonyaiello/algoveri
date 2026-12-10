@@ -27,6 +27,24 @@ def occurrences(haystack, patterns):
             if haystack[idx:idx + len(pattern)] == pattern and idx + len(pattern) <= len(haystack)]
 
 
+def post_failures(haystack, patterns, candidate, correct):
+    """Check each original Post clause independently, including default byte reads."""
+    failed = set()
+    for pid, idx in candidate:
+        pid, idx = int(pid), int(idx)
+        if pid >= len(patterns):
+            failed.add("pattern-id")
+        pattern = patterns[pid] if pid < len(patterns) else []
+        if idx + len(pattern) > len(haystack):
+            failed.add("match-length")
+        if any((haystack[idx + i] if idx + i < len(haystack) else "0") != value
+               for i, value in enumerate(pattern)):
+            failed.add("match-bytes")
+    if not {tuple(pair) for pair in correct} <= {tuple(pair) for pair in candidate}:
+        failed.add("completeness")
+    return failed
+
+
 def smoke_cases():
     """Exercise both contract clauses, input rejection and decoding recovery."""
     valid = {"haystack": ["1", "1"], "patterns": [["1"]]}
@@ -40,7 +58,7 @@ def smoke_cases():
 
 
 def generate(seed=225):
-    """Yield eighty inputs with sound, complete and targeted near-miss candidates."""
+    """Yield byte-search inputs with isolated Post faults and accepted size boundaries."""
     fixtures = [([], [[]]), ([], [[0]]), ([0], [[]]), ([0], [[0]]),
                 ([1, 1, 1], [[1], [1, 1], []]), ([0, 1, 0, 1], [[0, 1], [1, 0]]),
                 ([0, 255, 0], [[0], [255], [0]]), ([255], [[255, 255]]),
@@ -56,6 +74,11 @@ def generate(seed=225):
             start = rng.randrange(len(h))
             ps[0] = h[start:start + rng.randrange(4)]
         inputs.append((h, ps, "generated"))
+    targets = {"invalid-pid": "pattern-id", "length-overrun": "match-length",
+               "byte-mismatch": "match-bytes", "missing-first": "completeness",
+               "missing-middle": "completeness", "missing-last": "completeness",
+               "missing-empty-at-end": "completeness"}
+    isolated = set()
     for index, (h, ps, origin) in enumerate(inputs):
         haystack = list(map(str, h))
         patterns = [list(map(str, p)) for p in ps]
@@ -67,7 +90,20 @@ def generate(seed=225):
                       (correct + [["0", str(2**64)]], "offset-machine-bound"),
                       (correct + [[str(2**64), "0"]], "pid-machine-bound")]
         if correct:
-            candidates.append((correct[1:], "missing-occurrence"))
+            candidates.extend([(correct[1:], "missing-first"), (correct[:-1], "missing-last")])
+        if len(correct) >= 3:
+            middle = len(correct) // 2
+            candidates.append((correct[:middle] + correct[middle + 1:], "missing-middle"))
+        for k, (pid, idx) in enumerate(correct):
+            if not patterns[int(pid)] and int(idx) == len(haystack):
+                candidates.append((correct[:k] + correct[k + 1:], "missing-empty-at-end"))
+        overrun = next(([str(pid), str(idx)] for pid, p in enumerate(patterns) if p
+                        for idx in range(len(haystack) + 1)
+                        if idx + len(p) > len(haystack)
+                        and all((haystack[idx + i] if idx + i < len(haystack) else "0") == value
+                                for i, value in enumerate(p))), None)
+        if overrun:
+            candidates.append((correct + [overrun], "length-overrun"))
         wrong_byte = next(([str(pid), str(idx)] for pid, p in enumerate(patterns)
                            for idx in range(len(haystack) + 1)
                            if idx + len(p) <= len(haystack)
@@ -79,10 +115,21 @@ def generate(seed=225):
             unique.setdefault(json.dumps(candidate), (candidate, []))[1].append(tag)
         for number, (candidate, tags) in enumerate(unique.values()):
             accepted = {tuple(p) for p in candidate} == {tuple(p) for p in correct}
+            failures = post_failures(haystack, patterns, candidate, correct)
+            if accepted != (not failures):
+                raise ValueError("candidate oracle differs from independent Post clauses")
+            for tag in tags:
+                if tag in targets:
+                    if failures != {targets[tag]}:
+                        raise ValueError("candidate does not isolate " + tag)
+                    isolated.add(tag)
             yield {"schema": 1, "problem": "ac_automata", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed,
                    "input": {"haystack": haystack, "patterns": patterns}, "candidate": candidate,
-                   "correct": correct, "expected_post": accepted, "tags": [origin, *tags]}
+                   "correct": correct, "expected_post": accepted,
+                   "failed_post_clauses": sorted(failures), "tags": [origin, *tags]}
+    if isolated != set(targets):
+        raise ValueError("population lacks an isolated Post target")
     invalid = [({"haystack": [], "patterns": []}, "no-patterns"),
                ({"haystack": repeated(1000000, "0"), "patterns": [[]]}, "text-size-limit"),
                ({"haystack": [], "patterns": repeated(1000000, [])}, "pattern-count-limit"),
@@ -91,6 +138,16 @@ def generate(seed=225):
         yield {"schema": 1, "problem": "ac_automata", "id": f"i{index:03d}-c0",
                "input_index": index, "seed": seed, "input": value, "candidate": [],
                "correct": [], "expected_pre": False, "tags": ["pre-near-miss", tag]}
+    accepted_boundaries = [
+        ({"haystack": repeated(999999, "0"), "patterns": [["1"]]}, "text-size-accepted"),
+        ({"haystack": [], "patterns": repeated(999999, ["1"])}, "pattern-count-accepted"),
+        ({"haystack": [], "patterns": [repeated(999999, "0")]}, "pattern-size-accepted"),
+        ({"haystack": [], "patterns": [["1"]]}, "pattern-count-minimum")]
+    for index, (value, tag) in enumerate(accepted_boundaries, len(inputs) + len(invalid)):
+        yield {"schema": 1, "problem": "ac_automata", "id": f"i{index:03d}-c0",
+               "input_index": index, "seed": seed, "input": value, "candidate": [],
+               "correct": [], "expected_pre": True, "expected_post": True,
+               "failed_post_clauses": [], "tags": ["pre-accepted-boundary", tag]}
 
 
 def machine_bounds(case, bounds):
