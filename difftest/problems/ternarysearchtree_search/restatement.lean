@@ -33,14 +33,6 @@ instance headBoundDecidable (relation : Int → Int → Prop) [DecidableRel rela
     (v : Int) (s : List Int) : Decidable (headBound relation v s) := by
   cases s <;> unfold headBound <;> infer_instance
 
-/-- Reflect the bounded head test into the original set quantifier. -/
-theorem head_decide_equiv (t : Node) (relation : Int → Int → Prop)
-    [DecidableRel relation] (v : Int) :
-    decide (∀ s ∈ keys t, headBound relation v s) = true ↔
-      ∀ s ∈ view t, headBound relation v s := by
-  rw [decide_eq_true_eq]
-  simp only [keys_membership]
-
 /-- Decide recursive validity and pruning with finite child-key checks. -/
 def valid (t : Node) : Bool :=
   match t with
@@ -66,8 +58,8 @@ theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
     rw [valid.eq_def, well_formed]
     cases l <;> cases m <;> cases r <;>
       simp only [Node.left, Node.mid, Node.right, Node.val, Bool.and_eq_true] <;>
-      simp only [head_decide_equiv, decide_eq_true_eq] <;>
-      simp_all [headBound, and_assoc]
+      simp only [decide_eq_true_eq] <;>
+      simp_all [keys_membership, headBound, and_assoc]
 termination_by sizeOf t
 decreasing_by all_goals simp_all; omega
 
