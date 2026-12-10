@@ -111,10 +111,12 @@ theorem mem_vectors (cap n : Nat) (cs : List Int) :
         List.forall_mem_cons]
       constructor
       · rintro ⟨a, ha, tail, ⟨hlen, hb⟩, heq, rfl⟩
-        have ha' : a < cap + 1 := List.mem_range.mp ha
+        trace_state
+        have ha' := List.mem_range.mp ha
         subst c
         exact ⟨hlen, ⟨by omega, by omega⟩, hb⟩
       · rintro ⟨hlen, ⟨hc, hb⟩, ht⟩
+        trace_state
         refine ⟨c.toNat, List.mem_range.mpr (by omega), cs, ⟨hlen, ht⟩, ?_, rfl⟩
         omega
 
