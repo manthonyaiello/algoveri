@@ -17,9 +17,9 @@ theorem keys_membership (t : Node) (s : List Int) : s ∈ keys t ↔ s ∈ view 
     rw [keys.eq_def, view]
     simp only [Node.left, Node.right, Node.mid, Node.val, Node.is_end]
     cases l <;> cases m <;> cases r <;> cases b <;>
-      simp [keys_membership, Finset.mem_image, Set.mem_image]
+      simp [keys_membership, Finset.mem_image, Set.mem_image, or_assoc]
 termination_by sizeOf t
-decreasing_by all_goals simp_all; omega
+decreasing_by all_goals simp_wf; omega
 
 /-- Decide a strict head comparison, rejecting empty keys. -/
 def headOrdered (v : Int) (less : Bool) : List Int → Bool
@@ -55,7 +55,9 @@ theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
     cases l <;> cases m <;> cases r <;>
       simp [Bool.and_eq_true, valid_equiv, headOrdered_equiv, keys_membership, and_assoc]
 termination_by sizeOf t
-decreasing_by all_goals simp_all; omega
+decreasing_by
+  all_goals trace_state
+  all_goals simp_wf; omega
 
 /-- Enumerate the keys of an optional input tree. -/
 def optionalKeys (t : Option Node) : Finset (List Int) :=
