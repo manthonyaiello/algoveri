@@ -9,11 +9,27 @@ DESCRIPTION = {
     "The scalar candidate is returned with the unchanged input as Data; the output permutation "
     "is identity. A stable sorted input and its index permutation supply the two sorted witnesses. "
     "All four original function contracts execute. Lean enumerates all input permutations; "
-    "generated inputs have at most five elements. Machine bounds follow Verus.",
+    "generated inputs have at most five elements. Machine bounds follow Verus. "
+    "Coverage: k < input length and selected-value equality receive accepting and rejecting "
+    "cases in both arms. Data length, sorted-witness length, Is_Sorted, Is_Permutation "
+    "and Is_Valid_Index_Permutation receive valid certificates in SPARK, without rejecting "
+    "certificate cases. Lean checks sortedness of enumerated permutations, whose membership "
+    "already enforces length and permutation. The original Lean output is an Int, with an "
+    "existential sorted list; Data and index certificates are absent from that output. "
+    "For v=[2,1], k=0, result=1, supplying a bad witness [2,1], a wrong-length witness [1], "
+    "a duplicate index certificate [0,0], an out-of-range certificate [0,2], or Data=[] "
+    "cannot falsify Lean's original postcondition: the valid witness [1,2] still exists. "
+    "A finite predicate for the supplied certificate is decidable separately, but conjoining "
+    "it to the scalar verdict would change the original proposition and break post_equiv. "
+    "Consequently these results do not establish rejection of malformed certificates or "
+    "sensitivity to weakened sortedness, permutation, index-validity or length clauses. "
+    "The problem README gives the clause-by-clause scope.",
     "control": "The weakened control retains the original precondition and Data length, "
     "but omits the sorted witness's selected-value clause. The original output-permutation "
     "contract still executes; the original Is_Sorted and Is_Permutation predicates "
-    "check the sorted certificate in the weakened postcondition.",
+    "check the sorted certificate in the weakened postcondition. "
+    "This control covers selected-value equality only; its detection supplies no evidence "
+    "that a weakened sortedness, permutation, index-validity or length clause would be caught.",
 }
 
 
