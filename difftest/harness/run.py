@@ -231,8 +231,8 @@ def run(args):
             if key in args.retry or (full_rerun and attempts):
                 status = attempts[-1].get("result", {}).get("status") if attempts else None
                 changed = attempts and attempts[-1].get("sources") != sources(args.problem, arm)
-                if status in {None, "uncollected"} or (status == "pass" and not changed and not full_rerun):
-                    raise ValueError("retry requires failure or changed source inputs: " + key)
+                if status in {None, "uncollected"} or (status == "pass" and not changed and not full_rerun and not smoke):
+                    raise ValueError("retry requires failure, changed source inputs or a smoke item: " + key)
                 if not full_rerun:
                     retry_ids = retry_cases(attempts, status)
             elif attempts:

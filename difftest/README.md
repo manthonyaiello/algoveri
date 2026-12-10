@@ -64,7 +64,12 @@ reuses finished results. A failed item is retried explicitly with
 `--retry "$failed_item"` on the batch command. Set `failed_item` to an item whose
 latest checkpoint attempt failed or has unfinished cases; the example is
 conditional on such a failure. Multiple `--retry` arguments are allowed.
-A passed item can be retried only when its recorded source inputs have changed.
+A passed batch or unit-test item can be retried only when its recorded source
+inputs have changed. Passed smokes can be rerun at the current clean head with
+`smoke --retry smoke-lean --retry smoke-spark`, including after a rebase or a
+judge-only fix. Both current-head smokes are required by the gate, even when
+their source inputs match an earlier head. Every attempt stays in the checkpoint
+and exported evidence.
 `batch --rerun-batch` explicitly submits all fifteen judge shards at the current
 clean head and retains previous complete runs as prior evidence. The gate requires
 the full batch, both smokes and unit tests to record that same clean execution
