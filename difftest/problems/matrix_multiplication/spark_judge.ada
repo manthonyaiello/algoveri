@@ -23,6 +23,8 @@ with Matrix_Multiplication; use Matrix_Multiplication;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type U64;
+
    function Read_Matrix return Matrices.Vector;
    --  Decode row counts and widths into independent nested vectors.
 
