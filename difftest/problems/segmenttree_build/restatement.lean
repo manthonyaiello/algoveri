@@ -2,34 +2,39 @@
 
 namespace DiffTest
 
-/-- Decide the recursive invariant with fuel exceeding the candidate's size. -/
-def segmentDecision (fuel : Nat) :
-    (t : Node) → sizeOf t < fuel → Decidable (is_segment_tree t) := by
-  induction fuel with
-  | zero => intro t h; omega
-  | succ fuel ih =>
-    intro t h
-    cases t with
-    | mk v lo hi left right =>
-      cases left with
-      | none =>
-        cases right <;> simp only [is_segment_tree, Node.low, Node.high, Node.val,
-          Node.left, Node.right] <;> infer_instance
-      | some left =>
-        cases right with
-        | none =>
-          simp only [is_segment_tree, Node.low, Node.high, Node.val, Node.left, Node.right]
-          infer_instance
-        | some right =>
-          letI := ih left (by simp_all; omega)
-          letI := ih right (by simp_all; omega)
-          rw [is_segment_tree]
-          simp only [Node.low, Node.high, Node.val, Node.left, Node.right]
-          infer_instance
+/-- Check the invariant by traversing the finite candidate structure. -/
+def segmentCheck : Node → Bool
+  | .mk v lo hi left right =>
+    decide (0 ≤ lo ∧ lo < hi ∧ 0 ≤ v) &&
+      match left, right with
+      | some l, some r =>
+        decide (l.low = lo ∧ l.high = (lo + hi) / 2 ∧
+          r.low = (lo + hi) / 2 ∧ r.high = hi) &&
+        segmentCheck l && segmentCheck r && decide (v = max l.val r.val)
+      | none, none => decide (hi = lo + 1)
+      | _, _ => false
+termination_by t => sizeOf t
+decreasing_by all_goals simp_wf; omega
 
-/-- Supply enough fuel for every finite candidate without bounding its depth. -/
-instance segmentDecidable (t : Node) : Decidable (is_segment_tree t) :=
-  segmentDecision (sizeOf t + 1) t (by omega)
+/-- The structural decision agrees with the original recursive invariant. -/
+theorem segmentCheck_equiv (t : Node) : segmentCheck t = true ↔ is_segment_tree t := by
+  cases t with
+  | mk v lo hi left right =>
+    cases left with
+    | none =>
+      cases right <;> simp [segmentCheck, is_segment_tree, Node.low, Node.high, Node.val,
+        Node.left, Node.right]
+    | some left =>
+      cases right with
+      | none =>
+        simp [segmentCheck, is_segment_tree, Node.low, Node.high, Node.val, Node.left, Node.right]
+      | some right =>
+        rw [segmentCheck, is_segment_tree]
+        simp only [Node.low, Node.high, Node.val, Node.left, Node.right,
+          Bool.and_eq_true, decide_eq_true_eq, segmentCheck_equiv left,
+          segmentCheck_equiv right, and_assoc]
+termination_by sizeOf t
+decreasing_by all_goals simp_wf; omega
 
 /-- Decide nonnegative, increasing input endpoints. -/
 def pre (l r : Int) : Prop := 0 ≤ l ∧ l < r
@@ -40,12 +45,12 @@ instance preDecidable (l r : Int) : Decidable (pre l r) :=
 
 /-- Enumerate the half-open integer interval in the output contract. -/
 def post (l r : Int) (result : Node) : Prop :=
-  is_segment_tree result ∧ result.low = l ∧ result.high = r ∧
+  segmentCheck result = true ∧ result.low = l ∧ result.high = r ∧
     ∀ k ∈ Finset.Ico l r, tree_view_at result k = 0
 
 /-- Decide the invariant, endpoints and finitely many initialized values. -/
 instance postDecidable (l r : Int) (result : Node) : Decidable (post l r result) :=
-  inferInstanceAs (Decidable (is_segment_tree result ∧ result.low = l ∧ result.high = r ∧
+  inferInstanceAs (Decidable (segmentCheck result = true ∧ result.low = l ∧ result.high = r ∧
     ∀ k ∈ Finset.Ico l r, tree_view_at result k = 0))
 
 /-- The executable input predicate is the original input predicate. -/
@@ -54,7 +59,7 @@ theorem pre_equiv (l r : Int) : pre l r ↔ build_precond l r := Iff.rfl
 /-- Finite interval membership is exactly the original quantified guard. -/
 theorem post_equiv (l r : Int) (result : Node) (h : build_precond l r) :
     post l r result ↔ build_postcond l r result h := by
-  simp only [post, build_postcond, Finset.mem_Ico, and_imp]
+  simp only [post, build_postcond, segmentCheck_equiv, Finset.mem_Ico, and_imp]
 
 #print axioms pre_equiv
 #print axioms post_equiv
