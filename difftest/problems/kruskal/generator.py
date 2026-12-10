@@ -165,6 +165,8 @@ def generate(seed=235):
                         (candidate([(0, 0, 0)] * max(0, len(data["adj"]) - 1)), "disconnected")])
         if best:
             options.extend([(candidate(best[:-1]), "missing-edge"),
+                            (candidate([best[0]] * len(best)), "repeated-selected-edge"),
+                            (candidate([(v, u, w) for u, v, w in best]), "reversed-selected-edges"),
                             (candidate([(best[0][0], best[0][1], best[0][2] + 1), *best[1:]]), "wrong-weight"),
                             (candidate([(2**64, best[0][1], best[0][2]), *best[1:]]), "machine-output-vertex"),
                             (candidate([(best[0][0], best[0][1], 2**63), *best[1:]]), "machine-output-weight")])

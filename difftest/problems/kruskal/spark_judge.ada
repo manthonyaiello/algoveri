@@ -94,6 +94,26 @@ procedure Judge is
       Judge_IO.Entered := True;
       return Candidate_State.Path;
    end Weak_Path;
+
+   function Weak_Tree_Path
+     (Graph : Weighted_Graph; Edges : Edge_Lists.Sequence; U, V : Usize)
+     return Paths.Sequence
+     with Ghost,
+       Pre => Well_Formed (Graph) and then Weights_Bounded (Graph)
+         and then Is_Spanning_Tree (Graph, Edges)
+         and then U < Size (Graph) and then V < Size (Graph),
+       Post => Paths.Length (Weak_Tree_Path'Result) > 0
+         and then Paths.Get (Weak_Tree_Path'Result, 1) = U
+         and then Paths.Get (Weak_Tree_Path'Result, Paths.Last (Weak_Tree_Path'Result)) = V;
+   --  Retain the tree-witness precondition, nonemptiness and endpoints.
+
+   function Weak_Tree_Path
+     (Graph : Weighted_Graph; Edges : Edge_Lists.Sequence; U, V : Usize)
+     return Paths.Sequence is
+   begin
+      Judge_IO.Entered := True;
+      return Candidate_State.Path;
+   end Weak_Tree_Path;
 begin
    Ada.Text_IO.Put_Line
      ("BOUNDS Usize " & Usize'Image (Usize'First) & " " & Usize'Image (Usize'Last)
@@ -167,6 +187,8 @@ begin
                            end;
                         end loop;
                      end;
+                  elsif Control and Mode = "tree-path" then
+                     Certificate := Weak_Tree_Path (Graph, Candidate_State.Edges, U, V);
                   elsif Control then
                      Certificate := Weak_Path (Graph, U, V);
                   elsif Mode = "graph-path" then
