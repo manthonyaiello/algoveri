@@ -43,7 +43,8 @@ theorem values_unfold (t : Node) : values t =
       (enumerate t.children).foldr (fun p acc => match p.2 with
         | some child => acc ∪ (values child).image (fun s => (p.1 : Int) :: s)
         | none => acc) ∅ := by
-  simp only [values, List.foldr_attach]
+  rw [values]
+  simp only [List.foldr_attach]
 
 /-- Finite unions and images agree with their set counterparts along a child list. -/
 theorem fold_view (l : List (Nat × Option Node))
@@ -51,7 +52,7 @@ theorem fold_view (l : List (Nat × Option Node))
       (↑(values child) : Set (List Int)) = view child) :
     (↑(l.foldr (fun p acc => match p.2 with
       | some child => acc ∪ (values child).image (fun s => (p.1 : Int) :: s)
-      | none => acc) ∅) : Set (List Int)) =
+      | none => acc) (∅ : Finset (List Int))) : Set (List Int)) =
     l.foldr (fun p acc => match p.2 with
       | some child => acc ∪ (view child).image (fun s => (p.1 : Int) :: s)
       | none => acc) ∅ := by
@@ -83,7 +84,7 @@ theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
     rw [well_formed]
     simp only [Node.children, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
       List.mem_attach, true_implies, Subtype.forall]
-    apply and_congr Iff.rfl
+    apply and_congr (by simp)
     apply forall_congr'
     intro c
     apply forall_congr'
