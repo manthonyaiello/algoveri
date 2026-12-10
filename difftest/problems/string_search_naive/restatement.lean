@@ -35,7 +35,7 @@ def post (haystack needle : Array UInt8) (result : Array Nat) : Prop :=
   (∀ i : Fin (haystack.size + 1), matching haystack needle i.val →
     ∃ k : Fin result.size, result.getD k.val 0 = i.val)
 
-/-- Compute both finite output clauses without restricting order or duplicates. -/
+/-- Compute both finite output clauses, allowing arbitrary order and duplicates. -/
 instance postDecidable (haystack needle : Array UInt8) (result : Array Nat) :
     Decidable (post haystack needle result) :=
   inferInstanceAs (Decidable ((∀ _ : Fin result.size, _) ∧

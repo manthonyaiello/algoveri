@@ -3,13 +3,16 @@
 import random
 
 
+TOTAL_PRECONDITION_ARMS = frozenset()
+"""Every arm enforces both strict input length bounds."""
+
+
 DESCRIPTION = {
     "representation": "Lean UInt8 and SPARK Byte both span 0..255. Lean Nat offsets map to "
                       "unsigned 64-bit Usize; positions remain zero-based while vector storage "
                       "is one-based. Order and duplicates are unrestricted. Repeated-byte "
                       "objects decode to actual arrays/vectors for length-boundary probes. "
-                      "generate(seed, include_pre_near_misses=True) adds one rejected input "
-                      "per strict length bound; the default batch excludes these pending #239. "
+                      "The gated population includes one rejected input per strict length bound. "
                       "The smoke separately exercises a length-bound rejection.",
     "control": "The weakened control retains both input bounds and output soundness, "
                "dropping completeness; missing-match candidates expose it.",
@@ -34,8 +37,8 @@ def matches(haystack, needle):
             if haystack[i:i + len(needle)] == needle]
 
 
-def generate(seed=183, include_pre_near_misses=False):
-    """Yield deterministic valid inputs and optional one-conjunct length rejections."""
+def generate(seed=183, include_pre_near_misses=True):
+    """Yield deterministic candidate cases and one-conjunct length rejections."""
     fixtures = [([], []), ([], [0]), ([0], []), ([0], [0]), ([0], [1]),
                 ([0, 0, 0], [0, 0]), ([0, 1, 0, 1, 0], [0, 1, 0]),
                 ([0, 255, 0, 255], [0, 255]), ([0, 255], [0, 255]),
@@ -88,7 +91,7 @@ def generate(seed=183, include_pre_near_misses=False):
             initial[field] = {"repeat": "0", "size": "1000000"}
             yield {"schema": 1, "problem": "string_search_naive", "id": f"i{index:03d}-pre",
                    "input_index": index, "seed": seed, "input": initial,
-                   "candidate": [], "correct": [], "expected_post": False,
+                   "candidate": [], "correct": [], "expected_pre": False,
                    "tags": ["pre-near-miss", field + "-length"]}
 
 

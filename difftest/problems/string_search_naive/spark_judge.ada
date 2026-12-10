@@ -59,13 +59,14 @@ procedure Judge is
        Post =>
          (for all K in 1 .. Offsets.Last_Index (Weak'Result) =>
             Matches_At (Haystack, Needle, Offsets.Element (Weak'Result, K)));
-   --  Judge output soundness with the original input bounds.
+   --  Return candidate offsets under the soundness-only contract and input bounds.
 
    function Weak (Haystack, Needle : Bytes.Vector) return Offsets.Vector is
    begin
       Judge_IO.Entered := True;
       return Candidate_State.Candidate;
    end Weak;
+   --  Supply the candidate offsets to the weakened contract.
 
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
