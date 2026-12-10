@@ -50,6 +50,40 @@ def valid(tree):
             and all(key and key[0] > int(value) for key in view(right)))
 
 
+def failed_node_conjuncts(tree, path="root"):
+    """Enumerate failed byte, pruning and ordering clauses at every node."""
+    if tree is None:
+        return
+    value, terminal, left, middle, right = tree
+    checks = (("byte-range", 0 <= int(value) < 256),
+              ("pruning", terminal or any(child is not None for child in (left, middle, right))),
+              ("left-order", all(key and key[0] < int(value) for key in view(left))),
+              ("right-order", all(key and key[0] > int(value) for key in view(right))))
+    for label, accepted in checks:
+        if not accepted:
+            yield path + "." + label
+    for label, child in (("left", left), ("middle", middle), ("right", right)):
+        yield from failed_node_conjuncts(child, path + "." + label)
+
+
+def nested_near_misses():
+    """Yield nested ordering failures with exactly one failed node clause each."""
+    fixtures = [
+        (["128", True, None, None,
+          ["192", True, ["193", True, None, None, None], None, None]],
+         [193], "right-subtree-left-order", "root.right.left-order"),
+        (["128", True, None,
+          ["160", True, ["144", True, None, None,
+            ["161", True, None, None, None]], None, None], None],
+         [161], "deep-middle-ancestor-order", "root.middle.left-order"),
+    ]
+    for tree, key, tag, expected in fixtures:
+        failures = list(failed_node_conjuncts(tree))
+        if failures != [expected] or not all(0 <= value < 256 for value in key):
+            raise ValueError("nested near miss must isolate one precondition clause: " + tag)
+        yield tree, key, tag
+
+
 def pre_near_misses():
     """Isolate range, recursive validity, pruning and both sibling-order failures."""
     leaf = ["128", True, None, None, None]
@@ -73,6 +107,7 @@ def pre_near_misses():
     tree = copy.deepcopy(leaf)
     tree[2] = ["127", True, None, None, ["129", True, None, None, None]]
     yield tree, [129], "descendant-head-order"
+    yield from nested_near_misses()
 
 
 def generate(seed=222, include_pre_near_misses=True):
