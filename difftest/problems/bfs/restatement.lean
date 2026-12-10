@@ -63,8 +63,7 @@ theorem route_path (g : BFSGraph) (u t : Nat) (p : List Nat) :
   induction p generalizing u with
   | nil => simp [route, eq_comm]
   | cons v p ih =>
-    simp only [route, ih, List.isChain_cons_cons, List.cons_ne_nil, true_and,
-      List.getLast?_cons_cons, and_assoc]
+    simp [route, ih, List.isChain_cons_cons, and_assoc]
 
 /-- Removing an initial segment at a visited vertex preserves the remaining walk. -/
 theorem route_suffix (g : BFSGraph) {u t v : Nat} {p a b : List Nat}
@@ -120,12 +119,12 @@ def words (n : Nat) : Nat → Finset (List Nat)
 theorem words_mem (n k : Nat) (p : List Nat) :
     p ∈ words n k ↔ p.length ≤ k ∧ ∀ x ∈ p, x < n := by
   induction k generalizing p with
-  | zero => simp [words]
+  | zero => cases p <;> simp [words]
   | succ k ih =>
     cases p with
     | nil => simp [words]
     | cons u p =>
-      simp [words, ih, List.forall_mem_cons, and_assoc, and_left_comm, and_comm]
+      simp [words, ih, and_assoc, and_left_comm, and_comm]
 
 /-- Enumerate the finite walks whose tails contain at most one graph-size of vertices. -/
 def walks (g : BFSGraph) (s t : Nat) : Finset (List Nat) :=
@@ -213,7 +212,7 @@ theorem post_equiv (g : BFSGraph) (s t : Nat) (r : Option Nat)
     constructor
     · intro he ⟨p, hp⟩
       obtain ⟨q, hq, _⟩ := finite_walk g h hp
-      simpa [he] using hq
+      simp [he] at hq
     · intro hn
       apply Finset.eq_empty_iff_forall_notMem.mpr
       intro p hp
