@@ -14,7 +14,7 @@ def keys : Node → Finset (List Int)
 theorem keys_membership (t : Node) (s : List Int) : s ∈ keys t ↔ s ∈ view t := by
   cases t with
   | mk v b l m r =>
-    rw [keys, view]
+    rw [keys.eq_def, view]
     simp only [Node.left, Node.right, Node.mid, Node.val, Node.is_end]
     cases l <;> cases m <;> cases r <;> cases b <;>
       simp [keys_membership, Finset.mem_image, Set.mem_image]
@@ -50,7 +50,7 @@ def valid : Node → Bool
 theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
   cases t with
   | mk v b l m r =>
-    rw [valid, well_formed]
+    rw [valid.eq_def, well_formed]
     simp only [Node.left, Node.right, Node.mid, Node.val]
     cases l <;> cases m <;> cases r <;>
       simp [Bool.and_eq_true, valid_equiv, headOrdered_equiv, keys_membership, and_assoc]
