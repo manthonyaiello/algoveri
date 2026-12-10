@@ -51,11 +51,17 @@ def output_for(values, promoted, old_root, style="balanced"):
              shaped([x for x in values if old_root < x], style)]]
 
 
-def accepted(tree, candidate):
-    """Evaluate finite output clauses, including the two structural root values."""
-    return (ordered(candidate) and set(members(candidate)) == set(members(tree))
-            and candidate is not None and candidate[0] == tree[1][0]
-            and candidate[2] is not None and candidate[2][0] == tree[0])
+def failed_postconditions(tree, candidate):
+    """Identify every false output clause for a valid input and candidate."""
+    right = candidate[2] if candidate is not None else None
+    clauses = {
+        "ordering": ordered(candidate),
+        "membership": set(members(candidate)) == set(members(tree)),
+        "promoted-root": candidate is not None and candidate[0] == tree[1][0],
+        "right-child": right is not None,
+        "right-root": right is not None and right[0] == tree[0],
+    }
+    return [name for name, holds in clauses.items() if not holds]
 
 
 def smoke_cases():
@@ -107,7 +113,7 @@ def generate(seed=209, include_pre_misses=True):
         correct = output_for(values, promoted, root)
         candidates = [(output_for(values, promoted, root, mode), "correct-" + mode)
                       for mode in ("balanced", "left", "right")]
-        candidates.extend([(None, "empty-output"), (tree, "old-root"),
+        candidates.extend([(None, "empty-output"),
                            ([str(promoted), shaped([x for x in values if x != promoted]), None],
                             "absent-right"),
                            ([str(promoted), correct[1],
@@ -129,10 +135,16 @@ def generate(seed=209, include_pre_misses=True):
         for candidate, tag in candidates:
             unique.setdefault(json.dumps(candidate), (candidate, []))[1].append(tag)
         for number, (candidate, tags) in enumerate(unique.values()):
-            good = accepted(tree, candidate)
+            failures = failed_postconditions(tree, candidate)
+            good = not failures
+            for tag, clause in (("wrong-promoted-root", "promoted-root"),
+                                ("wrong-right-root", "right-root")):
+                if tag in tags and failures != [clause]:
+                    raise ValueError("candidate does not isolate " + clause)
             yield {"schema": 1, "problem": "bst_zig", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": {"tree": tree},
                    "candidate": candidate, "correct": correct, "expected_post": good,
+                   "failed_postconditions": failures,
                    "tags": [origin, style, *tags, "correct" if good else "wrong"]}
     if include_pre_misses:
         for index, (tree, tag) in enumerate(input_misses(), len(inputs)):
