@@ -114,6 +114,14 @@ def chain(values, colors=None):
     return tree
 
 
+def right_red_chain(values):
+    """Build an ordered all-red right chain with balanced black height."""
+    tree = None
+    for value in reversed(values):
+        tree = [True, str(value), None, tree]
+    return tree
+
+
 def smoke_cases():
     """Exercise both contract failures, malformed colors and error recovery."""
     initial = {"tree": [False, "1", None, None], "v": "2"}
@@ -164,6 +172,7 @@ def generate(seed=215):
         candidates += [(next(outputs(sorted(values + [extra]))), "extra-element"),
                        (None, "empty"), (chain(values), "black-chain"),
                        (chain(values, [True] * len(values)), "red-chain"),
+                       (right_red_chain(values), "right-red-chain"),
                        ([False, str(value), None, deepcopy(correct)], "duplicate-v")]
         for path in paths(correct):
             colored = deepcopy(correct)
