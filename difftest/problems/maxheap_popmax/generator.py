@@ -46,7 +46,7 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": initial, "candidate": correct}]
 
 
-def generate(seed=201, include_pre_misses=False):
+def generate(seed=201, include_pre_misses=True):
     """Yield deterministic inputs and candidate removals, optionally including invalid inputs."""
     high = 2**32 - 1
     fixtures = [[0], [1], [high], [-1], [high + 1], [1, 0], [1, 1],
@@ -62,6 +62,7 @@ def generate(seed=201, include_pre_misses=False):
         inputs.extend([([], "empty-input"), ([0, 1], "unordered-input"),
                        ([3, 2, 1, 4], "deep-unordered-input")])
     for index, (xs, origin) in enumerate(inputs):
+        expected_pre = bool(xs) and ordered(xs)
         maximum = max(xs, default=0)
         remaining = list(xs)
         if remaining:
@@ -95,10 +96,11 @@ def generate(seed=201, include_pre_misses=False):
         for output, tag in alternatives:
             unique.setdefault(json.dumps(output), (output, []))[1].append(tag)
         for number, (output, tags) in enumerate(unique.values()):
-            accepted = valid_output(xs, output)
+            accepted = expected_pre and valid_output(xs, output)
             yield {"schema": 1, "problem": "maxheap_popmax", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": {"storage": list(map(str, xs))},
-                   "candidate": output, "correct": correct, "expected_post": accepted,
+                   "candidate": output, "correct": correct, "expected_pre": expected_pre,
+                   "expected_post": accepted,
                    "tags": [origin, *tags, "correct" if accepted else "wrong"]}
 
 
