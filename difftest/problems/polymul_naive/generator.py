@@ -6,13 +6,11 @@ import random
 DESCRIPTION = {
     "representation": "Lean List Int coefficients map to one-based SPARKlib I64 vectors. "
                       "I64 and Natural limits are observed from the compiler; exclusions "
-                      "follow Verus and are listed separately. The original postcondition's "
-                      "finite convolution fold is used, rather than its unused placeholder helper. "
-                      "generate(seed, include_pre_misses=True) enables near-misses at every "
-                      "precondition conjunct, including wider input integers; these await #239 "
-                      "and are disabled in the recorded gate population.",
-    "control": "The weakened control retains the original precondition and output length, "
-               "dropping coefficient equality.",
+                      "follow Verus and are listed separately. Output coefficients are checked "
+                      "against the original postcondition's finite convolution fold. "
+                      "Precondition near-misses cover empty inputs, the combined-length bound, "
+                      "each coefficient bound and wider input integers.",
+    "control": "The weakened control checks the original precondition and output length.",
 }
 
 
@@ -37,7 +35,7 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": correct}]
 
 
-def generate(seed=187, include_pre_misses=False):
+def generate(seed=187, include_pre_misses=True):
     """Yield eighty valid inputs, optionally followed by each precondition near-miss."""
     limit = 1_000_000
     inputs = [([0], [0], "zero"), ([1], [1], "unit"), ([-1], [1], "negative"),
@@ -84,6 +82,7 @@ def generate(seed=187, include_pre_misses=False):
         for number, (candidate, tags) in enumerate(unique.items()):
             yield {"schema": 1, "problem": "polymul_naive", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed,
+                   "expected_pre": not origin.startswith("pre-"),
                    "input": {"a": list(map(str, a)), "b": list(map(str, b))},
                    "candidate": list(map(str, candidate)), "correct": list(map(str, correct)),
                    "tags": [origin, *tags]}

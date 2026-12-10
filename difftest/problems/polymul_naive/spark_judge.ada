@@ -3,6 +3,7 @@ package Candidate_State is
    Candidate : Polymul_Naive.Vectors.Vector;
    --  Candidate product returned by the contract judge body.
 end Candidate_State;
+--  Share the candidate polynomial with the tested declaration.
 
 with Candidate_State;
 with Judge_IO;
