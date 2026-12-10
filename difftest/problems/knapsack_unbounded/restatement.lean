@@ -100,20 +100,22 @@ def vectors (cap : Nat) : Nat → List (List Int)
 theorem mem_vectors (cap n : Nat) (cs : List Int) :
     cs ∈ vectors cap n ↔ cs.length = n ∧ ∀ c ∈ cs, 0 ≤ c ∧ c ≤ (cap : Int) := by
   induction n generalizing cs with
-  | zero => simp [vectors]
+  | zero =>
+    cases cs <;> simp [vectors]
   | succ n ih =>
     cases cs with
     | nil => simp [vectors]
     | cons c cs =>
-      simp only [vectors, List.mem_flatMap, List.mem_range, List.mem_map,
+      simp only [vectors, List.mem_flatMap, List.mem_map,
         List.cons.injEq, ih, List.length_cons, Nat.add_right_cancel_iff,
         List.forall_mem_cons]
       constructor
       · rintro ⟨a, ha, tail, ⟨hlen, hb⟩, heq, rfl⟩
+        have ha' : a < cap + 1 := List.mem_range.mp ha
         subst c
         exact ⟨hlen, ⟨by omega, by omega⟩, hb⟩
       · rintro ⟨hlen, ⟨hc, hb⟩, ht⟩
-        refine ⟨c.toNat, by omega, cs, ⟨hlen, ht⟩, ?_, rfl⟩
+        refine ⟨c.toNat, List.mem_range.mpr (by omega), cs, ⟨hlen, ht⟩, ?_, rfl⟩
         omega
 
 /-- Check strategy validity over its finite positions. -/
