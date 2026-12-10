@@ -172,8 +172,12 @@ theorem path_split (g : WeightedGraph) (a b : List Nat) (v : Nat) :
     path g (a ++ v :: b) ↔ path g (a ++ [v]) ∧ path g (v :: b) := by
   have h1 : a ++ v :: b ≠ [] := by cases a <;> simp
   have h2 : a ++ [v] ≠ [] := by cases a <;> simp
-  simpa only [path, h1, h2, List.cons_ne_nil, not_false_eq_true, true_and] using
-    (List.isChain_split (R := edge g) (l₁ := a) (l₂ := b) (c := v))
+  constructor
+  · intro h
+    have hh := List.isChain_split.mp h.2
+    exact ⟨⟨h2, hh.1⟩, ⟨by simp, hh.2⟩⟩
+  · rintro ⟨ha, hb⟩
+    exact ⟨h1, List.isChain_split.mpr ⟨ha.2, hb.2⟩⟩
 
 /-- Splitting at a shared vertex partitions the mathematical weight. -/
 theorem cost_split (g : WeightedGraph) (a b : List Nat) (v : Nat) :
@@ -336,17 +340,20 @@ theorem negative_witness (g : WeightedGraph) (wf : g.well_formed)
     have closed : (u :: a ++ v :: c).head? = (u :: a ++ v :: c).getLast? := by
       have hc : ((u :: a) ++ v :: b ++ v :: c).head? =
           ((u :: a) ++ v :: b ++ v :: c).getLast? := hq.2.2.1
+      change some u = ((u :: a) ++ v :: c).getLast?
+      change some u = ((u :: a) ++ v :: b ++ v :: c).getLast? at hc
       simpa only [List.getLast?_append_cons] using hc
     by_cases hneg : cost g (v :: b ++ [v]) < 0
     · have hc : (v :: b ++ [v]).head? = (v :: b ++ [v]).getLast? := by
-        change some v = ((v :: b) ++ [v]).getLast?
-        simp
+        change some v = ((v :: b) ++ v :: []).getLast?
+        rw [List.getLast?_append_cons]
+        rfl
       have hm := minimal (v :: b ++ [v]) ⟨paths.2.1, by simp, hc, hneg⟩
       simp only [List.length_append, List.length_cons, List.length_nil] at hm
       omega
     · have wr : cost g (u :: a ++ v :: c) < 0 := by
         have original := hq.2.2.2
-        simp only [List.cons_append, List.append_assoc] at cut original ⊢
+        simp only [List.cons_append, List.append_assoc] at cut original hneg ⊢
         omega
       have hm := minimal (u :: a ++ v :: c) ⟨paths.1, by simp, closed, wr⟩
       simp only [List.length_append, List.length_cons, List.length_nil] at hm
@@ -424,15 +431,147 @@ instance postDecidable (g : WeightedGraph) (start : Nat) (result : Option (List 
     Decidable (post g start result) := by
   cases result <;> simp only [post] <;> infer_instance
 
-/-- Relate both result alternatives after supplying their normalization proofs. -/
+/-- Appending one stored edge preserves validity and adds exactly its weight. -/
+theorem extend_path (g : WeightedGraph) (p : List Nat) (u v : Nat)
+    (hp : path g p) (hlast : p.getLast? = some u) (he : edge g u v) :
+    path g (p ++ [v]) ∧ cost g (p ++ [v]) = cost g p + edgeWeight g u v := by
+  induction p using List.reverseRecOn with
+  | nil => simp [path] at hp
+  | append_singleton a t ih =>
+    have ht : t = u := Option.some.inj (by
+      rw [List.getLast?_append_cons] at hlast
+      exact hlast)
+    subst t
+    have lastEdge : path g [u, v] := ⟨by simp, by simpa using he⟩
+    constructor
+    · simpa [List.append_assoc] using (path_split g a [v] u).mpr ⟨hp, lastEdge⟩
+    · simpa only [List.append_assoc, List.cons_append, List.nil_append, cost,
+        add_zero] using cost_split g a [v] u
+
+/-- Every nonempty list has an explicit final vertex. -/
+theorem last_exists (p : List Nat) (hp : p ≠ []) : ∃ a u, p = a ++ [u] := by
+  induction p using List.reverseRecOn with
+  | nil => exact (hp rfl).elim
+  | append_singleton a u ih => exact ⟨a, u, rfl⟩
+
+/-- Finite attaining witnesses and their one-edge extensions bound every original walk. -/
+theorem below_all (g : WeightedGraph) (wf : g.well_formed) (start : Nat)
+    (hs : start < g.size) (ds : List (Option Int)) (h : somePost g start ds)
+    (p : List Nat) (hp : path g p) (hstart : p.head? = some start) : below g ds p := by
+  induction p using List.reverseRecOn with
+  | nil => simp [path] at hp
+  | append_singleton ps v ih =>
+    by_cases hnil : ps = []
+    · subst ps
+      have hv : v = start := Option.some.inj hstart
+      subst v
+      apply h.2.2 [start] ((walks_mem g _ _).mpr ⟨hp, by simp, by simp [hs]⟩) rfl
+    · obtain ⟨qs, u, rfl⟩ := last_exists ps hnil
+      have parts := (path_split g qs [v] u).mp (by simpa [List.append_assoc] using hp)
+      have he : edge g u v := by simpa [path, List.isChain_cons_cons] using parts.2
+      have hpstart : (qs ++ [u]).head? = some start := by
+        cases qs <;> simpa using hstart
+      have hb := ih parts.1 hpstart
+      obtain ⟨du, hdu, hcost⟩ : ∃ du, ds.getD u none = some du ∧
+          du ≤ cost g (qs ++ [u]) := by
+        cases hd : ds.getD u none with
+        | none => simp only [below, List.getLast?_append_cons, hd] at hb
+        | some d => exact ⟨d, hd, by simpa only [below, List.getLast?_append_cons, hd] using hb⟩
+      have ha := h.2.1 ⟨u, he.1⟩
+      obtain ⟨r, hr, hrs, hru, hrw⟩ : ∃ r ∈ walks g (g.size + 1),
+          r.head? = some start ∧ r.getLast? = some u ∧ cost g r = du := by
+        simpa only [attains, hdu] using ha
+      have ext := extend_path g r u v (walks_mem g _ r |>.mp hr).1 hru he
+      have rs : (r ++ [v]).head? = some start := by
+        cases r with
+        | nil => simp [walks_mem, path] at hr
+        | cons x xs => exact hrs
+      have re : r ++ [v] ∈ walks g (g.size + 2) :=
+        (walks_mem g _ _).mpr ⟨ext.1, by
+          have bound := (walks_mem g _ r).mp hr |>.2.1
+          simp only [List.length_append, List.length_singleton]
+          omega, path_vertices g wf _ ext.1 (by simp [rs, hs])⟩
+      have rb := h.2.2 (r ++ [v]) re rs
+      have pv := extend_path g (qs ++ [u]) u v parts.1 (by rw [List.getLast?_append_cons]; rfl) he
+      cases hdv : ds.getD v none with
+      | none => simp only [below, List.getLast?_append_cons, hdv] at rb
+      | some dv =>
+        have rdv : dv ≤ cost g (r ++ [v]) := by
+          simpa only [below, List.getLast?_append_cons, hdv] using rb
+        have answer : dv ≤ cost g ((qs ++ [u]) ++ [v]) := by
+          rw [ext.2, hrw] at rdv
+          rw [pv.2]
+          omega
+        simpa only [below, List.getLast?_append_cons, hdv] using answer
+
+/-- The finite distance-vector predicate is equivalent to the original path contract. -/
+theorem somePost_equiv (g : WeightedGraph) (start : Nat) (ds : List (Option Int))
+    (h : bellman_ford_precond g start) :
+    somePost g start ds ↔ bellman_ford_postcond g start (some ds) h := by
+  constructor
+  · intro hf
+    refine ⟨hf.1, ?_⟩
+    intro v hv
+    cases hd : ds.getD v none with
+    | none =>
+      rintro ⟨p, hp, hps, hpt⟩
+      have hb := below_all g h.1 start h.2.1 ds hf p ((path_equiv g p).mpr hp) hps
+      simpa only [below, hpt, hd] using hb
+    | some d =>
+      have ha := hf.2.1 ⟨v, hv⟩
+      obtain ⟨p, hp, hps, hpt, hpw⟩ : ∃ p ∈ walks g (g.size + 1),
+          p.head? = some start ∧ p.getLast? = some v ∧ cost g p = d := by
+        simpa only [attains, hd] using ha
+      refine ⟨⟨p, (path_equiv g p).mp ((walks_mem g _ p).mp hp).1, hps, hpt,
+        (cost_equiv g h.1 p ((walks_mem g _ p).mp hp).1 d).mpr hpw.symm⟩, ?_⟩
+      intro q w hq hqs hqt hqw
+      have hpath := (path_equiv g q).mpr hq
+      have hb := below_all g h.1 start h.2.1 ds hf q hpath hqs
+      have hw := (cost_equiv g h.1 q hpath w).mp hqw
+      simpa only [below, hqt, hd, ← hw] using hb
+  · rintro ⟨hlen, original⟩
+    refine ⟨hlen, ?_, ?_⟩
+    · intro v
+      have ho := original v.val v.isLt
+      cases hd : ds.getD v.val none with
+      | none => trivial
+      | some d =>
+        exact shortest_witness g h.1 start v h.2.1 d (by simpa [hd] using ho)
+    · intro p hp hps
+      have pathp := ((walks_mem g _ p).mp hp).1
+      obtain ⟨a, v, he⟩ := last_exists p pathp.1
+      have last : p.getLast? = some v := by rw [he, List.getLast?_append_cons]; rfl
+      have vr : v < g.size := ((walks_mem g _ p).mp hp).2.2 v (by simp [he])
+      have ho := original v vr
+      cases hd : ds.getD v none with
+      | none =>
+        have hn : ¬∃ q, g.is_path q ∧ q.head? = some start ∧ q.getLast? = some v := by
+          simpa [hd] using ho
+        exact (hn ⟨p, (path_equiv g p).mp pathp, hps, last⟩).elim
+      | some d =>
+        have shortest : g.is_shortest_dist start v d := by simpa [hd] using ho
+        have bound := shortest.2 p (cost g p) ((path_equiv g p).mp pathp) hps last
+          ((cost_equiv g h.1 p pathp _).mpr rfl)
+        simpa only [below, last, hd] using bound
+
+/-- The finite cycle predicate is equivalent to the original negative-cycle predicate. -/
+theorem nonePost_equiv (g : WeightedGraph) (wf : g.well_formed) :
+    nonePost g ↔ g.has_negative_cycle := by
+  constructor
+  · rintro ⟨p, hp, hlen, hclosed, hw⟩
+    have hpath := ((walks_mem g _ p).mp hp).1
+    exact ⟨p, cost g p, (path_equiv g p).mp hpath, hlen, hclosed,
+      (cost_equiv g wf p hpath _).mpr rfl, hw⟩
+  · exact negative_witness g wf
+
+/-- The finite postcondition is equivalent for every candidate and valid input. -/
 theorem post_equiv (g : WeightedGraph) (start : Nat)
     (result : Option (List (Option Int))) (h : bellman_ford_precond g start)
-    (hSome : ∀ ds, somePost g start ds ↔ bellman_ford_postcond g start (some ds) h)
-    (hNone : nonePost g ↔ g.has_negative_cycle) :
+    :
     post g start result ↔ bellman_ford_postcond g start result h := by
   cases result with
-  | none => exact hNone
-  | some ds => exact hSome ds
+  | none => exact nonePost_equiv g h.1
+  | some ds => exact somePost_equiv g start ds h
 
 #print axioms pre_equiv
 #print axioms post_equiv
