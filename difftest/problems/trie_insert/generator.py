@@ -114,6 +114,7 @@ def generate(seed=218):
         candidates.append((short, "short-output-children"))
         unique = {}
         for candidate, tag in candidates:
+            candidate = node() if candidate is None else candidate
             unique.setdefault(json.dumps(candidate), (candidate, []))[1].append(tag)
         for number, (candidate, tags) in enumerate(unique.values()):
             accepted = (candidate is not None and valid(candidate) and not empty(candidate)
