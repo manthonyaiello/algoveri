@@ -24,11 +24,11 @@ theorem valid_equiv (seq : List Int) (sub : List Nat) :
     valid seq sub ↔ is_valid_is seq sub := by
   have hn : sub.Pairwise (· < ·) ↔ inc_nat sub := by
     rw [List.pairwise_iff_getElem]
-    simp only [inc_nat, List.getD_eq_getElem]
+    simp only [inc_nat]
     aesop
   have hv : sub.Pairwise (fun i j => seq.getD i 0 < seq.getD j 0) ↔ inc_vals seq sub := by
     rw [List.pairwise_iff_getElem]
-    simp only [inc_vals, List.getD_eq_getElem]
+    simp only [inc_vals]
     aesop
   simp only [valid, is_valid_is, hn, hv]
 
