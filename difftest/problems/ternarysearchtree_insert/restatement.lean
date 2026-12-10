@@ -12,11 +12,25 @@ def keys : Node → Finset (List Int)
 
 /-- Finite enumeration agrees with the original set view. -/
 theorem keys_membership (t : Node) (s : List Int) : s ∈ keys t ↔ s ∈ view t := by
-  induction t using Node.rec with
-  | mk v b l m r ihl ihm ihr =>
-    simp only [keys, view, Node.left, Node.right, Node.mid, Node.val, Node.is_end]
-    cases l <;> cases m <;> cases r <;>
-      simp_all [Finset.mem_union, Finset.mem_image, Set.mem_union, Set.mem_image]
+  cases t with
+  | mk v b l m r =>
+    rw [keys, view]
+    simp only [Node.left, Node.right, Node.mid, Node.val, Node.is_end]
+    cases l <;> cases m <;> cases r <;> cases b <;>
+      simp [keys_membership, Finset.mem_image, Set.mem_image]
+termination_by sizeOf t
+decreasing_by all_goals simp_all; omega
+
+/-- Decide a strict head comparison, rejecting empty keys. -/
+def headOrdered (v : Int) (less : Bool) : List Int → Bool
+  | [] => false
+  | x :: _ => if less then decide (x < v) else decide (x > v)
+
+/-- The executable head comparison agrees with the original key pattern. -/
+theorem headOrdered_equiv (v : Int) (less : Bool) (s : List Int) :
+    headOrdered v less s = true ↔
+      (match s with | [] => False | x :: _ => if less then x < v else x > v) := by
+  cases s <;> cases less <;> simp [headOrdered]
 
 /-- Decide recursive validity, pruning and ordering over finite key views. -/
 def valid : Node → Bool
@@ -25,20 +39,23 @@ def valid : Node → Bool
     (match l with
      | none => true
      | some c => valid c && !is_empty_node c &&
-         decide (∀ s ∈ keys c, match s with | [] => False | x :: _ => x < v)) &&
+         decide (∀ s ∈ keys c, headOrdered v true s = true)) &&
     (match r with
      | none => true
      | some c => valid c && !is_empty_node c &&
-         decide (∀ s ∈ keys c, match s with | [] => False | x :: _ => x > v)) &&
+         decide (∀ s ∈ keys c, headOrdered v false s = true)) &&
     (match m with | none => true | some c => valid c && !is_empty_node c)
 
 /-- Executable validity is equivalent to the original recursive predicate. -/
 theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
-  induction t using Node.rec with
-  | mk v b l m r ihl ihm ihr =>
-    simp only [valid, well_formed, Node.left, Node.right, Node.mid, Node.val]
+  cases t with
+  | mk v b l m r =>
+    rw [valid, well_formed]
+    simp only [Node.left, Node.right, Node.mid, Node.val]
     cases l <;> cases m <;> cases r <;>
-      simp_all [Bool.and_eq_true, keys_membership, and_assoc]
+      simp [Bool.and_eq_true, valid_equiv, headOrdered_equiv, keys_membership, and_assoc]
+termination_by sizeOf t
+decreasing_by all_goals simp_all; omega
 
 /-- Enumerate the keys of an optional input tree. -/
 def optionalKeys (t : Option Node) : Finset (List Int) :=

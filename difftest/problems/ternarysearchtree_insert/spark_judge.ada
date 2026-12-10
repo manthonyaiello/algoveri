@@ -20,11 +20,13 @@ end Ternarysearchtree_Insert;
 with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Text_IO;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Ternarysearchtree_Insert; use Ternarysearchtree_Insert;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
    pragma Unevaluated_Use_Of_Old (Allow);
+   use type Sets.Set;
 
    function Read_Tree return Tree;
    --  Build an independently owned tree from its framed traversal.
