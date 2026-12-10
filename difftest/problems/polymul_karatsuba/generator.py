@@ -7,11 +7,12 @@ DESCRIPTION = {
     "representation": "Lean List Int coefficients map to one-based vectors of I64, "
                       "following Verus i64. Candidate coefficients outside I64 are "
                       "listed separately. Valid input coefficients are already bounded "
-                      "by one million. Lengths use Natural. Seed 188 draws 80 inputs. "
-                      "Precondition near-misses are available through "
-                      "generate(include_near_misses=True), disabled for the gate pending #239.",
-    "control": "The weakened control keeps the original precondition and output length, "
-               "dropping coefficient equality.",
+                      "by one million. Lengths use Natural. Accepted length pairs include "
+                      "256+256; rejected pairs include 512+512, 500+500 and 500+501. "
+                      "Precondition near-misses cover empty inputs, the combined-length bound, "
+                      "both power constraints, equal lengths, each coefficient bound and "
+                      "wider input integers.",
+    "control": "The weakened control checks the original precondition and output length.",
 }
 
 
@@ -49,11 +50,15 @@ def near_misses():
             ([-1000001], [0], "a-lower"), ([1000001], [0], "a-upper"),
             ([0], [-1000001], "b-lower"), ([0], [1000001], "b-upper"),
             ([-2**63 - 1], [0], "a-outside-i64"),
-            ([0], [2**63], "b-outside-i64")]
+            ([0], [2**63], "b-outside-i64"),
+            ([2**63], [0], "a-above-i64"),
+            ([0], [-2**63 - 1], "b-below-i64"),
+            ([0] * 500, [0] * 500, "balanced-nonpower"),
+            ([0] * 500, [0] * 501, "balanced-length-sum")]
 
 
-def generate(seed=188, include_near_misses=False):
-    """Yield valid inputs by default, with switchable precondition near-misses."""
+def generate(seed=188, include_near_misses=True):
+    """Yield polynomial inputs and switchable precondition near-misses."""
     fixtures = [([0], [0]), ([1], [1]), ([-1], [1]), ([2], [3]),
                 ([1000000], [1000000]), ([-1000000], [1000000]),
                 ([-1000000], [-1000000]), ([1, 0], [0, 1]),
@@ -71,6 +76,7 @@ def generate(seed=188, include_near_misses=False):
         inputs.append((a, b, "generated", True))
     if include_near_misses:
         inputs.extend((a, b, tag, False) for a, b, tag in near_misses())
+    inputs.append(([1000000] * 256, [-1000000] * 256, "balanced-max-size", True))
     for index, (a, b, tag, valid) in enumerate(inputs):
         correct = convolution(a, b)
         candidates = [(correct, "correct"), ([], "empty"),
