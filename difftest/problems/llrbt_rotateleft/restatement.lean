@@ -3,7 +3,12 @@
 namespace DiffTest
 
 /-- Decide equality of the two root colors. -/
-deriving instance DecidableEq for Color
+instance colorDecidableEq : DecidableEq Color := fun a b =>
+  match a, b with
+  | .Red, .Red => isTrue rfl
+  | .Black, .Black => isTrue rfl
+  | .Red, .Black => isFalse (fun h => Color.noConfusion h)
+  | .Black, .Red => isFalse (fun h => Color.noConfusion h)
 
 /-- Enumerate the finitely many stored values. -/
 def values : Node → Finset Int
