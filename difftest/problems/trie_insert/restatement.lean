@@ -45,10 +45,13 @@ theorem values_unfold (t : Node) : values t =
         | none => acc) ∅ := by
   rw [values]
   congr 1
-  exact List.foldr_attach (f := fun (p : Nat × Option Node) (acc : Finset (List Int)) =>
-    match p.2 with
-    | some child => acc ∪ (values child).image (fun s => (p.1 : Int) :: s)
-    | none => acc)
+  trans (enumerate t.children).attach.foldr (fun p acc => match p.val.2 with
+    | some child => acc ∪ (values child).image (fun s => (p.val.1 : Int) :: s)
+    | none => acc) (∅ : Finset (List Int))
+  · congr 1
+    funext p acc
+    cases hc : p.val.2 <;> simp only [hc]
+  · exact List.foldr_attach
 
 /-- Finite unions and images agree with their set counterparts along a child list. -/
 theorem fold_view (l : List (Nat × Option Node))
@@ -84,10 +87,9 @@ decreasing_by exact child_smaller t p hp child hc
 theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
   cases t with
   | mk b cs =>
-    change valid (.mk b cs) = true ↔ well_formed (.mk b cs)
     rw [valid, well_formed]
     dsimp only [Node.children]
-    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    simp only [Bool.and_eq_true, List.all_eq_true,
       List.mem_attach, true_implies, Subtype.forall]
     apply and_congr (Iff.of_eq (@decide_eq_true_eq (cs.length = 256) _))
     apply forall_congr'
@@ -100,7 +102,7 @@ theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
 termination_by sizeOf t
 decreasing_by
   have hs := List.sizeOf_lt_of_mem hc
-  simp_all [Node.children]
+  simp_all
   omega
 
 /-- Decide optional input validity, pruning, and every key-byte bound. -/
