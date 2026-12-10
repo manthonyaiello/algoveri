@@ -472,11 +472,15 @@ theorem below_all (g : WeightedGraph) (wf : g.well_formed) (start : Nat)
       have hpstart : (qs ++ [u]).head? = some start := by
         cases qs <;> simpa using hstart
       have hb := ih parts.1 hpstart
+      simp only [below, List.getLast?_append_cons] at hb
+      change (match ds.getD u none with
+        | none => False
+        | some du => du ≤ cost g (qs ++ [u])) at hb
       obtain ⟨du, hdu, hcost⟩ : ∃ du, ds.getD u none = some du ∧
           du ≤ cost g (qs ++ [u]) := by
         cases hd : ds.getD u none with
-        | none => simp only [below, List.getLast?_append_cons, hd] at hb
-        | some d => exact ⟨d, hd, by simpa only [below, List.getLast?_append_cons, hd] using hb⟩
+        | none => simp only [hd] at hb
+        | some d => exact ⟨d, rfl, by simpa only [hd] using hb⟩
       have ha := h.2.1 ⟨u, he.1⟩
       obtain ⟨r, hr, hrs, hru, hrw⟩ : ∃ r ∈ walks g (g.size + 1),
           r.head? = some start ∧ r.getLast? = some u ∧ cost g r = du := by
@@ -492,17 +496,25 @@ theorem below_all (g : WeightedGraph) (wf : g.well_formed) (start : Nat)
           simp only [List.length_append, List.length_singleton]
           omega, path_vertices g wf _ ext.1 (by simp [rs, hs])⟩
       have rb := h.2.2 (r ++ [v]) re rs
+      simp only [below, List.getLast?_append_cons] at rb
+      change (match ds.getD v none with
+        | none => False
+        | some dv => dv ≤ cost g (r ++ [v])) at rb
       have pv := extend_path g (qs ++ [u]) u v parts.1 (by rw [List.getLast?_append_cons]; rfl) he
       cases hdv : ds.getD v none with
-      | none => simp only [below, List.getLast?_append_cons, hdv] at rb
+      | none => simp only [hdv] at rb
       | some dv =>
         have rdv : dv ≤ cost g (r ++ [v]) := by
-          simpa only [below, List.getLast?_append_cons, hdv] using rb
+          simpa only [hdv] using rb
         have answer : dv ≤ cost g ((qs ++ [u]) ++ [v]) := by
           rw [ext.2, hrw] at rdv
           rw [pv.2]
           omega
-        simpa only [below, List.getLast?_append_cons, hdv] using answer
+        simp only [below, List.getLast?_append_cons]
+        change (match ds.getD v none with
+          | none => False
+          | some d => d ≤ cost g ((qs ++ [u]) ++ [v]))
+        simpa only [hdv] using answer
 
 /-- The finite distance-vector predicate is equivalent to the original path contract. -/
 theorem somePost_equiv (g : WeightedGraph) (start : Nat) (ds : List (Option Int))
@@ -536,7 +548,7 @@ theorem somePost_equiv (g : WeightedGraph) (start : Nat) (ds : List (Option Int)
       cases hd : ds.getD v.val none with
       | none => trivial
       | some d =>
-        exact shortest_witness g h.1 start v h.2.1 d (by simpa [hd] using ho)
+        exact shortest_witness g h.1 start v h.2.1 d (by simpa only [hd] using ho)
     · intro p hp hps
       have pathp := ((walks_mem g _ p).mp hp).1
       obtain ⟨a, v, he⟩ := last_exists p pathp.1
@@ -546,10 +558,10 @@ theorem somePost_equiv (g : WeightedGraph) (start : Nat) (ds : List (Option Int)
       cases hd : ds.getD v none with
       | none =>
         have hn : ¬∃ q, g.is_path q ∧ q.head? = some start ∧ q.getLast? = some v := by
-          simpa [hd] using ho
+          simpa only [hd] using ho
         exact (hn ⟨p, (path_equiv g p).mp pathp, hps, last⟩).elim
       | some d =>
-        have shortest : g.is_shortest_dist start v d := by simpa [hd] using ho
+        have shortest : g.is_shortest_dist start v d := by simpa only [hd] using ho
         have bound := shortest.2 p (cost g p) ((path_equiv g p).mp pathp) hps last
           ((cost_equiv g h.1 p pathp _).mpr rfl)
         simpa only [below, last, hd] using bound
@@ -575,7 +587,6 @@ theorem post_equiv (g : WeightedGraph) (start : Nat)
 
 #print axioms pre_equiv
 #print axioms post_equiv
-#print axioms splice_cost
 
 /-- Decode an adjacency row with exact natural targets and signed weights. -/
 def decodeRow (j : Lean.Json) : Except String (Array (Nat × Int)) := do
