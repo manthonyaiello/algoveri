@@ -41,7 +41,7 @@ theorem compositions_complete (xs : List Nat) (fuel n : Nat)
   | nil =>
     have hn : n = 0 := by simpa [sum_lengths] using total.symm
     subst n
-    cases fuel <;> simp [compositions]
+    cases fuel <;> simp [compositions, sum_lengths]
   | cons x xs ih =>
     have hx : 0 < x := positive x (by simp)
     have hp : ∀ y ∈ xs, 0 < y := fun y hy => positive y (by simp [hy])
