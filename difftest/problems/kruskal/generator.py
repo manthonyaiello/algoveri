@@ -19,7 +19,14 @@ DESCRIPTION = {
     "Tree cases execute Kruskal_MST and Lemma_Optimal against every enumerated "
     "spanning-tree competitor, including repeated triples. Graph-path and tree-path "
     "cases test the corresponding Skolem witness contract against its original "
-    "nonempty path, endpoint and step clauses, varying each certificate conjunct.",
+    "nonempty path, endpoint and step clauses, varying each certificate conjunct. "
+    "Graph-path Pre includes the original graph predicate and both endpoint bounds. "
+    "Tree-path Pre follows Witness_Tree_Path: bounded weights, well-formed graph, "
+    "a spanning tree and both endpoint bounds. Its size is positive through "
+    "Is_Spanning_Tree; directed graph connectivity and minimum tree weight are "
+    "independent of this witness contract. Lean's value-based simplicity is retained "
+    "in both witness expansions. The execution head identifies the tested code; "
+    "a later results-only commit adds this report and its JSON evidence.",
     "control": "The weakened tree arm checks spanning-tree validity while dropping "
     "global optimality. Witness controls keep nonempty paths and endpoints while "
     "dropping edge-step validity.",
@@ -62,11 +69,11 @@ def steps_for(edges, undirected=False):
     return steps
 
 
-def valid_input(data):
-    """Check each original Lean input conjunct with an independent graph search."""
+def bounded_graph(data):
+    """Check the finite weight, size and well-formedness input clauses."""
     rows = data["adj"]
     size = len(rows)
-    if not 0 < size <= 100000:
+    if size > 100000:
         return False
     for row in rows:
         targets = {}
@@ -77,6 +84,14 @@ def valid_input(data):
             if v in targets and targets[v] != w:
                 return False
             targets[v] = w
+    return True
+
+
+def valid_input(data):
+    """Check each original Lean input conjunct with an independent graph search."""
+    size = len(data["adj"])
+    if not size or not bounded_graph(data):
+        return False
     steps = steps_for(triples(data))
     return all(route(size, steps, u, v) is not None
                for u in range(size) for v in range(size))
@@ -109,6 +124,19 @@ def candidate(edges, mode="tree", path=None, u=0, v=0):
     """Frame a main-result or Skolem-witness candidate."""
     return {"mode": mode, "edges": encoded(edges), "path": list(map(str, path or [])),
             "u": str(u), "v": str(v)}
+
+
+def input_pre(data, output):
+    """Judge the input predicate of the selected original declaration."""
+    if output["mode"] == "tree":
+        return valid_input(data)
+    size = len(data["adj"])
+    if not 0 <= int(output["u"]) < size or not 0 <= int(output["v"]) < size:
+        return False
+    if output["mode"] == "graph-path":
+        return valid_input(data)
+    edges = [tuple(map(int, e)) for e in output["edges"]]
+    return bounded_graph(data) and spanning(data, edges)
 
 
 def smoke_cases():
@@ -207,7 +235,7 @@ def generate(seed=235):
                     and all(b in steps.get(a, []) for a, b in zip(p, p[1:]))
             yield {"schema": 1, "problem": "kruskal", "id": f"i{index:03d}-c{number:02d}",
                    "input_index": index, "seed": seed, "input": data, "candidate": output,
-                   "correct": candidate(best), "expected_pre": pre,
+                   "correct": candidate(best), "expected_pre": input_pre(data, output),
                    "expected_post": accepted, "tags": [origin, output["mode"], *tags]}
 
 

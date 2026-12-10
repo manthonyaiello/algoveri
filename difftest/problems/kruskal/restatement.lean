@@ -345,6 +345,44 @@ theorem tree_certificate_equiv (es : List MSTEdge) (u v : Nat) (p : List Nat) :
       p.head? = some u ∧ p.getLast? = some v ∧ path_follows_edges es p := by
   simp only [certificate, path_follows_edges, indexed_chain, path]
 
+/-- Graph witnesses require the original graph input predicate and bounded endpoints. -/
+def graphWitnessPre (g : WeightedGraph) (u v : Nat) : Prop :=
+  pre g ∧ u < g.size ∧ v < g.size
+
+/-- Decide each graph-witness input clause. -/
+instance graphWitnessPreDecidable (g : WeightedGraph) (u v : Nat) :
+    Decidable (graphWitnessPre g u v) := by
+  unfold graphWitnessPre
+  infer_instance
+
+/-- Graph-witness inputs preserve the original graph predicate and endpoint bounds. -/
+theorem graph_witness_pre_equiv (g : WeightedGraph) (u v : Nat) :
+    graphWitnessPre g u v ↔ kruskal_mst_precond g ∧ u < g.size ∧ v < g.size := by
+  rw [graphWitnessPre, pre_equiv]
+
+/-- Tree witnesses require a spanning tree and bounded endpoints in a bounded graph. -/
+def treeWitnessPre (g : WeightedGraph) (es : List MSTEdge) (u v : Nat) : Prop :=
+  weightsBounded g ∧ wellFormed g ∧ g.size > 0 ∧ tree g es ∧ u < g.size ∧ v < g.size
+
+/-- Decide each tree-witness input clause independently of directed connectivity. -/
+instance treeWitnessPreDecidable (g : WeightedGraph) (es : List MSTEdge) (u v : Nat) :
+    Decidable (treeWitnessPre g es u v) := by
+  unfold treeWitnessPre
+  infer_instance
+
+/-- Tree-witness inputs match the semantic expansion of the SPARK declaration. -/
+theorem tree_witness_pre_equiv (g : WeightedGraph) (es : List MSTEdge) (u v : Nat) :
+    treeWitnessPre g es u v ↔
+      g.well_formed ∧ g.weights_bounded ∧ g.size > 0 ∧
+        is_spanning_tree g es ∧ u < g.size ∧ v < g.size := by
+  constructor
+  · rintro ⟨hb, hw, hn, ht, hu, hv⟩
+    have hw' := (wellFormed_equiv g).mp hw
+    exact ⟨hw', (weights_equiv g).mp hb, hn, (tree_equiv g hw' es).mp ht, hu, hv⟩
+  · rintro ⟨hw, hb, hn, ht, hu, hv⟩
+    exact ⟨(weights_equiv g).mpr hb, (wellFormed_equiv g).mpr hw, hn,
+      (tree_equiv g hw es).mpr ht, hu, hv⟩
+
 /-- Decode a weighted edge triple. -/
 def decodeEdge (j : Lean.Json) : Except String MSTEdge := do
   let a ← j.getArr?
@@ -367,9 +405,9 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let u ← natural (← output.getObjVal? "u")
   let v ← natural (← output.getObjVal? "v")
   let g : WeightedGraph := ⟨adj⟩
-  let accepted := decide (pre g) && (if mode == "tree" then true else
-    decide (u < g.size ∧ v < g.size) &&
-      (if mode == "tree-path" then decide (tree g es) else true))
+  let accepted := if mode == "tree" then decide (pre g)
+    else if mode == "graph-path" then decide (graphWitnessPre g u v)
+    else decide (treeWitnessPre g es u v)
   let result := if mode == "tree" then decide (post g es)
     else if mode == "graph-path" then decide (certificate (graphEdge g) u v p)
     else decide (certificate (edges_contain es) u v p)
