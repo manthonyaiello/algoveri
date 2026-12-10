@@ -374,6 +374,13 @@ def gate_record(cases, evidence, summary):
     if len(batch) != len(keys) or len(heads) != 1 or not heads[0]:
         problems.append("full batch did not run at one head")
     head = heads[0] if len(heads) == 1 else None
+    total_arms = {arm for record in batch for arm in record.get("total_precondition_arms", [])}
+    for key in keys:
+        if key.rsplit("-", 1)[0] in total_arms:
+            records = merged_records([item for item in evidence if item["item"] == key])
+            rejected = [record["id"] for record in records if record.get("pre") is False]
+            if rejected:
+                problems.append("declared total precondition rejected batch cases in " + key + ": " + ", ".join(rejected))
     attempt_deadlines = []
     for item in evidence:
         record = item.get("result", {})

@@ -46,6 +46,10 @@ preconditions. Acceptance, postcondition rejection, malformed-input recovery,
 ambient isolation and both environments' separate exception checks stay mandatory.
 The two environment smokes exercise Lean and original SPARK; a control-arm smoke
 uses the same rules when invoked explicitly through the worker.
+The driver enforces declarations for all three arms against their batch verdicts:
+any `pre: false` from an arm declared total fails the gate, including a control
+verdict. Control declarations therefore assert batch totality; they do not add
+a control smoke to the driver's two environment smokes.
 Action results record `total_precondition_arms` when the set is nonempty;
 a skipped smoke also records `precondition_rejection_skipped: true`.
 The JSON and Markdown smoke summaries retain this evidence. An absent or empty
@@ -320,12 +324,25 @@ Add three files under `difftest/problems/<problem>/` and select it with
    `DiffTest.runJudge`. An original predicate that takes a precondition proof
    is related under that proof. The judge must avoid original sorry-bearing code.
 2. `generator.py`: `generate(seed)` yielding cases with consecutive input
-   indices, `smoke_cases()` yielding IDs `smoke-accept`, `smoke-post`, and
-   `smoke-pre`, error and recovery controls, `machine_bounds(case, bounds)` returning exclusion details, and
-   `encode_spark(cases)` producing the Ada driver's wire format. Smoke verdicts
-   must respectively be `(true,true)`, `(true,false)`, and `(false,null)`;
-   `smoke-malformed` is an error followed by accepted `smoke-after-malformed`.
+   indices, `smoke_cases()` yielding the controls below,
+   `machine_bounds(case, bounds)` returning exclusion details, and
+   `encode_spark(cases)` producing the Ada driver's wire format.
+   `smoke-accept` must return `(true,true)` and `smoke-post` `(true,false)`.
+   Each arm requires `smoke-pre` returning `(false,null)` unless it appears in
+   the optional set `TOTAL_PRECONDITION_ARMS`. The worker omits that case for
+   declared arms; it may be absent from the adapter when both environment-smoke
+   arms declare totality. The gate checks totality against every arm's batch
+   verdicts, including control, and rejects any contrary Pre decision.
+   `smoke-malformed` is an error followed by accepted `smoke-after-malformed`;
    `smoke-ambient` is an additional accepted case for the ambient-variable probe.
+   Both environments' separate exception checks remain required. Rerun passed
+   smokes at the current clean head with
+   `smoke --retry smoke-lean --retry smoke-spark`; all attempts are retained.
+   Cases may specify Boolean `expected_pre` (default `true`). Set it to `false`
+   for near-miss inputs: Lean must reject, its Post oracle is skipped, and a
+   SPARK acceptance is reported as a Pre disagreement. For accepted inputs,
+   `expected_post` or the candidate's equality to `correct` supplies the Post
+   oracle. Lean-rejected inputs and candidate cases are counted separately.
 3. `spark_judge.ada`: the original package's candidate-returning body plus a
    `Judge` procedure, including a weakened control selected by argument
    `control`. Emit `BOUNDS <Int32 first> <Int32 last> <Natural first> <Natural last>`
