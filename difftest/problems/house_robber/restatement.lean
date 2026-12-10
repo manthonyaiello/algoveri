@@ -47,12 +47,12 @@ theorem valid_sublist (houses : List Nat) (len : Nat)
   have sorted : houses.Pairwise (· < ·) := by
     apply List.pairwise_iff_getElem.mpr
     intro i j hi hj hij
-    simpa [List.getD_eq_getElem hi, List.getD_eq_getElem hj] using increasing j i hij hj
+    simpa [List.getD, hi, hj] using increasing j i hij hj
   apply List.sublist_of_subperm_of_pairwise (r := (· < ·))
     (List.subperm_of_subset sorted.nodup ?_) sorted List.pairwise_lt_range
   intro x hx
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
-  exact List.mem_range.mpr (by simpa [List.getD_eq_getElem hi] using h.1 i hi)
+  exact List.mem_range.mpr (by simpa [List.getD, hi] using h.1 i hi)
 
 /-- Enumerate every valid robbery plan by filtering sublists of the index range. -/
 def plans (len : Nat) : List (List Nat) :=
