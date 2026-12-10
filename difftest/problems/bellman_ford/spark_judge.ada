@@ -92,6 +92,7 @@ with Judge_IO;
 with SPARK.Big_Integers;
 procedure Judge is
    use SPARK.Big_Integers;
+   use type Usize, I64;
 
    function Read_Graph return Weighted_Graph is
       Count : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
@@ -161,7 +162,7 @@ procedure Judge is
 
    procedure Check_Paths
      (Graph : Weighted_Graph; Start : Usize; P : Paths.Sequence;
-      Remaining : Natural) is
+      Remaining : Natural) with Ghost is
       Endpoint : constant Usize := Paths.Get (P, Paths.Last (P));
       --  Last vertex in the currently enumerated path.
    begin
@@ -226,7 +227,7 @@ begin
                               if Distances.Element (Result.Dists, V).Present then
                                  declare
                                     P : constant Paths.Sequence :=
-                                      Witness_Path (Graph, Start, Usize (V - 1));
+                                      Witness_Path (Graph, Start, Usize (V - 1)) with Ghost;
                                     --  Attaining path checked by its original postcondition.
                                     pragma Unreferenced (P);
                                  begin
@@ -238,7 +239,8 @@ begin
                              (Graph, Start, Paths.Add (Paths.Empty_Sequence, Start), Size (Graph) + 1);
                         else
                            declare
-                              P : constant Paths.Sequence := Witness_Negative_Cycle (Graph, Start);
+                              P : constant Paths.Sequence := Witness_Negative_Cycle (Graph, Start)
+                                with Ghost;
                               --  Negative closed walk checked by its original postcondition.
                               pragma Unreferenced (P);
                            begin

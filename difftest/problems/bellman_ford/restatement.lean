@@ -26,7 +26,11 @@ theorem pre_equiv (g : WeightedGraph) (start : Nat) :
     refine ⟨?_, hs, hn, ?_⟩
     · intro u hu
       have h := rows ⟨u, hu⟩
-      simpa only [row, Array.mem_toList] using h.1.and h.2.1
+      refine ⟨?_, ?_⟩
+      · intro p hp
+        exact h.1 p (by simpa [row] using hp)
+      · intro p q hp hq he
+        exact h.2.1 p (by simpa [row] using hp) q (by simpa [row] using hq) he
     · rintro u v w ⟨hu, p, hp, hv, hw⟩
       have h := (rows ⟨u, hu⟩).2.2 p (by simpa [row] using hp)
       simpa [hw] using h
@@ -34,8 +38,10 @@ theorem pre_equiv (g : WeightedGraph) (start : Nat) :
     refine ⟨hn, hs, fun u => ?_⟩
     have h := wf u.val u.isLt
     refine ⟨?_, ?_, ?_⟩
-    · simpa only [row, Array.mem_toList] using h.1
-    · simpa only [row, Array.mem_toList] using h.2
+    · intro p hp
+      exact h.1 p (by simpa [row] using hp)
+    · intro p hp q hq he
+      exact h.2 p q (by simpa [row] using hp) (by simpa [row] using hq) he
     · intro p hp
       exact bounds u p.1 p.2 ⟨u.isLt, p, by simpa [row] using hp, rfl, rfl⟩
 
@@ -69,8 +75,13 @@ theorem lookup_eq (v : Nat) (ps : List (Nat × Int)) (p : Nat × Int)
   | nil => simp at hp
   | cons q qs ih =>
     by_cases hq : q.1 = v
-    · simp [lookup, hq, unique q (by simp) hq]
-    · have hmem : p ∈ qs := by simpa [List.mem_cons, hv, hq] using hp
+    · rw [lookup, if_pos hq]
+      exact congrArg Prod.snd (unique q (by simp) hq)
+    · have hmem : p ∈ qs := by
+        rcases List.mem_cons.mp hp with he | hm
+        · subst q
+          exact (hq hv).elim
+        · exact hm
       simp only [lookup, if_neg hq]
       exact ih hmem (fun r hr he => unique r (by simp [hr]) he)
 
@@ -104,8 +115,11 @@ theorem path_equiv (g : WeightedGraph) (p : List Nat) : path g p ↔ g.is_path p
   induction p using List.twoStepInduction with
   | nil => simp [path, WeightedGraph.is_path]
   | singleton u => simp [path, WeightedGraph.is_path]
-  | cons_cons u v rest ih =>
-    simp [path, WeightedGraph.is_path, List.isChain_cons, ← edge_equiv, ← ih]
+  | cons_cons u v rest ih ihcons =>
+    simpa only [path, ne_eq, List.cons_ne_self, not_false_eq_true, true_and,
+      List.isChain_cons_cons, WeightedGraph.is_path, List.length_cons,
+      Nat.add_pos_left, and_true] using
+      and_congr (edge_equiv g u v) (ihcons v)
 
 /-- A valid path's original relational weight is the computed weight. -/
 theorem cost_equiv (g : WeightedGraph) (wf : g.well_formed) (p : List Nat)
@@ -113,19 +127,19 @@ theorem cost_equiv (g : WeightedGraph) (wf : g.well_formed) (p : List Nat)
   induction p using List.twoStepInduction generalizing w with
   | nil => simp [path] at hp
   | singleton u => simp [WeightedGraph.path_has_weight, cost]
-  | cons_cons u v rest ih =>
+  | cons_cons u v rest ih ihcons =>
     have hc : edge g u v ∧ (v :: rest).IsChain (edge g) := by
       simpa [List.isChain_cons] using hp.2
     have ep : edge g u v := hc.1
     have tail : path g (v :: rest) := ⟨by simp, hp.2.tail⟩
     constructor
     · rintro ⟨we, wr, he, hr, hw⟩
-      rw [ih tail wr] at hr
+      rw [ihcons v tail wr] at hr
       rw [← edgeWeight_eq g wf u v we he, hr] at hw
       exact hw
     · intro hw
       obtain ⟨we, he⟩ := (edge_equiv g u v).mp ep
-      refine ⟨we, cost g (v :: rest), he, (ih tail _).mpr rfl, ?_⟩
+      refine ⟨we, cost g (v :: rest), he, (ihcons v tail _).mpr rfl, ?_⟩
       simpa [cost, edgeWeight_eq g wf u v we he] using hw
 
 /-- Enumerate all vertex lists up to the supplied length. -/
@@ -137,19 +151,39 @@ def words (n : Nat) : Nat → List (List Nat)
 def walks (g : WeightedGraph) (k : Nat) : List (List Nat) :=
   (words g.size k).filter (fun p => decide (path g p))
 
-/-- Check finite attainments and one-edge extensions for a distance result. -/
-def somePost (g : WeightedGraph) (start : Nat) (ds : List (Option Int)) : Prop :=
-  ds.length = g.size ∧
-  (∀ v : Fin g.size, match ds.getD v.val none with
+/-- Check an optional distance's finite attaining witness. -/
+def attains (g : WeightedGraph) (start v : Nat) (distance : Option Int) : Prop :=
+  match distance with
     | none => True
     | some d => ∃ p ∈ walks g (g.size + 1), p.head? = some start ∧
-        p.getLast? = some v.val ∧ cost g p = d) ∧
-  (∀ p ∈ walks g (g.size + 2), p.head? = some start →
-    match p.getLast? with
+        p.getLast? = some v ∧ cost g p = d
+
+/-- Decide an optional distance's finite witness search. -/
+instance attainsDecidable (g : WeightedGraph) (start v : Nat) (distance : Option Int) :
+    Decidable (attains g start v distance) := by
+  cases distance <;> simp only [attains] <;> infer_instance
+
+/-- Check whether a path's endpoint has a distance bounded by its weight. -/
+def below (g : WeightedGraph) (ds : List (Option Int)) (p : List Nat) : Prop :=
+  match p.getLast? with
     | none => False
     | some v => match ds.getD v none with
       | none => False
-      | some d => d ≤ cost g p)
+      | some d => d ≤ cost g p
+
+/-- Decide the finite endpoint and distance lookup. -/
+instance belowDecidable (g : WeightedGraph) (ds : List (Option Int)) (p : List Nat) :
+    Decidable (below g ds p) := by
+  unfold below
+  split
+  · infer_instance
+  · split <;> infer_instance
+
+/-- Check finite attainments and one-edge extensions for a distance result. -/
+def somePost (g : WeightedGraph) (start : Nat) (ds : List (Option Int)) : Prop :=
+  ds.length = g.size ∧
+  (∀ v : Fin g.size, attains g start v (ds.getD v.val none)) ∧
+  (∀ p ∈ walks g (g.size + 2), p.head? = some start → below g ds p)
 
 /-- Check for a negative closed walk within the finite cycle budget. -/
 def nonePost (g : WeightedGraph) : Prop :=
