@@ -55,6 +55,7 @@ def generate(seed=232):
     fixtures = [([[]], 0, "singleton"), ([[], []], 0, "unreachable"),
                 ([[(1, 1)], []], 0, "edge"), ([[(1, 0)], [(0, 0)]], 0, "zero-cycle"),
                 ([[(1, 1), (2, 1)], [(2, 0)], []], 0, "equal-paths"),
+                ([[(1, 1), (2, 1)], [(2, 1)], []], 0, "longer-attained-path"),
                 ([[(0, 100000)]], 0, "weight-upper-bound"),
                 ([[(1, 1), (1, 1)], []], 0, "identical-duplicate"),
                 ([[(1, 0), (1, 1)], []], 0, "conflicting-duplicate"),
