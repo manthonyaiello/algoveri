@@ -23,13 +23,16 @@ def graph(adj, s=0, t=1):
 def flow_values(adj, s, t):
     """Enumerate conserved flows independently using explicit integer matrices."""
     n = len(adj)
-    edges = [(u, v, c) for u, row in enumerate(adj) for v, c in row]
+    capacities = {}
+    for u, row in enumerate(adj):
+        for v, c in row:
+            capacities[u, v] = max(capacities.get((u, v), 0), c)
+    edges = [(u, v, c) for (u, v), c in capacities.items()]
     values = set()
     for amounts in itertools.product(*(range(c + 1) for _, _, c in edges)):
-        incoming, outgoing = [0] * n, [0] * n
-        for (u, v, _), amount in zip(edges, amounts):
-            outgoing[u] += amount
-            incoming[v] += amount
+        flow = {(u, v): amount for (u, v, _), amount in zip(edges, amounts)}
+        outgoing = [sum(flow[u, v] for v, _ in row) for u, row in enumerate(adj)]
+        incoming = [sum(flow.get((v, u), 0) for v in range(n)) for u in range(n)]
         if all(incoming[u] == outgoing[u] for u in range(n) if u not in (s, t)):
             values.add(outgoing[s] - incoming[s])
     return values
@@ -59,7 +62,8 @@ def generate(seed=238):
                 ([[(1, 1), (2, 1)], [(2, 1)], []], 0, 2, "two-paths"),
                 ([[], [(0, 2)]], 0, 1, "negative-feasible-value"),
                 ([[(1, 1)], [(2, 1)], [(0, 1)]], 0, 2, "cycle"),
-                ([[(2, 1), (1, 1)], [(0, 1)], []], 1, 2, "permuted-edges")]
+                ([[(2, 1), (1, 1)], [(0, 1)], []], 1, 2, "permuted-edges"),
+                ([[(1, 1), (1, 1)], []], 0, 1, "duplicate-identical-edge")]
     inputs = [(adj, s, t, tag, True) for adj, s, t, tag in fixtures]
     rng = random.Random(seed)
     while len(inputs) < 64:
@@ -72,7 +76,7 @@ def generate(seed=238):
         inputs.append((adj, s, t, "generated", True))
     invalid = [([[(2, 1)], []], 0, 1, "target-outside-graph"),
                ([[(1, 0), (1, 1)], []], 0, 1, "duplicate-target-distinct-capacities"),
-               ([[(1, 1), (1, 1)], []], 0, 1, "duplicate-identical-edge"),
+               ([[]], 0, 1, "single-vertex"),
                ([[(1, -1)], []], 0, 1, "negative-capacity"),
                ([[(1, 100001)], []], 0, 1, "capacity-above-limit"),
                ([[] for _ in range(1001)], 0, 1, "size-above-limit"),

@@ -24,7 +24,12 @@ theorem pre_equiv (g : CapacityGraph) (s t : Nat) :
   · rintro ⟨hw, ⟨hn, hc⟩, hs, ht, hst⟩
     refine ⟨?_, ⟨hn, ?_⟩, hs, ht, hst⟩
     · intro u hu
-      simpa [row] using hw ⟨u, hu⟩
+      have hh := hw ⟨u, hu⟩
+      refine ⟨?_, ?_⟩
+      · intro p hp
+        exact hh.1 p (by simpa [row] using hp)
+      · intro p q hp hq heq
+        exact hh.2 p (by simpa [row] using hp) q (by simpa [row] using hq) heq
     · intro u v c h
       rcases h with ⟨hu, p, hp, hv, hcap⟩
       subst v; subst c
@@ -32,7 +37,12 @@ theorem pre_equiv (g : CapacityGraph) (s t : Nat) :
   · rintro ⟨hw, ⟨hn, hc⟩, hs, ht, hst⟩
     refine ⟨?_, ⟨hn, ?_⟩, hs, ht, hst⟩
     · intro u
-      simpa [row] using hw u.val u.isLt
+      have hh := hw u.val u.isLt
+      refine ⟨?_, ?_⟩
+      · intro p hp
+        exact hh.1 p (by simpa [row] using hp)
+      · intro p hp q hq heq
+        exact hh.2 p q (by simpa [row] using hp) (by simpa [row] using hq) heq
     · intro u p hp
       exact hc u p.1 p.2 ⟨u.isLt, p, by simpa [row] using hp, rfl, rfl⟩
 
@@ -96,7 +106,7 @@ theorem valid_equiv (g : CapacityGraph) (s t : Nat) (a : Table g) :
     refine ⟨?_, fun u => hk u u.isLt⟩
     intro u v hpos
     rcases (hc u v).1 hpos with ⟨c, ⟨_, p, hp, hv, hcap⟩, hle⟩
-    exact ⟨p, by simpa [row] using hp, hv, by simpa [hcap] using hle⟩
+    exact ⟨p, by simpa [row] using hp, hv, by simpa [FlowMap.get, hcap] using hle⟩
 
 /-- A valid flow has no nonzero coordinates outside the finite vertex set. -/
 theorem support_bound (g : CapacityGraph) (f : FlowMap)
