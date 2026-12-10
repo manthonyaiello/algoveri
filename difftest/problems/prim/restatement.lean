@@ -3,7 +3,8 @@
 namespace DiffTest
 
 /-- Compare the stored fields of candidate edges. -/
-deriving instance DecidableEq for MSTEdge
+instance mstEdgeDecidableEq : DecidableEq MSTEdge := fun a b =>
+  decidable_of_iff (a.u = b.u ∧ a.v = b.v ∧ a.w = b.w) (by cases a; cases b; simp)
 
 /-- Enumerate an adjacency row as a list. -/
 def row (g : WeightedGraph) (u : Nat) := (g.adj.getD u #[]).toList
@@ -19,12 +20,14 @@ instance edgeDecidable (g : WeightedGraph) (u v : Nat) (w : Int) :
 /-- Stored-edge membership agrees with the original existential. -/
 theorem edge_equiv (g : WeightedGraph) (u v : Nat) (w : Int) :
     edge g u v w ↔ g.has_edge u v w := by
-  simp only [edge, row, WeightedGraph.has_edge, Array.mem_toList]
+  simp only [edge, row, WeightedGraph.has_edge]
   constructor
   · rintro ⟨hu, hp⟩
-    exact ⟨hu, (v,w), hp, rfl, rfl⟩
+    exact ⟨hu, (v,w), by simpa using hp, rfl, rfl⟩
   · rintro ⟨hu, p, hp, hv, hw⟩
-    exact ⟨hu, by simpa [Prod.ext hv hw] using hp⟩
+    have he : p = (v,w) := Prod.ext hv hw
+    subst p
+    exact ⟨hu, by simpa using hp⟩
 
 /-- Decide the original bounds and equality-based row simplicity. -/
 def formed (g : WeightedGraph) : Prop :=
@@ -38,12 +41,14 @@ instance formedDecidable (g : WeightedGraph) : Decidable (formed g) :=
 
 /-- Finite row checks preserve the original treatment of repeated entries. -/
 theorem formed_equiv (g : WeightedGraph) : formed g ↔ g.well_formed := by
-  simp only [formed, WeightedGraph.well_formed, row, Array.mem_toList]
+  simp only [formed, WeightedGraph.well_formed, row]
   constructor
   · intro h u hu
-    exact ⟨(h ⟨u,hu⟩).1, fun p q hp hq => (h ⟨u,hu⟩).2 p hp q hq⟩
+    exact ⟨by simpa using (h ⟨u,hu⟩).1,
+      fun p q hp hq => (h ⟨u,hu⟩).2 p (by simpa using hp) q (by simpa using hq)⟩
   · intro h u
-    exact ⟨(h u u.isLt).1, fun p hp q hq => (h u u.isLt).2 p q hp hq⟩
+    exact ⟨by simpa using (h u u.isLt).1,
+      fun p hp q hq => (h u u.isLt).2 p q (by simpa using hp) (by simpa using hq)⟩
 
 /-- Decide size and weight limits on the stored adjacency entries. -/
 def bounded (g : WeightedGraph) : Prop :=
@@ -159,7 +164,7 @@ theorem connected_equiv (n : Nat) (r : Nat → Nat → Prop)
   have backward : ∀ u v : Fin n, (finiteGraph n r).Reachable u v →
       Relation.ReflTransGen r u.val v.val := by
     intro u v h
-    have h' := (SimpleGraph.reachable_iff_reflTransGen _ _ _).mp h
+    have h' := (SimpleGraph.reachable_iff_reflTransGen _ _).mp h
     induction h' with
     | refl => exact .refl
     | @tail v w huv hvw ih =>
@@ -285,7 +290,7 @@ def words (alphabet : List MSTEdge) : Nat → List (List MSTEdge)
 theorem words_equiv (a : List MSTEdge) (n : Nat) (es : List MSTEdge) :
     es ∈ words a n ↔ es.length = n ∧ ∀ e ∈ es, e ∈ a := by
   induction n generalizing es with
-  | zero => simp [words]
+  | zero => cases es <;> simp [words]
   | succ n ih =>
     cases es with
     | nil => simp [words]
