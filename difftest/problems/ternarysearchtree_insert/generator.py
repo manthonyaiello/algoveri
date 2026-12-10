@@ -57,6 +57,35 @@ def valid(tree):
             and all(word[0] > value for word in view(right)))
 
 
+def deep_order_cases():
+    """Place an ancestor-order violation two edges below its lateral child."""
+    return [(node(128, True, left=node(64, True, right=node(96, True, right=node(160, True)))),
+             "deep-left-order"),
+            (node(128, True, right=node(192, True, left=node(160, True, left=node(96, True)))),
+             "deep-right-order")]
+
+
+def node_paths(tree, path=()):
+    """Enumerate present nodes with their child-field paths."""
+    if tree is not None:
+        yield path, tree
+        for child in (2, 3, 4):
+            yield from node_paths(tree[child], (*path, child))
+
+
+def pruning_candidate(tree, child, below_root):
+    """Add an empty leaf at a vacant child field at the requested depth class."""
+    for path, subtree in node_paths(tree):
+        if bool(path) == below_root and subtree[child] is None:
+            candidate = copy.deepcopy(tree)
+            target = candidate
+            for step in path:
+                target = target[step]
+            target[child] = node(0)
+            return candidate
+    return None
+
+
 def smoke_cases():
     """Exercise contract rejection, malformed input and protocol recovery."""
     initial = {"tree": node(1, True), "key": ["2"]}
@@ -76,10 +105,13 @@ def generate(seed=221):
                 ({(1,)}, (1,)), ({(0,), (255,)}, (128,)),
                 ({(1,), (1, 2), (1, 2, 3)}, (1, 2)),
                 ({(1, 2), (1, 3), (2, 0)}, (1,)),
-                ({(0, 0), (255, 255)}, (0, 255))]
+                ({(0, 0), (255, 255)}, (0, 255)),
+                ({(64,), (96,), (160,)}, (128,)),
+                ({(96,), (160,), (192,)}, (128,)),
+                ({(128,)}, (128, 64))]
     inputs = [(shaped(words, rng.choice(["balanced", "left", "right"])), key, "fixture")
               for words, key in fixtures]
-    for _ in range(60):
+    for _ in range(52):
         words = {tuple(rng.choice([0, 1, 2, 3, 127, 254, 255])
                        for _ in range(rng.randrange(1, 5))) for _ in range(rng.randrange(9))}
         key = rng.choice(sorted(words)) if words and rng.randrange(3) == 0 else tuple(
@@ -95,27 +127,40 @@ def generate(seed=221):
                    (node(1, True, left=node(2, True)), (1,), "left-order"),
                    (node(1, True, right=node(0, True)), (1,), "right-order"),
                    (node(1, True, mid=node(256, True)), (1,), "deep-byte")])
+    inputs.extend((tree, (128,), tag) for tree, tag in deep_order_cases())
+    for child, side in ((2, "left"), (3, "mid"), (4, "right")):
+        tree = pruning_candidate(node(128, True, mid=node(64, True)), child, True)
+        inputs.append((tree, (128,), "deep-pruning-" + side))
     for index, (tree, key, origin) in enumerate(inputs):
         expected_pre = valid(tree) and not empty(tree) and bool(key) and all(0 <= k < 256 for k in key)
         expected = view(tree) | ({key} if key else set())
         correct = shaped(expected) or node(0)
         candidates = [(shaped(expected, style) or node(0), "correct-" + style)
                       for style in ("balanced", "left", "right")]
-        candidates.extend([(tree or node(0), "unchanged"), (node(0), "empty-output")])
+        candidates.append((node(0), "empty-output"))
+        if key not in view(tree):
+            candidates.append((tree or node(0), "unchanged"))
         if expected:
-            lost = min(expected)
+            lost = min(expected - {key}) if expected - {key} else min(expected)
             candidates.append((shaped(expected - {lost}) or node(0), "lost-key"))
             duplicated = copy.deepcopy(correct)
-            duplicated[2] = copy.deepcopy(correct)
-            candidates.append((duplicated, "ordering-same-view"))
-            for child, tag in [(2, "pruning-left"), (3, "pruning-mid"), (4, "pruning-right")]:
-                pruned = copy.deepcopy(correct)
-                if pruned[child] is None:
-                    pruned[child] = node(0)
-                    candidates.append((pruned, tag))
-            outside = copy.deepcopy(correct)
-            outside[2] = node(256, False, left=outside[2])
-            candidates.append((outside, "output-byte"))
+            side = "left" if index % 2 == 0 else "right"
+            duplicated[2 if side == "left" else 4] = copy.deepcopy(correct)
+            candidates.append((duplicated, "ordering-" + side + "-same-view"))
+            for deep, tag in deep_order_cases():
+                if view(deep) == expected:
+                    candidates.append((deep, tag))
+            children = (2, 3, 4) if expected == {(128,), (128, 64)} else (2 + index % 3,)
+            for child in children:
+                side = {2: "left", 3: "mid", 4: "right"}[child]
+                for below_root, depth in ((False, "root"), (True, "deep")):
+                    pruned = pruning_candidate(correct, child, below_root)
+                    if pruned is not None:
+                        candidates.append((pruned, "pruning-" + depth + "-" + side))
+            if index < 3:
+                outside = copy.deepcopy(correct)
+                outside[2] = node(256, False, left=outside[2])
+                candidates.append((outside, "output-byte"))
         extra = next((i,) for i in range(256) if (i,) not in expected)
         candidates.append((shaped(expected | {extra}), "extra-key"))
         unique = {}
