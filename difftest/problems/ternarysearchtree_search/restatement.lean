@@ -15,10 +15,19 @@ def keys (t : Node) : Finset (List Int) :=
 theorem keys_membership (t : Node) (s : List Int) : s ∈ keys t ↔ s ∈ view t := by
   cases t with
   | mk v b l m r =>
-    rw [keys, view]
+    rw [keys.eq_def, view]
     cases l <;> cases m <;> cases r <;>
       simp [Node.left, Node.mid, Node.right, Node.val, Node.is_end, keys_membership]
 termination_by sizeOf t
+
+/-- Require a nonempty key whose first character satisfies the given relation. -/
+def headBound (relation : Int → Int → Prop) (v : Int) (s : List Int) : Prop :=
+  match s with | [] => False | x :: _ => relation x v
+
+/-- Decide a first-character relation by inspecting the concrete key. -/
+instance headBoundDecidable (relation : Int → Int → Prop) [DecidableRel relation]
+    (v : Int) (s : List Int) : Decidable (headBound relation v s) := by
+  cases s <;> unfold headBound <;> infer_instance
 
 /-- Decide recursive validity and pruning with finite child-key checks. -/
 def valid (t : Node) : Bool :=
@@ -27,11 +36,11 @@ def valid (t : Node) : Bool :=
     decide (0 ≤ v ∧ v < 256) &&
     (match l with
      | some c => valid c && !is_empty_node c &&
-       decide (∀ s ∈ keys c, match s with | [] => False | x :: _ => x < v)
+       decide (∀ s ∈ keys c, headBound (· < ·) v s)
      | none => true) &&
     (match r with
      | some c => valid c && !is_empty_node c &&
-       decide (∀ s ∈ keys c, match s with | [] => False | x :: _ => x > v)
+       decide (∀ s ∈ keys c, headBound (· > ·) v s)
      | none => true) &&
     (match m with | some c => valid c && !is_empty_node c | none => true)
 
@@ -39,10 +48,10 @@ def valid (t : Node) : Bool :=
 theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
   cases t with
   | mk v b l m r =>
-    rw [valid, well_formed]
+    rw [valid.eq_def, well_formed]
     cases l <;> cases m <;> cases r <;>
       simp [Node.left, Node.mid, Node.right, Node.val, valid_equiv,
-        keys_membership, and_assoc]
+        keys_membership, headBound, and_assoc]
 termination_by sizeOf t
 
 /-- Decide root validity, pruning and the byte range of every key element. -/
