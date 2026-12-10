@@ -11,8 +11,8 @@ DESCRIPTION = {
                       "exercise both precondition bounds. The 100000-element zero list "
                       "uses candidate -1, refuted by its empty interval. "
                       "I32/I64 representation bounds follow Verus and are listed separately.",
-    "control": "The weakened control retains the original length precondition and every "
-               "interval upper bound, dropping attainment of the candidate by an interval.",
+    "control": "The weakened control judges the original length precondition and every "
+               "interval upper bound.",
 }
 
 

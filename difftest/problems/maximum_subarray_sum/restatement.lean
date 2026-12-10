@@ -1,4 +1,4 @@
-/-! Finite interval decisions for the unchanged maximum-subarray contracts. -/
+/-! Finite interval decisions for maximum-subarray contracts. -/
 
 namespace DiffTest
 

@@ -32,7 +32,7 @@ procedure Judge is
          (for all I in 0 .. Vectors.Last_Index (Seq) =>
             (for all J in I .. Vectors.Last_Index (Seq) =>
                Spec_Sum (Seq, I, J) <= Numbers.To_Big_Integer (Weak'Result)));
-   --  Judge an upper bound with unrestricted attainment.
+   --  Judge every interval upper bound.
 
    function Weak (Seq : Vectors.Vector) return I64 is
    begin
