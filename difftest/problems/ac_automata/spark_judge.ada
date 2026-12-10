@@ -49,6 +49,7 @@ procedure Judge is
    begin
       if Marker = "R" then
          Value := U8'Value (Ada.Text_IO.Get_Line);
+         return Byte_Vectors.To_Vector (Value, Byte_Vectors.Capacity_Range (Count));
       elsif Marker /= "N" then
          raise Constraint_Error;
       end if;
@@ -76,6 +77,7 @@ procedure Judge is
    begin
       if Marker = "R" then
          Value := Read_Bytes;
+         return Pattern_Vectors.To_Vector (Value, Pattern_Vectors.Capacity_Range (Count));
       elsif Marker /= "N" then
          raise Constraint_Error;
       end if;
