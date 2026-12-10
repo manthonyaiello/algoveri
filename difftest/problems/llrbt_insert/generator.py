@@ -136,8 +136,37 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": initial, "candidate": correct}]
 
 
+def nested_near_misses():
+    """Yield nested input failures, each isolating one complete LLRBT conjunct."""
+    fixtures = [
+        ([False, "40", [False, "20", [True, "20", None, None], None],
+          [False, "60", None, None]], "pre-nested-duplicate", (False, True, True)),
+        ([False, "40", [False, "20", None, None],
+          [False, "60", [True, "70", None, None], None]],
+         "pre-right-subtree-ordering", (False, True, True)),
+        ([False, "80", [True, "40", [False, "20", None, None],
+          [False, "60", [True, "30", None, None], None]],
+          [False, "100", None, None]], "pre-nested-ancestor-bound", (False, True, True)),
+        ([False, "40", [False, "20", None, None],
+          [False, "60", None, [True, "70", None, None]]],
+         "pre-nested-right-red", (True, True, False)),
+        ([False, "40", [False, "20", None, None],
+          [False, "60", [False, "50", None, None], None]],
+         "pre-nested-black-height", (True, False, True)),
+    ]
+    for tree, tag, expected in fixtures:
+        checks = (ordered(tree), height(tree) != -1, red_properties(tree))
+        root = int(tree[1])
+        root_ordered = (all(value < root for value in members(tree[2]))
+                        and all(value > root for value in members(tree[3])))
+        root_red = not red(tree[3]) and not (red(tree[2]) and red(tree[2][2]))
+        if checks != expected or not root_ordered or not root_red:
+            raise ValueError("nested near miss must isolate its recursive invariant: " + tag)
+        yield tree, root, tag
+
+
 def generate(seed=215):
-    """Yield eighty inputs, including independent invariant near misses and bounds."""
+    """Yield seeded inputs with root and nested invariant near misses and bounds."""
     high = 2**64 - 1
     rng = random.Random(seed)
     fixtures = [([], 0), ([], -1), ([], high + 1), ([0], 0), ([0], 1),
@@ -159,6 +188,7 @@ def generate(seed=215):
         values = sorted(rng.sample(range(32), rng.randrange(5)))
         value = rng.choice(values + [rng.randrange(32), 0, high])
         inputs.append((deepcopy(rng.choice(list(outputs(values)))), value, "generated"))
+    inputs.extend(nested_near_misses())
     for index, (tree, value, origin) in enumerate(inputs):
         values = sorted(set(members(tree)) | {value})
         alternatives = list(outputs(values))
