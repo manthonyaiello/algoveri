@@ -8,8 +8,8 @@ DESCRIPTION = {
                       "List positions map to one-based SPARKlib vectors. Counts range from zero to amount. "
                       "The SPARK adapter enumerates those vectors, executes every applicable lower-bound "
                       "lemma contract, and supplies an exact-count witness to Witness_Counts. "
-                      "generate(include_near_misses=True) enables Lean-invalid boundary inputs; "
-                      "they are disabled pending the shared comparator update.",
+                      "The population includes Lean-invalid inputs at each precondition boundary "
+                      "with expected_pre false, plus out-of-U64 scalar near-misses.",
     "control": "The weakened control retains witness attainment and impossibility, "
                "dropping only the lower bound on the reported number of coins.",
 }
@@ -41,8 +41,8 @@ def smoke_cases():
     return cases
 
 
-def generate(seed=177, include_near_misses=False):
-    """Yield deterministic valid inputs and optionally each rejected boundary class."""
+def generate(seed=177, include_near_misses=True):
+    """Yield deterministic candidates and precondition boundary inputs."""
     fixtures = [([1], 0), ([1], 1), ([2], 1), ([2], 2), ([1, 2], 2),
                 ([1, 2, 5], 7), ([2, 4], 7), ([2, 4], 8), ([3, 3], 6),
                 ([1, 1, 1], 3), ([2, 3], 6), ([3, 4], 6), ([5, 7], 1),
