@@ -28,7 +28,7 @@ class CompatibilityTests(unittest.TestCase):
         (target / "generator.py").write_text("")
         (target / "restatement.lean").write_text("namespace DiffTest\nend DiffTest\n")
         for name in ("difftest/lean_baseline/check.py", "difftest/harness/worker.py",
-                     "difftest/harness/exception_check.lean"):
+                     "difftest/harness/run.py", "difftest/harness/exception_check.lean"):
             shutil.copyfile(worker.ROOT / name, root / name)
 
     def mocked_lean(self, root, problem="bubble_sort"):
