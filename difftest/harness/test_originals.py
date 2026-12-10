@@ -107,7 +107,9 @@ class AxiomAuditTests(unittest.TestCase):
                   '     Ghost => SPARKlib_Full, Pre => X >= 0,\n'
                   '     post => X = 0, Contract_Cases => (others => X = 0);\n'
                   'end SPARK.Probe;\n')
-        self.assertEqual(worker.library_output_levels(source), worker.LIBRARY_OUTPUT_POLICY + source)
+        expected = source.replace('package SPARK.Probe is',
+                                  'package SPARK.Probe is\n' + worker.LIBRARY_OUTPUT_POLICY)
+        self.assertEqual(worker.library_output_levels(source), expected)
 
     def test_missing_or_duplicate_audits_fail(self):
         """Ordinary axiom printouts cannot substitute for boundary audits."""
@@ -276,7 +278,9 @@ class GhostOriginalTests(unittest.TestCase):
                 self.assertIn("sparklib/src/full/spark-contract_probe.ads", library["source_sha256"])
             if generic_probe:
                 name = "sparklib/src/full/spark-generic_contract_probe.ads"
-                expected = worker.LIBRARY_OUTPUT_POLICY + (root / name).read_text()
+                expected = (root / name).read_text().replace(
+                    'package SPARK.Generic_Contract_Probe with SPARK_Mode is',
+                    'package SPARK.Generic_Contract_Probe with SPARK_Mode is\n' + worker.LIBRARY_OUTPUT_POLICY)
                 self.assertEqual(worker.digest(expected.encode()), library["runtime_source_sha256"][name])
             verdicts = [(v["pre"], v["post"]) for v in result["verdicts"]]
             if ghost_post:

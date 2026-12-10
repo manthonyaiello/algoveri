@@ -47,7 +47,13 @@ def library_output_levels(source):
                                             masked, re.IGNORECASE))
     for start, end in reversed(spans):
         source = source[:start] + "Difftest_Library_Post" + source[end:]
-    return (LIBRARY_OUTPUT_POLICY if untagged else "") + source
+    if untagged:
+        package = re.search(r"\bpackage\s+(?:body\s+)?[\w.]+\b.*?\bis\b", masked,
+                            re.IGNORECASE | re.DOTALL)
+        if not package:
+            raise ValueError("library output policy requires a package unit")
+        source = source[:package.end()] + "\n" + LIBRARY_OUTPUT_POLICY + source[package.end():]
+    return source
 
 
 def axiom_audit(output):
@@ -97,7 +103,7 @@ def runtime_library(work, sparklib):
             "source_sha256": source_hashes,
             "runtime_source_sha256": runtime_hashes,
             "output_level_overlay": "SPARKlib-tagged Post/Contract_Cases/Refined_Post => Difftest_Library_Post",
-            "untagged_output_overlay": "library sources with untagged output aspects prepend LIBRARY_OUTPUT_POLICY",
+            "untagged_output_overlay": "library packages with untagged output aspects contain LIBRARY_OUTPUT_POLICY",
             "source_selection": {"SPARK": "sparklib/src/spark__exec.ads"}}
 
 
