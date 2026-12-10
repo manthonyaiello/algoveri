@@ -8,8 +8,7 @@ DESCRIPTION = {
                       "Lean result Nat maps to Usize (Unsigned_64); oversized offsets are exclusions. "
                       "Array positions map to vector index i + 1; match offsets stay zero-based. "
                       "Repeated-byte objects expand exactly in both adapters. "
-                      "Precondition near-misses are available with generate(include_pre_near_misses=True) "
-                      "and await comparator support in #239.",
+                      "Size boundaries exercise acceptance at 999999 and rejection at 1000000.",
     "control": "The weakened control executes the original soundness contract but omits "
                "the completeness lemma checks. Missing matches expose the weakening.",
 }
@@ -38,8 +37,8 @@ def matches(haystack, needle):
             if i + len(needle) <= len(haystack) and haystack[i:i + len(needle)] == needle]
 
 
-def generate(seed=184, include_pre_near_misses=False):
-    """Yield eighty valid inputs and optional independent size-conjunct near misses."""
+def generate(seed=184, include_pre_near_misses=True):
+    """Yield byte-pattern candidates and independent size-boundary decisions."""
     fixtures = [([], []), ([], [0]), ([0], []), ([0], [0]), ([0], [1]),
                 ([0, 0, 0], [0, 0]), ([1, 2, 1, 2, 1], [1, 2, 1]),
                 ([255, 0, 255], [255]), ([0, 255], [0, 255]),
@@ -83,8 +82,18 @@ def generate(seed=184, include_pre_near_misses=False):
             value[field] = repeated(1000000)
             yield {"schema": 1, "problem": "kmp", "id": f"i{index:03d}-pre",
                    "input_index": index, "seed": seed, "input": value,
-                   "candidate": [], "correct": [], "expected_post": False,
+                   "candidate": [], "correct": [], "expected_pre": False,
                    "tags": ["pre-near-miss", field + "-size"]}
+    boundaries = [({"haystack": repeated(999999), "needle": ["1"]}, [], "haystack-size"),
+                  ({"haystack": [], "needle": repeated(999999)}, [], "needle-size"),
+                  ({"haystack": repeated(999999), "needle": repeated(999999)},
+                   ["0"], "both-sizes")]
+    for index, (value, candidate, tag) in enumerate(boundaries, 82 if include_pre_near_misses else 80):
+        yield {"schema": 1, "problem": "kmp", "id": f"i{index:03d}-limit",
+               "input_index": index, "seed": seed, "input": value,
+               "candidate": candidate, "correct": candidate,
+               "expected_pre": True, "expected_post": True,
+               "tags": ["pre-boundary-accept", tag, "correct"]}
 
 
 def machine_bounds(case, bounds):

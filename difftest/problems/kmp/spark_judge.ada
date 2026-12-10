@@ -48,9 +48,7 @@ procedure Judge is
             Value : constant U8 := U8'Value (Ada.Text_IO.Get_Line);
             --  Byte repeated at each position.
          begin
-            for I in 1 .. Size loop
-               Byte_Vectors.Append (Result, Value);
-            end loop;
+            Byte_Vectors.Append (Result, Value, Byte_Vectors.Capacity_Range (Size));
          end;
       elsif Mode = "A" then
          for I in 1 .. Size loop
@@ -67,11 +65,13 @@ procedure Judge is
 
    procedure Check_Complete (Haystack, Needle : Byte_Vectors.Vector) is
    begin
-      for I in 0 .. Byte_Vectors.Last_Index (Haystack) loop
-         if Matches_At (Haystack, Needle, To_Big_Integer (I)) then
-            Lemma_Complete (Haystack, Needle, To_Big_Integer (I));
-         end if;
-      end loop;
+      if Byte_Vectors.Last_Index (Needle) <= Byte_Vectors.Last_Index (Haystack) then
+         for I in 0 .. Byte_Vectors.Last_Index (Haystack) - Byte_Vectors.Last_Index (Needle) loop
+            if Matches_At (Haystack, Needle, To_Big_Integer (I)) then
+               Lemma_Complete (Haystack, Needle, To_Big_Integer (I));
+            end if;
+         end loop;
+      end if;
    end Check_Complete;
 
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
