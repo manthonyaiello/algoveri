@@ -23,7 +23,7 @@ theorem segmentCheck_equiv (t : Node) : segmentCheck t = true ↔ is_segment_tre
     cases left with
     | none =>
       cases right <;> simp [segmentCheck, is_segment_tree, Node.low, Node.high, Node.val,
-        Node.left, Node.right]
+        Node.left, Node.right, and_assoc]
     | some left =>
       cases right with
       | none =>
@@ -32,7 +32,8 @@ theorem segmentCheck_equiv (t : Node) : segmentCheck t = true ↔ is_segment_tre
         rw [segmentCheck, is_segment_tree]
         simp only [Node.low, Node.high, Node.val, Node.left, Node.right,
           Bool.and_eq_true, decide_eq_true_eq, segmentCheck_equiv left,
-          segmentCheck_equiv right, and_assoc]
+          segmentCheck_equiv right, and_assoc] <;>
+          simp only [decide_eq_true_eq, and_assoc]
 termination_by sizeOf t
 decreasing_by all_goals simp_wf; omega
 
