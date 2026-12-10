@@ -52,7 +52,8 @@ def generate(seed=201, include_pre_misses=True):
     fixtures = [[0], [1], [high], [-1], [high + 1], [1, 0], [1, 1],
                 [3, 2, 1], [5, 4, 3, 2, 1], [3, 3, 3, 2, 2, 1],
                 [high, high, 0], [1, 0, -1], [high + 1, high, 0],
-                [0] * 1023, [0] * 1024, [4, 4, 4, 4]]
+                [0] * 1023, [0] * 1024, [4, 4, 4, 4],
+                [5, 3, 4, 1, 2], [9, 7, 8, 1, 2, 5, 6]]
     rng = random.Random(seed)
     inputs = [(xs, "fixture") for xs in fixtures]
     for _ in range(48):
@@ -78,7 +79,8 @@ def generate(seed=201, include_pre_misses=True):
         sibling = list(remaining)
         if len(sibling) >= 3:
             sibling[1], sibling[2] = sibling[2], sibling[1]
-            alternatives.append((candidate(sibling, maximum), "sibling-permutation"))
+            tag = "correct-sibling-permutation" if ordered(sibling) else "sibling-ordering-violation"
+            alternatives.append((candidate(sibling, maximum), tag))
         if len(set(remaining)) >= 2:
             alternatives.append((candidate(sorted(remaining), maximum), "ordering-violation"))
         alternatives.extend([
