@@ -10,14 +10,50 @@ DESCRIPTION = {
                       "are listed as machine bounds. Ragged rows retain their lengths; "
                       "Lean getD supplies zeros at missing positions. Some outputs "
                       "retain arbitrary natural entries. None checks every binary "
-                      "assignment through the original SPARK ghost lemma with assertions enabled.",
-    "control": "The weakened variant retains the original input predicate and drops "
-               "both the successful-assignment check and the no-solution lemma calls.",
+                      "assignment through the original SPARK ghost lemma with assertions enabled."
+                      "\n\n### Contract classification"
+                      "\n\nRagged matrices are **(b) genuine Lean outliers**. "
+                      "[Lean Pre](../../../algoveri_data/linearsys_gf2/lean_spec.lean#L7-L13) "
+                      "checks the first row's width and each stored entry. "
+                      "[Verus](../../../algoveri_data/linearsys_gf2/verus_spec.rs#L20-L25) "
+                      "requires every row to have the same width, through its "
+                      "[Pre](../../../algoveri_data/linearsys_gf2/verus_spec.rs#L84-L92). "
+                      "[Dafny](../../../algoveri_data/linearsys_gf2/dafny_spec.dfy#L17-L23) "
+                      "requires the same shape through its "
+                      "[Pre](../../../algoveri_data/linearsys_gf2/dafny_spec.dfy#L83-L90). "
+                      "[SPARK Pre](../../../algoveri_data/linearsys_gf2/spark_spec.ada#L74-L82) "
+                      "uses its rectangular "
+                      "[Is_Binary_Matrix](../../../algoveri_data/linearsys_gf2/spark_spec.ada#L27-L32). "
+                      "The nested vectors preserve ragged rows; their lengths are representable, "
+                      "so these Pre differences are contract disagreements. "
+                      "For example, matrix=[[1,0],[]], b=[1,0], candidate=[1,0] "
+                      "satisfies Lean Pre/Post and fails SPARK Pre."
+                      "\n\nNonbinary successful outputs are **(b) genuine Lean outliers**. "
+                      "[Lean is_solution](../../../algoveri_data/linearsys_gf2/lean_spec.lean#L16-L19) "
+                      "checks length and equations over natural entries, and the "
+                      "[some branch](../../../algoveri_data/linearsys_gf2/lean_spec.lean#L32-L36) "
+                      "uses that predicate. "
+                      "[Verus is_solution](../../../algoveri_data/linearsys_gf2/verus_spec.rs#L50-L56) "
+                      "and its [Post](../../../algoveri_data/linearsys_gf2/verus_spec.rs#L93-L103), "
+                      "and [Dafny is_solution](../../../algoveri_data/linearsys_gf2/dafny_spec.dfy#L44-L50) "
+                      "and its [Post](../../../algoveri_data/linearsys_gf2/dafny_spec.dfy#L92-L97), "
+                      "require binary entries. "
+                      "[SPARK is_solution](../../../algoveri_data/linearsys_gf2/spark_spec.ada#L45-L54) "
+                      "agrees with that majority. For matrix=[[0]], b=[0], candidate=[2], "
+                      "both Pre decisions are true, Lean Post is true and SPARK Post is false. "
+                      "The value 2 is representable as U64."
+                      "\n\nValues above U64'Last are **(a) representation differences**, "
+                      "recorded separately with their exact field paths and observed machine limits. "
+                      "Precondition near misses exercise each original conjunct; their expected_pre "
+                      "is false and comparison uses only Pre when Lean rejects. "
+                      "The original contracts are preserved byte for byte.",
+    "control": "The weakened variant checks only the original input predicate and "
+               "returns each supplied candidate.",
 }
 
 
 def solution(matrix, b, x):
-    """Evaluate Lean's default-zero dot products without requiring binary outputs."""
+    """Evaluate length equality and default-zero dot products over natural outputs."""
     return (len(x) == len(matrix[0] if matrix else [])
             and all(sum(a * v for a, v in zip(row, x)) % 2 == rhs
                     for row, rhs in zip(matrix, b)))
@@ -75,9 +111,11 @@ def inputs(seed, include_pre_near_misses):
         yield [[0] * 101], [0], "column-limit"
         yield [[2]], [0], "matrix-entry"
         yield [[0]], [2], "rhs-entry"
+        yield [[2**64]], [0], "matrix-entry-above-u64"
+        yield [[0]], [2**64], "rhs-entry-above-u64"
 
 
-def generate(seed=189, include_pre_near_misses=False):
+def generate(seed=189, include_pre_near_misses=True):
     """Yield several valid assignments and targeted wrong candidates for each system."""
     for index, (matrix, b, origin) in enumerate(inputs(seed, include_pre_near_misses)):
         valid_pre = lean_pre(matrix, b)
@@ -113,6 +151,7 @@ def generate(seed=189, include_pre_near_misses=False):
                    "input": {"matrix": [wire_vector(row) for row in matrix], "b": wire_vector(b)},
                    "candidate": None if candidate is None else wire_vector(candidate),
                    "correct": None if correct is None else wire_vector(correct),
+                   **({"expected_pre": False} if not valid_pre else {}),
                    "expected_post": accepted if valid_pre else False,
                    "tags": [origin, *tags, "correct" if valid_pre and accepted else "wrong"]}
 

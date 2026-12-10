@@ -34,7 +34,7 @@ def pre (matrix : List (List Nat)) (b : List Nat) : Prop :=
   matrix.length = b.length ∧ matrix.length ≤ 100 ∧ (matrix.getD 0 []).length ≤ 100 ∧
   (∀ row ∈ matrix, ∀ x ∈ row, x = 0 ∨ x = 1) ∧ (∀ x ∈ b, x = 0 ∨ x = 1)
 
-/-- Compute the input predicate without introducing rectangularity. -/
+/-- Compute the original length and entry predicates. -/
 instance preDecidable (matrix : List (List Nat)) (b : List Nat) : Decidable (pre matrix b) :=
   inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
 
