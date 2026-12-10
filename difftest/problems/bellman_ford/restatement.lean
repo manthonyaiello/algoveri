@@ -116,9 +116,7 @@ theorem path_equiv (g : WeightedGraph) (p : List Nat) : path g p ↔ g.is_path p
   | nil => simp [path, WeightedGraph.is_path]
   | singleton u => simp [path, WeightedGraph.is_path]
   | cons_cons u v rest ih ihcons =>
-    simpa only [path, ne_eq, List.cons_ne_self, not_false_eq_true, true_and,
-      List.isChain_cons_cons, WeightedGraph.is_path, List.length_cons,
-      Nat.add_pos_left, and_true] using
+    simpa [path, List.isChain_cons_cons, WeightedGraph.is_path] using
       and_congr (edge_equiv g u v) (ihcons v)
 
 /-- A valid path's original relational weight is the computed weight. -/
@@ -150,6 +148,103 @@ def words (n : Nat) : Nat → List (List Nat)
 /-- Keep every valid walk within the finite length budget. -/
 def walks (g : WeightedGraph) (k : Nat) : List (List Nat) :=
   (words g.size k).filter (fun p => decide (path g p))
+
+/-- Word enumeration is exact for the finite vertex alphabet and length budget. -/
+theorem words_mem (n k : Nat) (p : List Nat) :
+    p ∈ words n k ↔ p.length ≤ k ∧ ∀ v ∈ p, v < n := by
+  induction k generalizing p with
+  | zero => cases p <;> simp [words]
+  | succ k ih =>
+    cases p with
+    | nil => simp [words]
+    | cons v vs =>
+      simp [words, List.mem_flatMap, ih, Nat.succ_le_succ_iff]
+      aesop
+
+/-- Finite walk membership preserves validity, length and the vertex range. -/
+theorem walks_mem (g : WeightedGraph) (k : Nat) (p : List Nat) :
+    p ∈ walks g k ↔ path g p ∧ p.length ≤ k ∧ ∀ v ∈ p, v < g.size := by
+  simp only [walks, List.mem_filter, decide_eq_true_eq, words_mem]
+  tauto
+
+/-- Split a path at a shared vertex without dropping an edge. -/
+theorem path_split (g : WeightedGraph) (a b : List Nat) (v : Nat) :
+    path g (a ++ v :: b) ↔ path g (a ++ [v]) ∧ path g (v :: b) := by
+  simp [path, List.isChain_split]
+
+/-- Splitting at a shared vertex partitions the mathematical weight. -/
+theorem cost_split (g : WeightedGraph) (a b : List Nat) (v : Nat) :
+    cost g (a ++ v :: b) = cost g (a ++ [v]) + cost g (v :: b) := by
+  induction a with
+  | nil => simp [cost]
+  | cons u us ih =>
+    cases us with
+    | nil => simp [cost]
+    | cons t ts => simpa [cost, add_assoc] using congrArg (edgeWeight g u t + ·) ih
+
+/-- Every repeated vertex has an explicit two-occurrence decomposition. -/
+theorem duplicate_split (p : List Nat) (h : ¬p.Nodup) :
+    ∃ a v b c, p = a ++ v :: b ++ v :: c := by
+  induction p with
+  | nil => simp at h
+  | cons u us ih =>
+    by_cases hm : u ∈ us
+    · obtain ⟨b, c, he⟩ := List.mem_iff_append.mp hm
+      exact ⟨[], u, b, c, by simp [he]⟩
+    · have hn : ¬us.Nodup := by simpa [List.nodup_cons, hm] using h
+      obtain ⟨a, v, b, c, he⟩ := ih hn
+      exact ⟨u :: a, v, b, c, by simp [he]⟩
+
+/-- A repeated segment can be removed or duplicated while preserving path validity. -/
+theorem splice_paths (g : WeightedGraph) (a b c : List Nat) (v : Nat)
+    (hp : path g (a ++ v :: b ++ v :: c)) :
+    path g (a ++ v :: c) ∧ path g (v :: b ++ [v]) ∧
+    path g (a ++ v :: b ++ v :: b ++ v :: c) := by
+  have h1 := (path_split g a (b ++ v :: c) v).mp (by simpa [List.append_assoc] using hp)
+  have h2 := (path_split g (v :: b) c v).mp (by simpa using h1.2)
+  refine ⟨(path_split g a c v).mpr ⟨h1.1, h2.2⟩, h2.1, ?_⟩
+  have h3 := (path_split g (v :: b) (b ++ v :: c) v).mpr ⟨h2.1, h1.2⟩
+  simpa [List.append_assoc] using
+    (path_split g a (b ++ v :: b ++ v :: c) v).mpr ⟨h1.1, by simpa using h3⟩
+
+/-- Removing a repeated segment subtracts precisely the corresponding closed-walk weight. -/
+theorem splice_cost (g : WeightedGraph) (a b c : List Nat) (v : Nat) :
+    cost g (a ++ v :: b ++ v :: c) =
+      cost g (a ++ v :: c) + cost g (v :: b ++ [v]) := by
+  have h1 := cost_split g a (b ++ v :: c) v
+  have h2 := cost_split g (v :: b) c v
+  have h3 := cost_split g a c v
+  simp only [List.cons_append, List.append_assoc] at h1 h2 h3 ⊢
+  omega
+
+/-- Duplicating a repeated segment adds its closed-walk weight. -/
+theorem splice_double_cost (g : WeightedGraph) (a b c : List Nat) (v : Nat) :
+    cost g (a ++ v :: b ++ v :: b ++ v :: c) =
+      cost g (a ++ v :: b ++ v :: c) + cost g (v :: b ++ [v]) := by
+  simpa [List.append_assoc] using splice_cost g (a ++ v :: b) b c v
+
+/-- Edges of a well-formed graph have in-range targets. -/
+theorem edge_target (g : WeightedGraph) (wf : g.well_formed) (u v : Nat)
+    (he : edge g u v) : v < g.size := by
+  obtain ⟨hu, p, hp, hv⟩ := he
+  simpa [hv] using (wf u hu).1 p (by simpa [row] using hp)
+
+/-- A valid path with an in-range first vertex stays inside the graph. -/
+theorem path_vertices (g : WeightedGraph) (wf : g.well_formed) (p : List Nat)
+    (hp : path g p) (initial : ∀ v ∈ p.head?, v < g.size) :
+    ∀ v ∈ p, v < g.size := by
+  apply hp.2.induction (fun v => v < g.size)
+  · intro u v he _
+    exact edge_target g wf u v he
+  · intro hne
+    exact initial (p.head hne) (by simp)
+
+/-- Distinct in-range vertices bound a list's length by the graph size. -/
+theorem nodup_bound (n : Nat) (p : List Nat) (hn : p.Nodup)
+    (hr : ∀ v ∈ p, v < n) : p.length ≤ n := by
+  have hs : p.toFinset ⊆ Finset.range n := by
+    simpa only [Finset.subset_iff, List.mem_toFinset, Finset.mem_range] using hr
+  simpa [List.toFinset_card_of_nodup hn] using Finset.card_le_card hs
 
 /-- Check an optional distance's finite attaining witness. -/
 def attains (g : WeightedGraph) (start v : Nat) (distance : Option Int) : Prop :=
@@ -223,7 +318,6 @@ theorem post_equiv (g : WeightedGraph) (start : Nat)
 
 #print axioms pre_equiv
 #print axioms post_equiv
-#print axioms cost_equiv
 
 /-- Decode an adjacency row with exact natural targets and signed weights. -/
 def decodeRow (j : Lean.Json) : Except String (Array (Nat × Int)) := do
