@@ -62,8 +62,8 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": "3"}]
 
 
-def generate(seed=224, include_pre_misses=False):
-    """Yield eighty valid inputs and optionally inputs violating each precondition clause."""
+def generate(seed=224, include_pre_misses=True):
+    """Yield eighty valid inputs and seven near misses covering the precondition clauses."""
     high = 2**64 - 1
     branch = node(9, node(3, node(8), node(1)), node(2))
     chain_left = node(6, node(5, node(4, node(3, node(2, node(1))))))
@@ -120,7 +120,8 @@ def generate(seed=224, include_pre_misses=False):
                    "input_index": index, "seed": seed,
                    "input": {"tree": tree, "p": str(p), "q": str(q)},
                    "candidate": candidate, "correct": correct,
-                   "expected_post": valid and candidate == correct, "tags": [origin, *tags]}
+                   "expected_pre": valid, "expected_post": valid and candidate == correct,
+                   "tags": [origin, *tags]}
 
 
 def tree_fields(tree, path):
