@@ -1,4 +1,4 @@
-"""Generate bounded knapsack candidates and optional precondition near misses."""
+"""Generate bounded knapsack candidates and precondition near misses."""
 
 import random
 
@@ -7,8 +7,7 @@ DESCRIPTION = {
     "representation": "Lean Nat weights, values, capacity and result map to U64; "
                       "list positions map to one-based vectors. Scalar bounds follow Verus. "
                       "Positive weights bound each feasible count by capacity. "
-                      "Precondition near misses are available with include_near_misses=True, "
-                      "but await comparator support in #239.",
+                      "Precondition near misses exercise each input clause.",
     "control": "The control retains the original input and attainment contracts, "
                "omitting calls to the universal upper-bound lemma.",
 }
@@ -34,8 +33,8 @@ def smoke_cases():
                                     ("smoke-after-malformed", "4"), ("smoke-ambient", "4")]]
 
 
-def generate(seed=179, include_near_misses=False):
-    """Yield eighty valid inputs and optionally each input-clause near miss."""
+def generate(seed=179, include_near_misses=True):
+    """Yield eighty valid inputs followed by each input-clause near miss."""
     fixtures = [([1], [0], 0), ([1], [0], 6), ([1], [2], 2), ([2], [3], 5),
                 ([7], [1000], 6), ([1], [1000], 6), ([1000], [1000], 0),
                 ([1000], [1000], 1000), ([1], [1], 1000),
@@ -62,13 +61,16 @@ def generate(seed=179, include_near_misses=False):
         correct = optimum(weights, values, capacity) if accepted else 0
         candidates = sorted({correct, max(0, correct - 1), correct + 1, 0, 2**64})
         for candidate in candidates:
-            yield {"schema": 1, "problem": "knapsack_unbounded",
+            case = {"schema": 1, "problem": "knapsack_unbounded",
                    "id": f"i{index:03d}-r{candidate}", "input_index": index, "seed": seed,
                    "input": {"weights": list(map(str, weights)),
                              "values": list(map(str, values)), "capacity": str(capacity)},
                    "candidate": str(candidate), "correct": str(correct),
                    "tags": [tag, "correct" if candidate == correct else
                             ("upper-bound" if candidate < correct else "attainment")]}
+            if not accepted:
+                case["expected_pre"] = False
+            yield case
 
 
 def machine_bounds(case, bounds):
