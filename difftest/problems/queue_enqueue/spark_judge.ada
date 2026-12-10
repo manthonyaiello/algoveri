@@ -26,30 +26,34 @@ with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Sequential_IO;
 with Ada.Text_IO;
+with Interfaces;
 with Queue_Enqueue;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Judge_IO;
 procedure Judge is
    pragma Unevaluated_Use_Of_Old (Allow);
 
-   package Queues is new Queue_Enqueue (Integer);
+   subtype Element is Interfaces.Integer_32;
+   --  Signed 32-bit elements shared by the concrete queue and candidate file.
+
+   package Queues is new Queue_Enqueue (Element);
    --  Concrete integer instance of the unchanged generic declaration.
    use Queues;
 
-   package Element_Files is new Ada.Sequential_IO (Integer);
+   package Element_Files is new Ada.Sequential_IO (Element);
    --  Serialize candidate elements for the generic judge-side body.
 
    Candidate : Verifiable_Queue;
    --  Candidate also used by the weakened arm.
 
-   procedure Weak (Queue : in out Verifiable_Queue; Value : Integer)
+   procedure Weak (Queue : in out Verifiable_Queue; Value : Element)
      with Pre => Is_Valid (Queue),
        Post => Is_Valid (Queue)
          and then Sequences.Length (View (Queue))
            = Sequences.Length (View (Queue)'Old) + 1;
    --  Judge queue validity and length after appending an element.
 
-   procedure Weak (Queue : in out Verifiable_Queue; Value : Integer) is
+   procedure Weak (Queue : in out Verifiable_Queue; Value : Element) is
    begin
       Judge_IO.Entered := True;
       Queue := Candidate;
@@ -66,7 +70,7 @@ procedure Judge is
    begin
       for I in 1 .. Size loop
          Result.Data := Sequences.Add
-           (Result.Data, Integer'Value (Ada.Text_IO.Get_Line));
+           (Result.Data, Element'Value (Ada.Text_IO.Get_Line));
       end loop;
       return Result;
    end Read_Queue;
@@ -76,7 +80,7 @@ procedure Judge is
    --  Whether this process judges the weakened contract.
 begin
    Ada.Text_IO.Put_Line
-     ("BOUNDS Integer " & Integer'Image (Integer'First) & " " & Integer'Image (Integer'Last));
+     ("BOUNDS Integer_32 " & Element'Image (Element'First) & " " & Element'Image (Element'Last));
    if not Ada.Text_IO.End_Of_File then
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
@@ -85,7 +89,7 @@ begin
          Judge_IO.Entered := False;
          begin
             declare
-               Value : constant Integer := Integer'Value (Ada.Text_IO.Get_Line);
+               Value : constant Element := Element'Value (Ada.Text_IO.Get_Line);
                --  Element appended by the specified operation.
                Queue : Verifiable_Queue := Read_Queue;
                --  Input whose old view the original contract observes.

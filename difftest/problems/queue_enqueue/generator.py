@@ -4,10 +4,13 @@ import json
 import random
 
 
+TOTAL_PRECONDITION_ARMS = {"lean", "spark", "control"}
+
+
 DESCRIPTION = {
     "representation": "Both originals are generic; the native judge instantiates Element_Type "
-                      "with Integer and the Lean judge uses Int. Equivalence proofs retain "
-                      "arbitrary T. Element values outside the compiler-observed Integer "
+                      "with Interfaces.Integer_32 and the Lean judge uses Int. Equivalence proofs retain "
+                      "arbitrary T. Element values outside the compiler-observed Integer_32 "
                       "range are listed as representation exclusions. Input validity is True.",
     "control": "The weakened control retains queue validity and output length, "
                "dropping equality with the FIFO append sequence.",
@@ -20,7 +23,6 @@ def smoke_cases():
     correct = ["1", "2", "3"]
     return [{"id": "smoke-accept", "input": valid, "candidate": correct},
             {"id": "smoke-post", "input": valid, "candidate": ["3", "1", "2"]},
-            {"id": "smoke-pre", "input": {"queue": [], "v": "0"}, "candidate": ["0"]},
             {"id": "smoke-malformed", "input": valid, "candidate": ["invalid"]},
             {"id": "smoke-after-malformed", "input": valid, "candidate": correct},
             {"id": "smoke-ambient", "input": valid, "candidate": correct}]
@@ -62,14 +64,14 @@ def generate(seed=197):
                    "input_index": index, "seed": seed,
                    "input": {"queue": list(map(str, values)), "v": str(value)},
                    "candidate": list(map(str, candidate)), "correct": list(map(str, correct)),
-                   "tags": [origin, *tags, "correct" if candidate == correct else "wrong"]}
+                   "tags": [origin, "correct"] if candidate == correct else [origin, *tags, "wrong"]}
 
 
 def machine_bounds(case, bounds):
     """Identify each input and candidate element beyond the native element range."""
-    fields = [("input.v", int(case["input"]["v"]), "Integer")]
+    fields = [("input.v", int(case["input"]["v"]), "Integer_32")]
     for path, values in [("input.queue", case["input"]["queue"]), ("candidate", case["candidate"])]:
-        fields.extend((f"{path}[{index}]", int(value), "Integer")
+        fields.extend((f"{path}[{index}]", int(value), "Integer_32")
                       for index, value in enumerate(values))
     return [{"field": path, "value": str(value), "type": kind,
              "first": str(bounds[kind][0]), "last": str(bounds[kind][1])}
