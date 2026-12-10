@@ -99,6 +99,16 @@ class AxiomAuditTests(unittest.TestCase):
                                     'post => (Difftest_Library_Post')
         self.assertEqual(worker.library_output_levels(text), expected)
 
+    def test_untagged_output_policy_is_local_to_library_source(self):
+        """Generic library source carries its policy without changing ghost or Pre text."""
+        source = ('generic\n   type Scalar is range <>;\n'
+                  'package SPARK.Probe is\n'
+                  '   function Value (X : Scalar) return Scalar is (X) with\n'
+                  '     Ghost => SPARKlib_Full, Pre => X >= 0,\n'
+                  '     post => X = 0, Contract_Cases => (others => X = 0);\n'
+                  'end SPARK.Probe;\n')
+        self.assertEqual(worker.library_output_levels(source), worker.LIBRARY_OUTPUT_POLICY + source)
+
     def test_missing_or_duplicate_audits_fail(self):
         """Ordinary axiom printouts cannot substitute for boundary audits."""
         for output in ("", "'DiffTest.pre_equiv' depends on axioms: [propext]"):

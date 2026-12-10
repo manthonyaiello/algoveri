@@ -27,21 +27,27 @@ RUNTIME_POLICY = (
 )
 """Execute contract model ghosts and ignore solver-only loop assertions."""
 
-LIBRARY_POLICY = RUNTIME_POLICY + (
+LIBRARY_OUTPUT_POLICY = (
     "pragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n"
 )
+"""Suppress untagged library output contracts in source and project scope."""
+
+LIBRARY_POLICY = RUNTIME_POLICY + LIBRARY_OUTPUT_POLICY
 """Execute library ghosts without rechecking proved library output contracts."""
 
 
 def library_output_levels(source):
-    """Relabel library output assertions while preserving comments, strings and ghost entities."""
+    """Scope tagged and untagged output suppression to temporary library compiler inputs."""
     masked = re.sub(r'--[^\n]*|"(?:[^"\n]|"")*"',
                     lambda match: " " * len(match[0]), source)
     pattern = r"\b(?:Post|Contract_Cases|Refined_Post)\s*=>\s*\(\s*(SPARKlib_\w+)\s*=>"
     spans = [match.span(1) for match in re.finditer(pattern, masked, re.IGNORECASE)]
+    untagged = any(not re.match(r"\s*\(\s*SPARKlib_\w+\s*=>", masked[match.end():], re.IGNORECASE)
+                   for match in re.finditer(r"\b(?:Post|Contract_Cases|Refined_Post)\s*=>",
+                                            masked, re.IGNORECASE))
     for start, end in reversed(spans):
         source = source[:start] + "Difftest_Library_Post" + source[end:]
-    return source
+    return (LIBRARY_OUTPUT_POLICY if untagged else "") + source
 
 
 def axiom_audit(output):
@@ -91,6 +97,7 @@ def runtime_library(work, sparklib):
             "source_sha256": source_hashes,
             "runtime_source_sha256": runtime_hashes,
             "output_level_overlay": "SPARKlib-tagged Post/Contract_Cases/Refined_Post => Difftest_Library_Post",
+            "untagged_output_overlay": "library sources with untagged output aspects prepend LIBRARY_OUTPUT_POLICY",
             "source_selection": {"SPARK": "sparklib/src/spark__exec.ads"}}
 
 

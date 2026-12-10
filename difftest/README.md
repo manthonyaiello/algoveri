@@ -284,6 +284,9 @@ SPARKlib-tagged Post, Contract_Cases and Refined_Post assertions with the ignore
 `Difftest_Library_Post` level. Ghost declarations, original problem sources and
 carried dependency sources retain their bytes. The overlay recognizes output
 aspect labels outside comments and strings; it changes only their level labels.
+Library sources containing untagged output aspects also carry the output Ignore
+pragma at the start of their temporary compiler copies. This retains their
+policy when a generic is instantiated in the original or judge source project.
 This avoids repeatedly checking proved library output contracts
 while constructing large containers. Each SPARK action's `runtime_library_policy`
 records the exact library policy, its project scope, hashes of the carried
