@@ -44,7 +44,8 @@ theorem values_unfold (t : Node) : values t =
         | some child => acc ∪ (values child).image (fun s => (p.1 : Int) :: s)
         | none => acc) ∅ := by
   rw [values]
-  simp only [List.foldr_attach]
+  trace_state
+  exact List.foldr_attach
 
 /-- Finite unions and images agree with their set counterparts along a child list. -/
 theorem fold_view (l : List (Nat × Option Node))
@@ -78,11 +79,12 @@ decreasing_by exact child_smaller t p hp child hc
 
 /-- The executable shape and pruning check agrees with the original predicate. -/
 theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
-  rw [valid]
   cases t with
   | mk b cs =>
-    rw [well_formed]
-    simp only [Node.children, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    change valid (.mk b cs) = true ↔ well_formed (.mk b cs)
+    rw [valid, well_formed]
+    dsimp only [Node.children]
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
       List.mem_attach, true_implies, Subtype.forall]
     apply and_congr (by simp)
     apply forall_congr'
