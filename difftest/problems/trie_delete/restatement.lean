@@ -2,22 +2,51 @@
 
 namespace DiffTest
 
+/-- Every member contributes strictly less size than its containing list. -/
+theorem member_size {α : Type} [SizeOf α] (a : α) (xs : List α) (h : a ∈ xs) :
+    sizeOf a < sizeOf xs := by
+  induction xs with
+  | nil => simp at h
+  | cons x xs ih =>
+    change sizeOf a < 1 + sizeOf x + sizeOf xs
+    rcases List.mem_cons.mp h with rfl | hm
+    · omega
+    · have := ih hm; omega
+
+/-- A present child is smaller than its containing trie node. -/
+theorem child_size (t child : Node) (h : some child ∈ t.children) :
+    sizeOf child < sizeOf t := by
+  cases t with
+  | mk b cs =>
+    have hm := member_size (some child) cs h
+    change 1 + sizeOf child < sizeOf cs at hm
+    change sizeOf child < 1 + sizeOf b + sizeOf cs
+    omega
+
+/-- An enumerated slot's child belongs to the original child list. -/
+theorem enumerated_child (t : Node) (ic : Nat × Option Node)
+    (h : ic ∈ enumerate t.children) : ic.2 ∈ t.children :=
+  (List.of_mem_zip h).2
+
 /-- Decide recursive shape and eager pruning of every child. -/
 def wf (t : Node) : Bool :=
   match t with
-  | .mk _ children => decide (children.length = 256) && children.all (fun c =>
-      match c with
+  | .mk _ children => decide (children.length = 256) && children.attach.all (fun c =>
+      match hc : c.val with
       | none => true
       | some child => wf child && !is_empty_node child)
 termination_by sizeOf t
-decreasing_by decreasing_trivial
+decreasing_by
+  apply child_size
+  simpa_all using c.property
 
 /-- The recursive decision retains the original pruning predicate. -/
 theorem wf_equiv (t : Node) : wf t = true ↔ well_formed t := by
   cases t with
   | mk b children =>
-    simp only [wf, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, well_formed]
-    congr 1
+    simp only [wf, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, well_formed,
+      List.mem_attach, forall_const, Subtype.forall]
+    apply and_congr Iff.rfl
     apply forall_congr'
     intro c
     apply imp_congr_right
@@ -26,20 +55,23 @@ theorem wf_equiv (t : Node) : wf t = true ↔ well_formed t := by
     | none => simp
     | some child => simp only [Bool.and_eq_true, wf_equiv child]
 termination_by sizeOf t
-decreasing_by decreasing_trivial
+decreasing_by
+  apply child_size
+  assumption
 
 /-- Enumerate the finite set of keys by prefixing each present child view. -/
 def keys (t : Node) : Finset (List Int) :=
   let current := if t.is_end then {[]} else ∅
-  let children := (enumerate t.children).foldr (fun ic acc =>
-    match ic.2 with
-    | some child => acc ∪ (keys child).image (fun suffix => (ic.1 : Int) :: suffix)
+  let children := (enumerate t.children).attach.foldr (fun ic acc =>
+    match hc : ic.val.2 with
+    | some child => acc ∪ (keys child).image (fun suffix => (ic.val.1 : Int) :: suffix)
     | none => acc) ∅
   current ∪ children
 termination_by sizeOf t
 decreasing_by
-  trace_state
-  decreasing_trivial
+  apply child_size
+  rw [← hc]
+  exact enumerated_child t ic.val ic.property
 
 /-- Finite key enumeration has exactly the original set membership. -/
 theorem keys_equiv (t : Node) : (↑(keys t) : Set (List Int)) = view t := by
@@ -47,18 +79,36 @@ theorem keys_equiv (t : Node) : (↑(keys t) : Set (List Int)) = view t := by
   simp only [Finset.coe_union]
   congr 1
   · split <;> simp
-  · induction enumerate t.children with
+  · have step (ic : {x // x ∈ enumerate t.children}) :
+        (fun acc : Finset (List Int) => match ic.val.2 with
+          | some child => acc ∪ (keys child).image (fun suffix => (ic.val.1 : Int) :: suffix)
+          | none => acc) =
+        (fun acc => match ic.val.2 with
+          | some child => acc ∪ (keys child).image (fun suffix => (ic.val.1 : Int) :: suffix)
+          | none => acc) := rfl
+    have h (ic : Nat × Option Node) (hm : ic ∈ enumerate t.children) :
+        (↑(match ic.2 with
+          | some child => (keys child).image (fun suffix => (ic.1 : Int) :: suffix)
+          | none => ∅) : Set (List Int)) =
+        (match ic.2 with
+          | some child => (view child).image (fun suffix => (ic.1 : Int) :: suffix)
+          | none => ∅) := by
+      cases hc : ic.2 with
+      | none => simp
+      | some child => simp only [Finset.coe_image, keys_equiv child]
+    generalize he : enumerate t.children = cs at *
+    induction cs with
     | nil => simp
     | cons ic rest ih =>
-      simp only [List.foldr_cons]
+      simp only [List.attach_cons, List.foldr_cons, List.foldr_map]
       cases hc : ic.2 with
-      | none => exact ih
-      | some child =>
-        simp only [Finset.coe_union, Finset.coe_image, keys_equiv child, ih]
+      | none => simp_all
+      | some child => simp_all [Finset.coe_union, Finset.coe_image]
 termination_by sizeOf t
 decreasing_by
-  trace_state
-  decreasing_trivial
+  apply child_size
+  rw [← hc]
+  exact enumerated_child t ic hm
 
 /-- Decide optional root validity, including pruning the root itself. -/
 def valid : Option Node → Prop
