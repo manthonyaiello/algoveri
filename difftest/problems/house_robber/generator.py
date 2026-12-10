@@ -14,7 +14,8 @@ DESCRIPTION = {
                       "include a house value of 10001 and a list of length 101; each "
                       "declares expected_pre false. Both judges guard plan enumeration "
                       "with the input predicate. Tagged attainable suboptimal candidates "
-                      "carry their actual robbery plan in candidate_plan.",
+                      "carry candidate_plan. The generator asserts increasing indices, "
+                      "gaps of at least two, in-range indices and loot equal to the candidate.",
     "control": "The weakened control checks the original input predicate and every "
                "original upper-bound lemma contract. Excessive loot exposes it.",
 }
@@ -31,6 +32,14 @@ def optimum(nums):
 def suboptimal_plan(nums, maximum):
     """Choose a singleton of positive suboptimal loot, or the empty plan."""
     return next(([index] for index, value in enumerate(nums) if 0 < value < maximum), [])
+
+
+def check_candidate_plan(nums, plan, candidate):
+    """Assert that the supplied plan is valid and attains the candidate loot."""
+    assert all(0 <= index < len(nums) for index in plan)
+    assert all(left < right for left, right in zip(plan, plan[1:]))
+    assert all(right - left >= 2 for left, right in zip(plan, plan[1:]))
+    assert sum(nums[index] for index in plan) == candidate
 
 
 def smoke_cases():
@@ -71,16 +80,21 @@ def generate(seed=174):
         correct = optimum(nums)
         plan = suboptimal_plan(nums, correct)
         plan_loot = sum(nums[index] for index in plan)
-        candidates = [(correct, "correct"), (max(0, correct - 1), "upper-bound-miss"),
-                      (correct + 1, "attainability-miss"), (0, "zero"),
-                      (sum(nums), "adjacent-sum"), (2**64 - 1, "u64-last"),
-                      (2**64, "above-u64")]
+        candidates = [(correct, "correct")]
+        candidates.extend((candidate, tag) for candidate, tag in
+                          [(max(0, correct - 1), "upper-bound-miss"),
+                           (correct + 1, "attainability-miss"), (0, "zero"),
+                           (sum(nums), "adjacent-sum"), (2**64 - 1, "u64-last"),
+                           (2**64, "above-u64")] if candidate != correct)
         if plan_loot < correct:
             candidates.append((plan_loot, "attainable-non-optimal"))
         unique = {}
         for candidate, tag in candidates:
             unique.setdefault(candidate, []).append(tag)
         for number, (candidate, tags) in enumerate(unique.items()):
+            if "attainable-non-optimal" in tags:
+                check_candidate_plan(nums, plan, candidate)
+                assert candidate < correct
             yield {"schema": 1, "problem": "house_robber", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed,
                    "input": {"nums": [str(value) for value in nums]},
