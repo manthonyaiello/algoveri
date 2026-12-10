@@ -7,7 +7,9 @@ DESCRIPTION = {
     "representation": "Lean index i maps to SPARKlib vector index i + 1. "
                       "Lean Nat n maps to Usize (Verus usize); Boolean flags map directly. "
                       "Every Lean-valid n is at most 100000 and fits Usize. "
-                      "Seed 171 samples 80 intervals with n at most 128, so finite divisor decisions remain small.",
+                      "Seed 171 samples 80 intervals with n at most 128, then probes 99999, 100000, "
+                      "100001, 100002 and the Usize upper boundary. Boundary probes have at most one flag, "
+                      "so Pre rejection or the leading length check keeps decisions small.",
     "control": "The weakened control retains n <= 100000 and exact result length, dropping primality flags.",
 }
 
@@ -36,7 +38,7 @@ def smoke_cases():
 
 
 def generate(seed=171):
-    """Yield unique correct and near-miss candidates for 80 Lean-valid intervals."""
+    """Yield small valid intervals plus cheap contract and representation boundary probes."""
     rng = random.Random(seed)
     fixtures = [0, 1, 2, 3, 4, 5, 6, 9, 10, 16, 25, 32, 49, 64, 121, 128]
     inputs = fixtures + [rng.randrange(129) for _ in range(64)]
@@ -69,6 +71,18 @@ def generate(seed=171):
                    "input_index": index, "seed": seed, "input": {"n": str(n)},
                    "candidate": list(candidate), "correct": correct,
                    "tags": ["fixture" if index < len(fixtures) else "generated", *tags]}
+    boundaries = [99999, 100000, 100001, 100002, 2**64 - 1, 2**64, 2**64 + 1]
+    for index, n in enumerate(boundaries, start=len(inputs)):
+        tags = ["fixture", "boundary",
+                "length-short" if n <= 100000 else "pre-reject"]
+        if n >= 2**64:
+            tags.append("machine-bound")
+        for number, candidate in enumerate([[], [False]]):
+            yield {"schema": 1, "problem": "sieve_method", "id": f"i{index:03d}-c{number}",
+                   "input_index": index, "seed": seed, "input": {"n": str(n)},
+                   "candidate": candidate, "correct": None,
+                   "expected_post": False if n <= 100000 else None,
+                   "tags": tags.copy()}
 
 
 def machine_bounds(case, bounds):
