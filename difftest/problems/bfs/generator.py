@@ -57,8 +57,8 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": data, "candidate": "1"}]
 
 
-def generate(seed=226, include_pre_misses=False):
-    """Yield eighty valid inputs, optionally followed by isolated Pre near misses."""
+def generate(seed=226, include_pre_misses=True):
+    """Yield eighty valid inputs and isolated precondition near misses."""
     fixtures = [([[]], 0, 0), ([[0]], 0, 0), ([[], []], 0, 1),
                 ([[1], []], 0, 1), ([[1], []], 1, 0), ([[1], []], 1, 1),
                 ([[1], [0]], 0, 1), ([[1, 1], [0, 1]], 0, 1),
@@ -101,6 +101,7 @@ def generate(seed=226, include_pre_misses=False):
             yield {"schema": 1, "problem": "bfs", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": data,
                    "candidate": candidate, "correct": correct,
+                   **({"expected_pre": False} if not valid_input(data) else {}),
                    "expected_post": valid_input(data) and candidate == correct,
                    "tags": [origin, "reachable" if path is not None else "unreachable", *tags]}
 
