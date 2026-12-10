@@ -17,7 +17,7 @@ def keys : Node → Finset (List Int)
 /-- Finite enumeration agrees with the original set view. -/
 theorem keys_membership (t : Node) (s : List Int) : s ∈ keys t ↔ s ∈ view t := by
   induction t using (measure sizeOf).wf.induction generalizing s with
-  | h t ih =>
+  | _ t ih =>
     cases t with
     | mk v b l m r =>
       have hl (c : Node) (hc : c ∈ l) := ih c (by
@@ -66,7 +66,7 @@ def valid : Node → Bool
 /-- Executable validity is equivalent to the original recursive predicate. -/
 theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
   induction t using (measure sizeOf).wf.induction with
-  | h t ih =>
+  | _ t ih =>
     cases t with
     | mk v b l m r =>
       have hl (c : Node) (hc : c ∈ l) := ih c (by
