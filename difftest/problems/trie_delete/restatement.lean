@@ -211,3 +211,11 @@ end DiffTest
 
 /-- Interpret deletion contracts with the shared case exception boundary. -/
 def main : IO Unit := DiffTest.runJudge DiffTest.judgeCase
+
+#print axioms DiffTest.valid_equiv
+#eval (Lean.Json.parse "{\"id\": \"smoke-accept\", \"input\": {\"tree\": [true, \"256\", [[\"0\", [true, \"256\", []]]]], \"key\": [\"0\"]}, \"candidate\": [true, \"256\", []]}").bind DiffTest.judgeCase
+#eval (Lean.Json.parse "{\"id\": \"smoke-post\", \"input\": {\"tree\": [true, \"256\", [[\"0\", [true, \"256\", []]]]], \"key\": [\"0\"]}, \"candidate\": [false, \"256\", []]}").bind DiffTest.judgeCase
+#eval (Lean.Json.parse "{\"id\": \"smoke-pre\", \"input\": {\"tree\": [false, \"256\", []], \"key\": []}, \"candidate\": [true, \"256\", []]}").bind DiffTest.judgeCase
+#eval (Lean.Json.parse "{\"id\": \"smoke-malformed\", \"input\": {\"tree\": [true, \"256\", [[\"0\", [true, \"256\", []]]]], \"key\": [\"0\"]}, \"candidate\": [\"invalid\"]}").bind DiffTest.judgeCase
+#eval (Lean.Json.parse "{\"id\": \"smoke-after-malformed\", \"input\": {\"tree\": [true, \"256\", [[\"0\", [true, \"256\", []]]]], \"key\": [\"0\"]}, \"candidate\": [true, \"256\", []]}").bind DiffTest.judgeCase
+#eval (Lean.Json.parse "{\"id\": \"smoke-ambient\", \"input\": {\"tree\": [true, \"256\", [[\"0\", [true, \"256\", []]]]], \"key\": [\"0\"]}, \"candidate\": [true, \"256\", []]}").bind DiffTest.judgeCase
