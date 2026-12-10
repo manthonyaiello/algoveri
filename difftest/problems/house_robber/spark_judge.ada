@@ -42,7 +42,7 @@ with Judge_IO;
 procedure Judge is
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
-   --  Whether attainability is omitted from the contract checks.
+   --  Whether the upper-bound control is selected.
 
    procedure Check_Plans
      (Nums : Vectors.Vector; Houses : Int_Seqs.Sequence; Next : Natural)

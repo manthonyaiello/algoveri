@@ -15,7 +15,7 @@ def valid (houses : List Nat) (len : Nat) : Prop :=
   (∀ i : Fin houses.length, houses.getD i 0 < len) ∧
   (∀ i : Fin (houses.length - 1), houses.getD (i.val + 1) 0 ≥ houses.getD i 0 + 2)
 
-/-- Compute plan validity without an unbounded quantifier. -/
+/-- Compute plan validity over finite positions. -/
 instance validDecidable (houses : List Nat) (len : Nat) : Decidable (valid houses len) :=
   inferInstanceAs (Decidable ((∀ _ : Fin houses.length, _) ∧
     (∀ _ : Fin (houses.length - 1), _)))

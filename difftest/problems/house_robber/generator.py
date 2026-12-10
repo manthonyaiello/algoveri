@@ -3,15 +3,20 @@
 import random
 
 
+TOTAL_PRECONDITION_ARMS = set()
+
+
 DESCRIPTION = {
     "representation": "Lean Nat maps to U64 for each house value and the candidate loot. "
                       "Candidates above U64'Last are listed as machine-bound exclusions. "
                       "Zero-based house indices map to one-based SPARKlib storage. "
-                      "All population inputs satisfy Lean's length and value bounds; "
-                      "enumerated instances have at most eight houses. Lean permits "
-                      "no input value outside U64: its values are natural and at most 10000.",
-    "control": "The weakened control executes all original upper-bound lemma contracts "
-               "but omits the attainability witness contract. Excessive loot exposes it.",
+                      "Accepted inputs have at most eight houses. Precondition probes "
+                      "include a house value of 10001 and a list of length 101; each "
+                      "declares expected_pre false. Both judges guard plan enumeration "
+                      "with the input predicate. Tagged attainable suboptimal candidates "
+                      "carry their actual robbery plan in candidate_plan.",
+    "control": "The weakened control checks the original input predicate and every "
+               "original upper-bound lemma contract. Excessive loot exposes it.",
 }
 
 
@@ -21,6 +26,11 @@ def optimum(nums):
     for value in nums:
         skip, take = max(skip, take), skip + value
     return max(skip, take)
+
+
+def suboptimal_plan(nums, maximum):
+    """Choose a singleton of positive suboptimal loot, or the empty plan."""
+    return next(([index] for index, value in enumerate(nums) if 0 < value < maximum), [])
 
 
 def smoke_cases():
@@ -35,7 +45,7 @@ def smoke_cases():
 
 
 def generate(seed=174):
-    """Yield eighty Lean-valid inputs and deduplicated near-miss candidate amounts."""
+    """Yield valid inputs, Pre-boundary probes and deduplicated candidate amounts."""
     fixtures = [[], [0], [1], [10000], [0, 0], [1, 1], [2, 7, 9, 3, 1],
                 [10000, 10000], [10000, 0, 10000], [1, 10000, 1],
                 [0] * 8, [10000] * 8, [1] * 8, [9, 1, 1, 9],
@@ -46,12 +56,27 @@ def generate(seed=174):
         nums = [rng.choice([0, 1, 10000, rng.randrange(10001)])
                 for _ in range(rng.randrange(9))]
         inputs.append((nums, "generated"))
+    inputs.extend([([10001], "value-precondition-probe"),
+                   ([0] * 101, "length-precondition-probe")])
     for index, (nums, origin) in enumerate(inputs):
+        accepted = len(nums) <= 100 and all(value <= 10000 for value in nums)
+        if not accepted:
+            for number, candidate in enumerate((0, 1)):
+                yield {"schema": 1, "problem": "house_robber", "id": f"i{index:03d}-c{number}",
+                       "input_index": index, "seed": seed,
+                       "input": {"nums": [str(value) for value in nums]},
+                       "candidate": str(candidate), "correct": None, "expected_pre": False,
+                       "tags": [origin, "pre-rejected"]}
+            continue
         correct = optimum(nums)
+        plan = suboptimal_plan(nums, correct)
+        plan_loot = sum(nums[index] for index in plan)
         candidates = [(correct, "correct"), (max(0, correct - 1), "upper-bound-miss"),
                       (correct + 1, "attainability-miss"), (0, "zero"),
                       (sum(nums), "adjacent-sum"), (2**64 - 1, "u64-last"),
                       (2**64, "above-u64")]
+        if plan_loot < correct:
+            candidates.append((plan_loot, "attainable-non-optimal"))
         unique = {}
         for candidate, tag in candidates:
             unique.setdefault(candidate, []).append(tag)
@@ -59,7 +84,9 @@ def generate(seed=174):
             yield {"schema": 1, "problem": "house_robber", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed,
                    "input": {"nums": [str(value) for value in nums]},
-                   "candidate": str(candidate), "correct": str(correct),
+                   "candidate": str(candidate), "correct": str(correct), "expected_pre": True,
+                   **({"candidate_plan": [str(i) for i in plan]}
+                      if "attainable-non-optimal" in tags else {}),
                    "tags": [origin, *tags, "accepted" if candidate == correct else "wrong"]}
 
 
