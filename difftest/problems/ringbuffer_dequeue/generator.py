@@ -10,7 +10,13 @@ DESCRIPTION = {
                       "Capacity, head and logical length map to Unsigned_64. "
                       "The adapter places the logical view into zero-filled backing storage "
                       "at the chosen circular head; storage length equals capacity. "
-                      "Out-of-range elements and metadata are machine-bound exclusions.",
+                      "Out-of-range elements and metadata are machine-bound exclusions.\n\n"
+                      "For seed 199, the 120 disagreements comprise 109 capacity-preservation "
+                      "Post cases from Lean's additional capacity equality (the Verus and Dafny "
+                      "dequeue specifications lack this clause), plus 11 Pre cases from one "
+                      "input with Head = Capacity. Lean's head-free model cannot express this "
+                      "physical validity violation; SPARK's and Verus's validity rules require "
+                      "Head < Capacity and reject that input.",
     "control": "The weakened SPARK control keeps input validity/nonemptiness, output "
                "validity and suffix length, dropping returned-value and pointwise suffix equality.",
 }
@@ -71,8 +77,8 @@ def generate(seed=199, include_pre_near_misses=True):
     if include_pre_near_misses:
         inputs.extend([(buffer(0, []), "pre-capacity-positive"),
                        (buffer(2, [1, 2, 3], 1), "pre-length-capacity"),
-                       (buffer(3, [], 2), "pre-nonempty")])
-    inputs.append((buffer(3, [1, 2], 3), "pre-head-capacity"))
+                       (buffer(3, [], 2), "pre-nonempty"),
+                       (buffer(3, [1, 2], 3), "pre-head-capacity")])
     for index, (initial, origin) in enumerate(inputs):
         capacity, head = int(initial["capacity"]), int(initial["head"])
         view = initial["view"]
