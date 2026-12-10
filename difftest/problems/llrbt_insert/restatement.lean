@@ -5,7 +5,7 @@ namespace DiffTest
 /-- Collect the finitely many stored values, ignoring multiplicity. -/
 def values : Node → Finset Int
   | .Empty => ∅
-  | .Tree c v l r => values l ∪ values r ∪ {v}
+  | .Tree _ v l r => values l ∪ values r ∪ {v}
 
 /-- Finite membership agrees with the original set view. -/
 theorem values_membership (t : Node) (x : Int) :
@@ -17,7 +17,7 @@ theorem values_membership (t : Node) (x : Int) :
 /-- Decide strict subtree ordering by enumerating each finite node-value view. -/
 def ordered : Node → Bool
   | .Empty => true
-  | .Tree c v l r =>
+  | .Tree _ v l r =>
     decide (∀ x ∈ values l, x < v) && ordered l &&
       decide (∀ x ∈ values r, x > v) && ordered r
 
@@ -26,8 +26,8 @@ theorem ordered_equiv (t : Node) : ordered t = true ↔ is_bst t := by
   induction t with
   | Empty => simp [ordered, is_bst]
   | Tree c v l r ihl ihr =>
-    simpa only [ordered, Bool.and_eq_true, decide_eq_true_eq, ihl, ihr,
-      values_membership, is_bst, and_assoc] using (Iff.rfl : is_bst (.Tree c v l r) ↔ is_bst (.Tree c v l r))
+    simp only [ordered, Bool.and_eq_true, decide_eq_true_eq, ihl, ihr,
+      values_membership, is_bst, and_assoc]
 
 /-- Decide the recursive red-link restrictions on the finite tree. -/
 def redOK : Node → Bool
@@ -44,11 +44,15 @@ theorem redOK_equiv (t : Node) : redOK t = true ↔ satisfies_red_props t := by
   | Empty => simp [redOK, satisfies_red_props]
   | Tree c v l r ihl ihr =>
     simp only [redOK, Bool.and_eq_true, ihl, ihr, satisfies_red_props]
-    cases l with
-    | Empty => cases r <;> simp [is_red] <;> split <;> simp_all
+    cases hr : is_red r <;> cases l with
+    | Empty => simp [hr, and_assoc]
     | Tree lc lv ll lr =>
-      cases lc <;> cases ll <;> cases r <;>
-        simp_all [is_red] <;> split <;> simp_all
+      cases lc with
+      | Black => simp [hr, and_assoc]
+      | Red =>
+        cases ll with
+        | Empty => simp [hr, is_red, and_assoc]
+        | Tree llc llv lll llr => cases llc <;> simp [hr, is_red, and_assoc]
 
 /-- Decide ordering, black-height balance and red-link restrictions. -/
 def valid (t : Node) : Prop :=
