@@ -79,13 +79,12 @@ begin
             begin
                Candidate_State.Candidate := Boolean'Value (Ada.Text_IO.Get_Line);
                begin
-                  declare
-                     Result : constant Boolean :=
-                       (if Control then Weak (T, Value) else Search (T, Value));
-                     --  Candidate evaluated through the selected contract.
-                  begin
-                     Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
-                  end;
+                  if (if Control then Weak (T, Value) else Search (T, Value))
+                    /= Candidate_State.Candidate
+                  then
+                     raise Program_Error;
+                  end if;
+                  Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
                exception
                   when E : others =>
                      Ada.Text_IO.Put_Line

@@ -21,7 +21,7 @@ def shaped(values, shape="balanced"):
 
 
 def members(tree):
-    """Enumerate the stored integers without discarding duplicate nodes."""
+    """Enumerate all stored integers, preserving duplicate nodes."""
     if tree is not None:
         yield int(tree[0])
         yield from members(tree[1])
@@ -50,17 +50,19 @@ def smoke_cases():
 
 
 def pre_misses():
-    """Isolate each root ordering conjunct, including equality at strict boundaries."""
+    """Isolate root ordering conjuncts with strict-bound and descendant violations."""
     return [(["10", ["10", None, None], None], "left-bound-equality"),
             (["10", ["11", None, None], None], "left-bound-greater"),
             (["10", ["5", ["6", None, None], None], None], "left-recursion"),
             (["10", None, ["10", None, None]], "right-bound-equality"),
             (["10", None, ["9", None, None]], "right-bound-less"),
-            (["10", None, ["15", None, ["14", None, None]]], "right-recursion")]
+            (["10", None, ["15", None, ["14", None, None]]], "right-recursion"),
+            (["10", ["5", None, ["12", None, None]], None], "left-descendant-bound"),
+            (["10", None, ["15", ["8", None, None], None]], "right-descendant-bound")]
 
 
-def generate(seed=207, include_pre_misses=False):
-    """Yield both Boolean outputs for 128 valid inputs and optional invalid BSTs."""
+def generate(seed=207, include_pre_misses=True):
+    """Yield both Boolean outputs for 128 valid inputs and eight ordering near misses."""
     high = 2**64 - 1
     fixtures = [([], 0), ([], -1), ([], high + 1), ([0], 0), ([0], 1), ([1], 0),
                 ([0, 1, 2], 0), ([0, 1, 2], 1), ([0, 1, 2], 2), ([0, 1, 2], 3),
@@ -70,8 +72,8 @@ def generate(seed=207, include_pre_misses=False):
                 (list(range(16)), 15), (list(range(16)), 16),
                 ([-2, -1], -1), ([-2, -1], 0), ([high + 1], high)]
     inputs = [(shaped(values, shape), value, ["fixture", shape])
-              for index, (values, value) in enumerate(fixtures)
-              for shape in (["left", "right", "balanced"] if index in (6, 10, 19, 20)
+              for values, value in fixtures
+              for shape in (["left", "right", "balanced"] if len(values) >= 3
                             else ["balanced"])]
     rng = random.Random(seed)
     while len(inputs) < 128:
@@ -86,7 +88,8 @@ def generate(seed=207, include_pre_misses=False):
         for number, candidate in enumerate((correct, not correct)):
             yield {"schema": 1, "problem": "bst_search", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": {"tree": tree, "v": str(value)},
-                   "candidate": candidate, "correct": correct, "expected_post": candidate == correct,
+                   "candidate": candidate, "correct": correct,
+                   "expected_pre": ordered(tree), "expected_post": candidate == correct,
                    "tags": [*tags, "present" if correct else "absent",
                             "correct" if candidate == correct else
                             ("false-negative" if correct else "false-positive")]}
