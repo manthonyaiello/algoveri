@@ -5,7 +5,7 @@ package Candidate_State is
 end Candidate_State;
 
 with Knapsack_01; use Knapsack_01;
-with SPARK.Containers.Formal.Unbounded_Vectors;
+with Ada.Containers.Vectors;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 package Selection_States with Ghost is
    use type Selections.Sequence;
@@ -18,7 +18,7 @@ package Selection_States with Ghost is
       --  Boolean representative of this attainable pair.
    end record;
    --  Cached sums paired with their representative selection.
-   package Lists is new SPARK.Containers.Formal.Unbounded_Vectors
+   package Lists is new Ada.Containers.Vectors
      (Index_Type => Positive, Element_Type => State);
    --  One representative selection per attainable weight/value pair.
 

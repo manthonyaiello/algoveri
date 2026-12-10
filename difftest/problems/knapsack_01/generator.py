@@ -11,8 +11,9 @@ DESCRIPTION = {
                       "Lean requires only equal list lengths. These extra SPARK preconditions "
                       "are reported as disagreements. Unequal-length near-misses exercise "
                       "Lean's input clause in both length directions with expected_pre=false. "
-                      "The native adapter deduplicates cached mathematical weight/value pairs; "
-                      "each insertion checks its cached sums against the original functions.",
+                      "The native adapter deduplicates cached mathematical weight/value pairs "
+                      "in an Ada vector of representative selections; each insertion checks "
+                      "its cached sums against the original functions.",
     "control": "The weakened control calls the original Solve and Witness_Selection contracts, "
                "retaining input validity and attainability as its contracts. "
                "The control headline counts Pre and Post differences separately. "
