@@ -6,7 +6,8 @@ import random
 
 DESCRIPTION = {
     "representation": "Stacks are bottom-to-top lists of decimal integer strings. "
-                      "Lean uses Int; the native generic instantiation reports Element bounds. "
+                      "Lean Int maps to Interfaces.Integer_32, whose Element bounds are "
+                      "reported by the native judge. Out-of-range elements are representation exclusions. "
                       "The input predicate is total.",
     "control": "The weakened control requires only the appended output length, "
                "allowing changed stored values and a changed top element.",
