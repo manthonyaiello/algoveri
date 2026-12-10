@@ -5,6 +5,7 @@ package Candidate_State is
    Path : Dfs.Vertices.Sequence;
    --  First connecting simple path supplied by finite enumeration.
 end Candidate_State;
+--  Share candidate outputs with the original graph contracts.
 
 with Candidate_State;
 with Judge_IO;
@@ -58,9 +59,8 @@ procedure Judge is
    --  Read a length-prefixed vertex sequence.
 begin
    Ada.Text_IO.Put_Line
-     ("BOUNDS Usize " & Usize'Image (Usize'First) & " " & Usize'Image (Usize'Last));
-   Ada.Text_IO.Put_Line
-     ("BOUNDS Count " & Count'Image (Count'First) & " " & Count'Image (Count'Last));
+     ("BOUNDS Usize " & Usize'Image (Usize'First) & " " & Usize'Image (Usize'Last)
+      & " Count " & Count'Image (Count'First) & " " & Count'Image (Count'Last));
    if not Ada.Text_IO.End_Of_File then
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
