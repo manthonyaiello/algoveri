@@ -59,7 +59,8 @@ procedure Judge is
 begin
    Ada.Text_IO.Put_Line
      ("BOUNDS Usize " & Usize'Image (Usize'First) & " " & Usize'Image (Usize'Last)
-      & " Scalar " & Scalar'Image (Scalar'First) & " " & Scalar'Image (Scalar'Last));
+      & " Scalar " & Scalar'Image (Scalar'First_Valid)
+      & " " & Scalar'Image (Scalar'Last_Valid));
    if not Ada.Text_IO.End_Of_File then
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
