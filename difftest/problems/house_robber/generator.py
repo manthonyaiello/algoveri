@@ -8,7 +8,8 @@ DESCRIPTION = {
                       "Candidates above U64'Last are listed as machine-bound exclusions. "
                       "Zero-based house indices map to one-based SPARKlib storage. "
                       "All population inputs satisfy Lean's length and value bounds; "
-                      "enumerated instances have at most eight houses.",
+                      "enumerated instances have at most eight houses. Lean permits "
+                      "no input value outside U64: its values are natural and at most 10000.",
     "control": "The weakened control executes all original upper-bound lemma contracts "
                "but omits the attainability witness contract. Excessive loot exposes it.",
 }
@@ -59,7 +60,7 @@ def generate(seed=174):
                    "input_index": index, "seed": seed,
                    "input": {"nums": [str(value) for value in nums]},
                    "candidate": str(candidate), "correct": str(correct),
-                   "tags": [origin, *tags]}
+                   "tags": [origin, *tags, "accepted" if candidate == correct else "wrong"]}
 
 
 def machine_bounds(case, bounds):
