@@ -1,0 +1,305 @@
+"""Execute one independently collectible problem shard inside a grid action."""
+
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def adapter(problem):
+    """Load the three-file problem's Python generation and wire adapter."""
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", problem):
+        raise ValueError("invalid problem name")
+    spec = importlib.util.spec_from_file_location(
+        "problem_generator", ROOT / "difftest/problems" / problem / "generator.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def digest(data):
+    """Hash bytes for source and population provenance."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def checked(argv, directory, payload=None, timeout=240, env=None):
+    """Capture a bounded subprocess and preserve diagnostics on failure."""
+    result = subprocess.run(argv, cwd=directory, input=payload, text=True,
+                            capture_output=True, timeout=timeout, env=env)
+    if result.returncode:
+        raise RuntimeError(json.dumps({"command": argv, "exit": result.returncode,
+                                       "stdout": result.stdout, "stderr": result.stderr}))
+    return result.stdout + result.stderr
+
+
+def verify_ids(cases, verdicts):
+    """Reject missing, duplicate, unexpected or malformed verdicts."""
+    expected = {case["id"] for case in cases}
+    actual = [record["id"] for record in verdicts]
+    if len(expected) != len(cases) or len(set(actual)) != len(actual) or set(actual) != expected:
+        raise ValueError("case IDs differ or are duplicated")
+    for record in verdicts:
+        if record.get("error"):
+            if not isinstance(record["error"], str) or record.get("pre") is not None or record.get("post") is not None:
+                raise ValueError("case error has a contract verdict")
+        elif record.get("bounds"):
+            if record.get("pre") is not None or record.get("post") is not None:
+                raise ValueError("machine-bound case has a contract verdict")
+        elif type(record.get("pre")) is not bool or (
+            record["pre"] and type(record.get("post")) is not bool
+        ) or (not record["pre"] and record.get("post") is not None):
+            raise ValueError("invalid precondition/postcondition protocol")
+
+
+def case_results(cases, judge):
+    """Preserve every completed decision and turn one case's exception into its own record."""
+    records = []
+    for case in cases:
+        try:
+            record = judge(case)
+            verify_ids([case], [record])
+        except Exception as exc:
+            record = {"id": case["id"], "pre": None, "post": None,
+                      "error": type(exc).__name__}
+        records.append(record)
+    return records
+
+
+def run_case(argv, directory, payload, case, smoke):
+    """Invoke one Ada case, with an ambient-variable probe confined to smoke mode."""
+    env = None
+    if smoke and case["id"] == "smoke-ambient":
+        env = {**os.environ, "DIFFTEST_FAULT_CASE": case["id"]}
+    return checked(argv, directory, payload, timeout=30, env=env)
+
+
+def lean_process(argv, directory, cases, timeout=280, env=None):
+    """Decide a shard once, retaining completed records if its process exits or times out."""
+    payload = "".join(json.dumps(case) + "\n" for case in cases)
+    timed_out = False
+    try:
+        process = subprocess.run(argv, cwd=directory, input=payload, text=True,
+                                 capture_output=True, timeout=timeout, env=env)
+        output, errors, returncode = process.stdout, process.stderr, process.returncode
+    except subprocess.TimeoutExpired as exc:
+        def decoded(value):
+            """Recover captured text from either subprocess timeout representation."""
+            return value.decode(errors="replace") if isinstance(value, bytes) else value or ""
+        output, errors, returncode = decoded(exc.stdout), decoded(exc.stderr), None
+        timed_out = True
+    expected = {case["id"]: case for case in cases}
+    completed = {}
+    protocol_errors = []
+    for line in output.splitlines():
+        if not line.startswith("VERDICT "):
+            continue
+        try:
+            record = json.loads(line.removeprefix("VERDICT "))
+            case_id = record["id"]
+            if case_id not in expected:
+                raise ValueError("unexpected case ID")
+            if case_id in completed:
+                record = {"id": case_id, "pre": None, "post": None, "error": "duplicate_verdict"}
+            try:
+                verify_ids([expected[case_id]], [record])
+            except ValueError:
+                record = {"id": case_id, "pre": None, "post": None, "error": "malformed_verdict"}
+            completed[case_id] = record
+        except (ValueError, TypeError, KeyError):
+            protocol_errors.append("unreadable verdict record")
+    unfinished = [case["id"] for case in cases if case["id"] not in completed]
+    records = [completed.get(case["id"], {"id": case["id"], "pre": None, "post": None,
+               "error": "process_unfinished", "unfinished": True}) for case in cases]
+    verify_ids(cases, records)
+    return {"verdicts": records, "unfinished_case_ids": unfinished,
+            "process_returncode": returncode, "process_timed_out": timed_out,
+            "process_timeout_seconds": timeout, "protocol_errors": protocol_errors,
+            "process_stdout": output, "process_stderr": errors}
+
+
+def exception_check(output, lean_format):
+    """Require an executed non-contract exception between two successful fixture records."""
+    lines = [line for line in output.splitlines() if line.startswith("VERDICT ")]
+    records = [lean_record(line) if lean_format else spark_record(line) for line in lines]
+    cases = [{"id": name} for name in ("check-before", "check-exception", "check-after")]
+    verify_ids(cases, records)
+    indexed = {record["id"]: record for record in records}
+    error = "unexpected_exception" if lean_format else "PROGRAM_ERROR"
+    if indexed["check-exception"].get("error") != error or any(
+        indexed[name].get("post") is not True for name in ("check-before", "check-after")
+    ):
+        raise RuntimeError("non-contract exception boundary check failed")
+    return {"passed": True, "records": records,
+            "handler": "Lean per-case catch" if lean_format else "Ada Judge_IO.Failure"}
+
+
+def lean_record(output):
+    """Decode exactly one JSON verdict line."""
+    lines = [line.removeprefix("VERDICT ") for line in output.splitlines()
+             if line.startswith("VERDICT ")]
+    if len(lines) != 1:
+        raise ValueError("expected one Lean case record")
+    return json.loads(lines[0])
+
+
+def spark_record(output):
+    """Decode exactly one attributed verdict or case error from an Ada invocation."""
+    lines = [line.split() for line in output.splitlines() if line.startswith("VERDICT ")]
+    if len(lines) != 1 or len(lines[0]) != 4:
+        raise ValueError("expected one SPARK case record")
+    _, case_id, pre, post = lines[0]
+    if pre == "error":
+        return {"id": case_id, "pre": None, "post": None, "error": post}
+    return {"id": case_id, "pre": json.loads(pre), "post": json.loads(post)}
+
+
+def lean(problem, cases, smoke=False, process_timeout=280):
+    """Elaborate equivalence proofs and interpret all cases against finite predicates."""
+    version = checked(["lean", "--version"], ROOT).strip()
+    if "version 4.36.0" not in version or os.environ.get("GRID_MATHLIB_VERSION") != "v4.36.0":
+        raise RuntimeError("Lean/Mathlib differs from 4.36.0")
+    original = (ROOT / "algoveri_data" / problem / "lean_spec.lean").read_bytes()
+    protocol = (ROOT / "difftest/harness/protocol.lean").read_bytes()
+    restatement = (ROOT / "difftest/problems" / problem / "restatement.lean").read_bytes()
+    source = original + b"\n" + protocol + b"\n" + restatement
+    with tempfile.TemporaryDirectory() as directory:
+        target = Path(directory) / "Judge.lean"
+        target.write_bytes(source)
+        env = {**os.environ, "DIFFTEST_FAULT_CASE": "smoke-ambient"} if smoke else None
+        run = lean_process(["lean", "--run", "Judge.lean"], directory, cases, process_timeout, env)
+        output = run.pop("process_stdout")
+        axioms = [line for line in output.splitlines() if "depends on axioms" in line
+                  or "does not depend on any axioms" in line]
+        if len(axioms) != 2 or "sorryAx" in output:
+            raise RuntimeError("equivalence axiom audit failed: " + output)
+        boundary = None
+        if smoke:
+            fixture = Path(directory) / "ExceptionCheck.lean"
+            fixture.write_bytes(b"import Mathlib\n" + protocol + b"\n" +
+                (ROOT / "difftest/harness/exception_check.lean").read_bytes())
+            payload = "".join(json.dumps({"id": name}) + "\n" for name in
+                              ("check-before", "check-exception", "check-after"))
+            boundary = exception_check(checked(["lean", "--run", "ExceptionCheck.lean"], directory, payload), True)
+    if any("sorry" in line for line in restatement.decode().splitlines()):
+        raise RuntimeError("restatement contains sorry")
+    return {**run, "lean_version": version, "non_contract_exception_check": boundary,
+            "mathlib_version": os.environ["GRID_MATHLIB_VERSION"],
+            "equivalence_axioms": axioms, "original_sha256": digest(original),
+            "combined_source_sha256": digest(source), "diagnostics": output.split("VERDICT ")[0]}
+
+
+def spark(problem, cases, control, smoke=False):
+    """Compile the original declaration with a candidate-returning body and run contracts."""
+    module = adapter(problem)
+    original = (ROOT / "algoveri_data" / problem / "spark_spec.ada").read_bytes()
+    parts = re.split(rb"(?m)^package body ", original, maxsplit=1)
+    if len(parts) != 2:
+        raise ValueError("expected a package declaration followed by its body")
+    declaration = parts[0]
+    toolchain = checked(["gnatprove", "--version"], ROOT).splitlines()[0]
+    if "16.1" not in toolchain or "FSF" not in toolchain:
+        raise RuntimeError("expected FSF gnatprove 16.1")
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory)
+        (work / "src").mkdir()
+        (work / "units.ada").write_bytes(
+            declaration + b"\n" + (ROOT / "difftest/harness/judge_io.ada").read_bytes()
+            + b"\n" + (ROOT / "difftest/problems" / problem / "spark_judge.ada").read_bytes())
+        (work / "original.ada").write_bytes(original)
+        sparklib = ROOT / "sparklib"
+        (work / "judge.gpr").write_text(
+            'with "' + str(sparklib / "sparklib.gpr") + '";\n'
+            'project Judge is\n for Source_Dirs use ("src");\n'
+            ' for Object_Dir use "obj";\n for Exec_Dir use ".";\n'
+            ' package Compiler is\n for Default_Switches ("Ada") use\n'
+            ' ("-gnat2022", "-gnata", "-gnato");\n end Compiler;\nend Judge;\n')
+        (work / "runtime.adc").write_text(
+            "pragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n")
+        os.environ["SPARKLIB_INSTALLED"] = "False"
+        checked(["gnatchop", "-w", "units.ada", "src"], work)
+        build_started = time.monotonic()
+        build_output = checked(["gprbuild", "-q", "-P", "judge.gpr", "-p", "-j1",
+                                "src/judge.adb", "-cargs", "-gnatec=runtime.adc"], work)
+        build_seconds = round(time.monotonic() - build_started, 3)
+        argv = [str(work / "judge")] + (["control"] if control else [])
+        bounds_output = checked(argv, work, "")
+        values = bounds_output.strip().split()
+        if len(values) != 5 or values[0] != "BOUNDS":
+            raise ValueError("invalid scalar bounds protocol")
+        bounds = {"Int32": list(map(int, values[1:3])), "Natural": list(map(int, values[3:5]))}
+        def judge(case):
+            """Run one framed process so malformed Ada input cannot consume another case."""
+            try:
+                exclusions = module.machine_bounds(case, bounds)
+            except (ValueError, TypeError, KeyError):
+                exclusions = []
+            if exclusions:
+                return {"id": case["id"], "pre": None, "post": None, "bounds": exclusions}
+            return spark_record(run_case(argv, work, module.encode_spark([case]), case, smoke))
+        verdicts = case_results(cases, judge)
+        verify_ids(cases, verdicts)
+        original_build, boundary = None, None
+        if smoke:
+            (work / "original").mkdir()
+            checked(["gnatchop", "-w", "original.ada", "original"], work)
+            (work / "original.gpr").write_text((work / "judge.gpr").read_text()
+                .replace('("src")', '("original")').replace('"obj"', '"original_obj"')
+                .replace('project Judge is', 'project Original is').replace('end Judge;', 'end Original;'))
+            original_build = checked(["gprbuild", "-q", "-P", "original.gpr", "-p", "-j1",
+                                      "-c", "-u", problem + ".adb"], work)
+            (work / "exception_check.ada").write_bytes((ROOT / "difftest/harness/exception_check.ada").read_bytes())
+            checked(["gnatchop", "-w", "exception_check.ada", "src"], work)
+            checked(["gprbuild", "-q", "-P", "judge.gpr", "-p", "-j1",
+                     "src/exception_check.adb", "-cargs", "-gnatec=runtime.adc"], work)
+            boundary = exception_check(checked([str(work / "exception_check")], work), False)
+    return {"verdicts": verdicts, "toolchain": toolchain, "scalar_bounds": bounds,
+            "original_sha256": digest(original), "declaration_sha256": digest(declaration),
+            "build_seconds": build_seconds, "build_diagnostics": build_output,
+            "original_build": original_build, "sparklib_version": "16.1.0",
+            "non_contract_exception_check": boundary}
+
+
+def execute(problem, arm, shard, seed, smoke=False, case_ids=None, process_timeout=280):
+    """Run one environment smoke or one deterministic shard, returning portable evidence."""
+    started = time.monotonic()
+    module = adapter(problem)
+    cases = module.smoke_cases() if smoke else [case for case in module.generate(seed)
+                                               if case["input_index"] // 16 == shard]
+    if case_ids:
+        cases = [case for case in cases if case["id"] in case_ids]
+        if {case["id"] for case in cases} != set(case_ids):
+            raise ValueError("retry case IDs differ from generated cases")
+    if arm == "lean":
+        result = lean(problem, cases, smoke, process_timeout)
+    else:
+        result = spark(problem, cases, arm == "control", smoke)
+    if smoke:
+        actual = {v["id"]: (v["pre"], v["post"]) for v in result["verdicts"] if not v.get("error")}
+        errors = {v["id"] for v in result["verdicts"] if v.get("error")}
+        if actual != {"smoke-accept": (True, True), "smoke-post": (True, False),
+                      "smoke-pre": (False, None), "smoke-after-malformed": (True, True),
+                      "smoke-ambient": (True, True)} or errors != {"smoke-malformed"}:
+            raise RuntimeError("environment smoke failed its contract controls")
+        if (result.get("non_contract_exception_check") or {}).get("passed") is not True:
+            raise RuntimeError("non-contract exception check was not executed")
+    if result.get("unfinished_case_ids"):
+        status = "process_incomplete"
+    elif result.get("protocol_errors"):
+        status = "protocol_error"
+    elif not smoke and any(record.get("error") for record in result["verdicts"]):
+        status = "case_errors"
+    else:
+        status = "pass"
+    result.update(problem=problem, arm=arm, shard=shard, smoke=smoke,
+                  population_sha256=digest(json.dumps(cases, sort_keys=True).encode()),
+                  wall_seconds=round(time.monotonic() - started, 3),
+                  status=status)
+    return result
