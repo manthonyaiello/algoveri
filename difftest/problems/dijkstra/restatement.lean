@@ -358,12 +358,13 @@ instance postDecidable (g : WeightedGraph) (s : Nat) (result : List (Option Int)
   haveI : DecidablePred (fun v : Fin g.size => match result.getD v.val none with
       | some d => shortest g s v.val d
       | none => ¬ reaches (Finset.range g.size) (connected g) s v.val) := fun v => by
-    split <;> infer_instance
+    dsimp only
+    cases result.getD v.val none <;> infer_instance
   unfold post
   infer_instance
 
 /-- The finite output decision preserves every original path clause. -/
-theorem post_equiv_diagnostic (g : WeightedGraph) (s : Nat) (result : List (Option Int))
+theorem post_equiv (g : WeightedGraph) (s : Nat) (result : List (Option Int))
     (h : dijkstra_shortest_paths_precond g s) :
     post g s result ↔ dijkstra_shortest_paths_postcond g s result h := by
   obtain ⟨hf, hs, hn, hb⟩ := h
@@ -403,7 +404,7 @@ theorem post_equiv_diagnostic (g : WeightedGraph) (s : Nat) (result : List (Opti
       | some d => exact (shortest_equiv g s v.val d hf hn hs).mpr (by simpa only [ho] using hv)
 
 #print axioms pre_equiv
-#print axioms post_equiv_diagnostic
+#print axioms post_equiv
 
 /-- Decode an optional signed distance. -/
 def distance (j : Lean.Json) : Except String (Option Int) :=
@@ -428,9 +429,6 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   pure (verdict id accepted (if accepted then some (decide (post g s result)) else none))
 
 end DiffTest
-
-#eval DiffTest.judgeCase ((Lean.Json.parse "{\"id\":\"check\",\"input\":{\"graph\":[[],[]],\"start\":\"0\"},\"candidate\":[\"0\",null]}").toOption.get!)
-#check smokeDiagnostic
 
 /-- Interpret candidate shortest-path outputs with case-local exception handling. -/
 def main : IO Unit := DiffTest.runJudge DiffTest.judgeCase
