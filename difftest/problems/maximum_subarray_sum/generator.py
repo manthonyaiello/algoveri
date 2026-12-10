@@ -6,8 +6,10 @@ import random
 DESCRIPTION = {
     "representation": "Lean List Int maps in order to a one-based vector of I32; "
                       "the candidate Int maps to I64. Both contracts include empty intervals "
-                      "and require 1 through 100000 elements. The population tests lengths "
-                      "1 through 16, with empty input tested in the precondition smoke. "
+                      "and require 1 through 100000 elements. Full candidate comparisons use "
+                      "lengths 1 through 16. Length fixtures 0, 100000, 100001 and 100002 "
+                      "exercise both precondition bounds. The 100000-element zero list "
+                      "uses candidate -1, refuted by its empty interval. "
                       "I32/I64 representation bounds follow Verus and are listed separately.",
     "control": "The weakened control retains the original length precondition and every "
                "interval upper bound, dropping attainment of the candidate by an interval.",
@@ -37,7 +39,7 @@ def smoke_cases():
 
 
 def generate(seed=173):
-    """Pair eighty Lean-valid inputs with optimal, clause-specific and bound candidates."""
+    """Pair small candidate comparisons with scalar and precondition boundary cases."""
     low, high = -(2**31), 2**31 - 1
     fixtures = [[0], [-1], [1], [-2, -1, -3], [1, 2, 3], [-2, 3, -1, 3, -5],
                 [0, 0, 0], [5, -5, 5], [low], [high], [low, high], [high, high],
@@ -69,6 +71,12 @@ def generate(seed=173):
                    "input_index": index, "seed": seed, "input": {"seq": list(map(str, seq))},
                    "candidate": str(candidate), "correct": str(correct),
                    "tags": [origin, *tags, "correct" if candidate == correct else "wrong"]}
+    for offset, size in enumerate((0, 100000, 100001, 100002)):
+        accepted = 0 < size <= 100000
+        yield {"schema": 1, "problem": "maximum_subarray_sum", "id": f"length-{size}",
+               "input_index": len(inputs) + offset, "seed": seed,
+               "input": {"seq": ["0"] * size}, "candidate": "-1", "correct": "0",
+               "expected_pre": accepted, "tags": ["length-boundary", "empty-interval-refutation"]}
 
 
 def machine_bounds(case, bounds):

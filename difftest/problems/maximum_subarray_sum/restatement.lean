@@ -15,11 +15,18 @@ def post (seq : List Int) (result : Int) : Prop :=
   (∀ i j : Fin (seq.length + 1), i.val ≤ j.val → spec_sum seq i.val j.val ≤ result) ∧
   (∃ i j : Fin (seq.length + 1), i.val ≤ j.val ∧ spec_sum seq i.val j.val = result)
 
-/-- Compute upper-bound and attainment decisions over the finite interval endpoints. -/
+/-- Refute negative candidates by the empty interval, then decide finite endpoints. -/
 instance postDecidable (seq : List Int) (result : Int) : Decidable (post seq result) :=
-  inferInstanceAs (Decidable (
-    (∀ i j : Fin (seq.length + 1), i.val ≤ j.val → spec_sum seq i.val j.val ≤ result) ∧
-    (∃ i j : Fin (seq.length + 1), i.val ≤ j.val ∧ spec_sum seq i.val j.val = result)))
+  if negative : result < 0 then
+    isFalse (by
+      intro h
+      have bound := h.1 ⟨0, Nat.zero_lt_succ _⟩ ⟨0, Nat.zero_lt_succ _⟩ (Nat.le_refl 0)
+      have nonnegative : (0 : Int) ≤ result := by simpa [spec_sum] using bound
+      exact (not_le_of_gt negative) nonnegative)
+  else
+    inferInstanceAs (Decidable (
+      (∀ i j : Fin (seq.length + 1), i.val ≤ j.val → spec_sum seq i.val j.val ≤ result) ∧
+      (∃ i j : Fin (seq.length + 1), i.val ≤ j.val ∧ spec_sum seq i.val j.val = result)))
 
 /-- The finite precondition is the original precondition. -/
 theorem pre_equiv (seq : List Int) : pre seq ↔ maxSubarraySum_precond seq := by
@@ -47,7 +54,7 @@ theorem post_equiv (seq : List Int) (result : Int) (h : maxSubarraySum_precond s
 #print axioms pre_equiv
 #print axioms post_equiv
 
-/-- Decode a candidate sum and decide both contracts without a machine integer bound. -/
+/-- Decode an unbounded integer candidate and decide both contracts. -/
 def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let id ← (← j.getObjVal? "id").getStr?
   let input ← j.getObjVal? "input"
