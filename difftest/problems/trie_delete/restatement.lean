@@ -9,7 +9,8 @@ def wf (t : Node) : Bool :=
       match c with
       | none => true
       | some child => wf child && !is_empty_node child)
-termination_by structural t
+termination_by sizeOf t
+decreasing_by decreasing_trivial
 
 /-- The recursive decision retains the original pruning predicate. -/
 theorem wf_equiv (t : Node) : wf t = true ↔ well_formed t := by
@@ -25,7 +26,7 @@ theorem wf_equiv (t : Node) : wf t = true ↔ well_formed t := by
     | none => simp
     | some child => simp only [Bool.and_eq_true, wf_equiv child]
 termination_by sizeOf t
-decreasing_by simp_all; omega
+decreasing_by decreasing_trivial
 
 /-- Enumerate the finite set of keys by prefixing each present child view. -/
 def keys (t : Node) : Finset (List Int) :=
@@ -37,12 +38,12 @@ def keys (t : Node) : Finset (List Int) :=
   current ∪ children
 termination_by sizeOf t
 decreasing_by
-  simp_all [enumerate, Node.children]
+  trace_state
   decreasing_trivial
 
 /-- Finite key enumeration has exactly the original set membership. -/
 theorem keys_equiv (t : Node) : (↑(keys t) : Set (List Int)) = view t := by
-  unfold keys view
+  rw [keys, view]
   simp only [Finset.coe_union]
   congr 1
   · split <;> simp
@@ -56,7 +57,7 @@ theorem keys_equiv (t : Node) : (↑(keys t) : Set (List Int)) = view t := by
         simp only [Finset.coe_union, Finset.coe_image, keys_equiv child, ih]
 termination_by sizeOf t
 decreasing_by
-  simp_all [enumerate, Node.children]
+  trace_state
   decreasing_trivial
 
 /-- Decide optional root validity, including pruning the root itself. -/
@@ -105,6 +106,7 @@ instance postDecidable (t : Option Node) (key : List Int) (result : Option Node)
 theorem pre_equiv (t : Option Node) (key : List Int) : pre t key ↔ delete_precond t key := by
   simp only [pre, delete_precond, valid_equiv, is_valid_key, List.all_eq_true,
     decide_eq_true_eq]
+  cases t <;> rfl
 
 /-- The finite postcondition equals the original for every valid input. -/
 theorem post_equiv (t : Option Node) (key : List Int) (result : Option Node)
