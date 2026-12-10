@@ -11,8 +11,9 @@ DESCRIPTION = {
     "All four original function contracts execute. Lean enumerates all input permutations; "
     "generated inputs have at most five elements. Machine bounds follow Verus.",
     "control": "The weakened control retains the original precondition and Data length, "
-    "but omits the sorted witness's selected-value clause. Output and sorted permutation "
-    "certificates are still checked through the original contracts.",
+    "but omits the sorted witness's selected-value clause. The original output-permutation "
+    "contract still executes; the original Is_Sorted and Is_Permutation predicates "
+    "check the sorted certificate in the weakened postcondition.",
 }
 
 
