@@ -64,8 +64,15 @@ procedure Judge is
 
    function Weak (V : Vectors.Vector) return Vectors.Vector
      with Post => Is_Sorted (Weak'Result)
-       and then Vectors.Last_Index (Weak'Result) = Vectors.Last_Index (V);
-   --  Judge sortedness and length while allowing different element multiplicities.
+       and then Vectors.Last_Index (Weak'Result) = Vectors.Last_Index (V)
+       and then Permutations.Length (Candidate_State.Positions)
+         = To_Big_Integer (Vectors.Last_Index (V))
+       and then
+         (for all I in 1 .. Vectors.Last_Index (V) =>
+            Permutations.Get (Candidate_State.Positions, To_Big_Integer (I)) >= 1
+            and then Permutations.Get (Candidate_State.Positions, To_Big_Integer (I))
+              <= To_Big_Integer (Vectors.Last_Index (V)));
+   --  Judge order, lengths and index bounds with unrestricted distinctness and element matching.
 
    function Weak (V : Vectors.Vector) return Vectors.Vector is
    begin
