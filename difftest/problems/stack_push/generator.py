@@ -4,6 +4,9 @@ import json
 import random
 
 
+TOTAL_PRECONDITION_ARMS = {"lean", "spark", "control"}
+
+
 DESCRIPTION = {
     "representation": "Stacks are bottom-to-top lists of decimal integer strings. "
                       "Lean Int maps to Interfaces.Integer_32, whose Element bounds are "
@@ -20,7 +23,6 @@ def smoke_cases():
     correct = ["1", "2", "3"]
     return [{"id": "smoke-accept", "input": valid, "candidate": correct},
             {"id": "smoke-post", "input": valid, "candidate": ["1", "2", "4"]},
-            {"id": "smoke-pre", "input": valid, "candidate": correct},
             {"id": "smoke-malformed", "input": valid, "candidate": ["invalid"]},
             {"id": "smoke-after-malformed", "input": valid, "candidate": correct},
             {"id": "smoke-ambient", "input": valid, "candidate": correct}]
