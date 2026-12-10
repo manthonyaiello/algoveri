@@ -1,13 +1,15 @@
 """Generate finite segment trees and candidate interval maxima."""
 
-import copy
 import random
 
 
 DESCRIPTION = {
     "representation": "Lean Int maps to U64 for node values, interval endpoints, query "
                       "endpoints and candidate results. Trees are null or "
-                      "[value, low, high, left, right]. Machine bounds follow Verus.",
+                      "[value, low, high, left, right]. Machine bounds follow Verus. "
+                      "Precondition near-miss tags name the sole failed atomic clause; "
+                      "tree.left and tree.right identify recursive child clauses. "
+                      "Domination candidates are attained values below the query maximum.",
     "control": "The weakened control keeps the original input predicate and maximum "
                "domination clause, dropping attainment.",
 }
@@ -23,19 +25,33 @@ def build(values, low=0):
             build(values[:split], low), build(values[split:], low + split)]
 
 
-def valid(tree):
-    """Check the original recursive Lean segment invariant independently."""
+def invariant_failures(tree, path="tree"):
+    """Locate failed atomic clauses of the original recursive Lean invariant."""
     value, low, high = map(int, tree[:3])
     left, right = tree[3:]
-    if not (0 <= low < high and value >= 0):
-        return False
-    if left is None or right is None:
-        return left is None and right is None and high == low + 1
-    mid = (low + high) // 2
-    return (int(left[1]) == low and int(left[2]) == mid
-            and int(right[1]) == mid and int(right[2]) == high
-            and valid(left) and valid(right)
-            and value == max(int(left[0]), int(right[0])))
+    checks = {"nonnegative-low": low >= 0, "interval-order": low < high,
+              "nonnegative-value": value >= 0}
+    nested = set()
+    if left is None and right is None:
+        checks["leaf-width"] = high == low + 1
+    elif left is None or right is None:
+        checks["child-shape"] = False
+    else:
+        mid = (low + high) // 2
+        checks.update({"left-low": int(left[1]) == low, "left-high": int(left[2]) == mid,
+                       "right-low": int(right[1]) == mid, "right-high": int(right[2]) == high,
+                       "stored-maximum": value == max(int(left[0]), int(right[0]))})
+        nested = invariant_failures(left, path + ".left") | invariant_failures(right, path + ".right")
+    return {path + ":" + name for name, accepted in checks.items() if not accepted} | nested
+
+
+def input_failures(initial):
+    """Locate invariant failures and the three query arithmetic conjuncts."""
+    tree = initial["tree"]
+    ql, qr = int(initial["ql"]), int(initial["qr"])
+    checks = {"query-order": ql < qr, "query-low": int(tree[1]) <= ql,
+              "query-high": qr <= int(tree[2])}
+    return invariant_failures(tree) | {name for name, accepted in checks.items() if not accepted}
 
 
 def lookup(tree, key):
@@ -63,29 +79,36 @@ def smoke_cases():
 
 def near_misses():
     """Isolate query conjuncts and recursive invariant violations in small trees."""
-    tree = build([2, 5])
-    for ql, qr, tag in [(1, 1, "query-empty"), (-1, 1, "query-before-root"),
-                        (0, 3, "query-after-root")]:
-        yield {"tree": tree, "ql": str(ql), "qr": str(qr)}, tag
-    yield {"tree": build([2, 5], 1), "ql": "0", "qr": "2"}, "query-low-containment"
-    for path, replacement, tag in [
-        ((1,), "-1", "negative-root-low"), ((2,), "0", "empty-root-interval"),
-        ((0,), "-1", "negative-root-value"), ((0,), "6", "wrong-stored-maximum"),
-        ((3, 1), "1", "left-low"), ((3, 2), "2", "left-high"),
-        ((4, 1), "0", "right-low"), ((4, 2), "3", "right-high"),
-        ((3,), None, "one-child"), ((3, 0), "-1", "invalid-left-subtree"),
-        ((4, 0), "-1", "invalid-right-subtree"),
-    ]:
-        altered = copy.deepcopy(tree)
-        target = altered
-        for part in path[:-1]:
-            target = target[part]
-        target[path[-1]] = replacement
-        yield {"tree": altered, "ql": "0", "qr": "2"}, tag
-    yield {"tree": ["5", "0", "2", None, None], "ql": "0", "qr": "2"}, "leaf-width"
+    fixtures = [
+        (build([2, 5]), 1, 1, "query-order"),
+        (build([2, 5], 1), 0, 2, "query-low"),
+        (build([2, 5]), -1, 1, "query-low"),
+        (build([2, 5]), 0, 3, "query-high"),
+        (build([2], -1), -1, 0, "tree:nonnegative-low"),
+        (build([-1]), 0, 1, "tree:nonnegative-value"),
+        (["6", "0", "2", build([2]), build([5], 1)], 0, 2, "tree:stored-maximum"),
+        (["5", "0", "4", build([2], 1), build([5, 5], 2)], 0, 4, "tree:left-low"),
+        (["5", "0", "4", build([2]), build([5, 5], 2)], 0, 4, "tree:left-high"),
+        (["5", "0", "4", build([2, 2]), build([5], 3)], 0, 4, "tree:right-low"),
+        (["5", "0", "4", build([2, 2]), build([5], 2)], 0, 4, "tree:right-high"),
+        (["5", "0", "2", None, build([5], 1)], 0, 2, "tree:child-shape"),
+        (["5", "0", "2", build([2]), None], 0, 2, "tree:child-shape"),
+        (["5", "0", "2", None, None], 0, 1, "tree:leaf-width"),
+    ]
+    left_invalid = build([2, 2, 5, 5])
+    left_invalid[3][0] = "3"
+    fixtures.append((left_invalid, 0, 4, "tree.left:stored-maximum"))
+    right_invalid = build([5, 5, 2, 2])
+    right_invalid[4][0] = "3"
+    fixtures.append((right_invalid, 0, 4, "tree.right:stored-maximum"))
+    for tree, ql, qr, tag in fixtures:
+        initial = {"tree": tree, "ql": str(ql), "qr": str(qr)}
+        if input_failures(initial) != {tag}:
+            raise ValueError("precondition near-miss does not isolate " + tag)
+        yield initial, tag
 
 
-def generate(seed=206, include_near_misses=False):
+def generate(seed=206, include_near_misses=True):
     """Yield eighty valid inputs and optionally their precondition near misses."""
     high = 2**64 - 1
     fixtures = [([0], 0, 0, 1), ([1], 0, 0, 1), ([high], 0, 0, 1),
@@ -105,24 +128,29 @@ def generate(seed=206, include_near_misses=False):
         stop = rng.randrange(start + 1, size + 1)
         fixtures.append((values, low, low + start, low + stop))
     inputs = [({"tree": build(values, low), "ql": str(ql), "qr": str(qr)},
-               "fixture" if index < 16 else "generated")
+               "fixture" if index < 16 else "generated", True)
               for index, (values, low, ql, qr) in enumerate(fixtures)]
     if include_near_misses:
-        inputs.extend(near_misses())
-    for index, (initial, origin) in enumerate(inputs):
+        inputs.extend((initial, tag, False) for initial, tag in near_misses())
+    for index, (initial, origin, accepted) in enumerate(inputs):
         ql, qr = int(initial["ql"]), int(initial["qr"])
         tree = initial["tree"]
-        accepted = valid(tree) and ql < qr and int(tree[1]) <= ql and qr <= int(tree[2])
-        correct = max((lookup(tree, key) for key in range(ql, qr)), default=0)
+        if (not input_failures(initial)) != accepted:
+            raise ValueError("input oracle disagrees with its fixture")
+        attained = {lookup(tree, key) for key in range(ql, qr)}
+        correct = max(attained, default=0)
         candidates = {}
-        for value, tag in [(correct, "correct"), (correct - 1, "domination"),
-                           (correct + 1, "attainment"), (-1, "nonnegative"),
-                           (0, "zero"), (high + 1, "above-u64")]:
+        proposed = [(correct, "correct"), (correct + 1, "attainment"),
+                    (-1, "negative-result"), (0, "zero"), (high + 1, "above-u64")]
+        if accepted and any(value < correct for value in attained):
+            proposed.append((max(value for value in attained if value < correct), "domination"))
+        for value, tag in proposed:
             candidates.setdefault(value, []).append(tag)
         for number, (candidate, tags) in enumerate(candidates.items()):
             yield {"schema": 1, "problem": "segmenttree_query", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": initial,
                    "candidate": str(candidate), "correct": str(correct),
+                   "expected_pre": accepted,
                    "expected_post": accepted and candidate == correct,
                    "tags": [origin, *tags]}
 
