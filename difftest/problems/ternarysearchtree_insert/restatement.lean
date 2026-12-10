@@ -2,6 +2,10 @@
 
 namespace DiffTest
 
+/-- A present child is smaller than its enclosing optional value. -/
+theorem child_size (c : Node) (o : Option Node) (h : c ∈ o) : sizeOf c < sizeOf o := by
+  cases o <;> simp_all
+
 /-- Enumerate the finite set of represented keys. -/
 def keys : Node → Finset (List Int)
   | .mk v b l m r =>
@@ -12,14 +16,27 @@ def keys : Node → Finset (List Int)
 
 /-- Finite enumeration agrees with the original set view. -/
 theorem keys_membership (t : Node) (s : List Int) : s ∈ keys t ↔ s ∈ view t := by
-  cases t with
-  | mk v b l m r =>
-    rw [keys.eq_def, view]
-    simp only [Node.left, Node.right, Node.mid, Node.val, Node.is_end]
-    cases l <;> cases m <;> cases r <;> cases b <;>
-      simp [keys_membership, Finset.mem_image, Set.mem_image, or_assoc]
-termination_by sizeOf t
-decreasing_by all_goals simp_wf; omega
+  induction t using (measure sizeOf).induction generalizing s with
+  | h t ih =>
+    cases t with
+    | mk v b l m r =>
+      have hl (c : Node) (hc : c ∈ l) := ih c (by
+        have := child_size c l hc
+        change sizeOf c < sizeOf (Node.mk v b l m r)
+        simp; omega)
+      have hm (c : Node) (hc : c ∈ m) := ih c (by
+        have := child_size c m hc
+        change sizeOf c < sizeOf (Node.mk v b l m r)
+        simp; omega)
+      have hr (c : Node) (hc : c ∈ r) := ih c (by
+        have := child_size c r hc
+        change sizeOf c < sizeOf (Node.mk v b l m r)
+        simp; omega)
+      rw [keys.eq_def, view]
+      simp only [Node.left, Node.right, Node.mid, Node.val, Node.is_end]
+      cases l <;> cases m <;> cases r <;> cases b <;>
+        simp at hl hm hr <;>
+        simp [hl, hm, hr, Finset.mem_image, Set.mem_image, or_assoc]
 
 /-- Decide a strict head comparison, rejecting empty keys. -/
 def headOrdered (v : Int) (less : Bool) : List Int → Bool
@@ -48,16 +65,27 @@ def valid : Node → Bool
 
 /-- Executable validity is equivalent to the original recursive predicate. -/
 theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
-  cases t with
-  | mk v b l m r =>
-    rw [valid.eq_def, well_formed]
-    simp only [Node.left, Node.right, Node.mid, Node.val]
-    cases l <;> cases m <;> cases r <;>
-      simp [Bool.and_eq_true, valid_equiv, headOrdered_equiv, keys_membership, and_assoc]
-termination_by sizeOf t
-decreasing_by
-  all_goals trace_state
-  all_goals simp_wf; omega
+  induction t using (measure sizeOf).induction with
+  | h t ih =>
+    cases t with
+    | mk v b l m r =>
+      have hl (c : Node) (hc : c ∈ l) := ih c (by
+        have := child_size c l hc
+        change sizeOf c < sizeOf (Node.mk v b l m r)
+        simp; omega)
+      have hm (c : Node) (hc : c ∈ m) := ih c (by
+        have := child_size c m hc
+        change sizeOf c < sizeOf (Node.mk v b l m r)
+        simp; omega)
+      have hr (c : Node) (hc : c ∈ r) := ih c (by
+        have := child_size c r hc
+        change sizeOf c < sizeOf (Node.mk v b l m r)
+        simp; omega)
+      rw [valid.eq_def, well_formed]
+      simp only [Node.left, Node.right, Node.mid, Node.val]
+      cases l <;> cases m <;> cases r <;>
+        simp at hl hm hr <;>
+        simp [Bool.and_eq_true, hl, hm, hr, headOrdered_equiv, keys_membership, and_assoc]
 
 /-- Enumerate the keys of an optional input tree. -/
 def optionalKeys (t : Option Node) : Finset (List Int) :=
