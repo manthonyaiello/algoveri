@@ -88,7 +88,8 @@ begin
                   begin
                      if not Control then
                         declare
-                           P : constant Permutations.Sequence := Witness_Permutation (V);
+                           P : constant Permutations.Sequence := Witness_Permutation (V)
+                             with Ghost;
                            --  Certificate assessed by the permutation contract.
                         begin
                            null;
