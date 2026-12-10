@@ -13,7 +13,7 @@ def capacity (g : CapacityGraph) (u v : Nat) (c : Int) : Prop :=
 /-- The finite edge relation is the original relation. -/
 theorem capacity_equiv (g : CapacityGraph) (u v : Nat) (c : Int) :
     capacity g u v c ↔ g.has_capacity u v c := by
-  simp only [capacity, CapacityGraph.has_capacity, row, Array.mem_toList]
+  simp only [capacity, CapacityGraph.has_capacity, row, Array.mem_toList_iff]
   constructor
   · rintro ⟨hu, hp⟩; exact ⟨hu, (v, c), hp, rfl, rfl⟩
   · rintro ⟨hu, p, hp, hv, hc⟩
@@ -37,8 +37,12 @@ theorem pre_equiv (g : CapacityGraph) (s t : Nat) :
   have hw : (∀ u : Fin g.size,
       (∀ p ∈ row g u, p.1 < g.size) ∧
       (∀ p ∈ row g u, ∀ q ∈ row g u, p.1 = q.1 → p = q)) ↔ g.well_formed := by
-    simp only [CapacityGraph.well_formed, row, Array.mem_toList]
-    exact ⟨fun h u hu => h ⟨u, hu⟩, fun h u => h u u.isLt⟩
+    simp only [CapacityGraph.well_formed, row, Array.mem_toList_iff]
+    constructor
+    · intro h u hu
+      exact ⟨(h ⟨u, hu⟩).1, fun p q hp hq => (h ⟨u, hu⟩).2 p hp q hq⟩
+    · intro h u
+      exact ⟨(h u u.isLt).1, fun p hp q hq => (h u u.isLt).2 p q hp hq⟩
   have hb : (∀ u : Fin g.size, ∀ p ∈ row g u, 0 ≤ p.2 ∧ p.2 ≤ 100000) ↔
       ∀ u v c, g.has_capacity u v c → 0 ≤ c ∧ c ≤ 100000 := by
     constructor
@@ -116,7 +120,8 @@ theorem valid_equiv (g : CapacityGraph) (m : Matrix g) (s t : Nat) :
       have hu : u < g.size := by by_contra hn; simp [FlowMap.get, extend, hn] at hp
       have hv : v < g.size := by by_contra hn; simp [FlowMap.get, extend, hn] at hp
       obtain ⟨p, hm, he, hb⟩ := hc ⟨u, hu⟩ ⟨v, hv⟩ hp
-      exact ⟨p.2, (capacity_equiv g u v p.2).mp ⟨hu, by simpa [← he] using hm⟩, hb⟩
+      have hpair : (v, p.2) = p := Prod.ext he.symm rfl
+      exact ⟨p.2, (capacity_equiv g u v p.2).mp ⟨hu, hpair ▸ hm⟩, hb⟩
     · intro u hu hs ht; exact hk ⟨u, hu⟩ hs ht
   · rintro ⟨hc, hk⟩
     constructor
@@ -146,6 +151,7 @@ def encode (g : CapacityGraph) (f : FlowMap) (s t : Nat)
     change 0 ≤ f u v at hn
     by_cases hp : f.get u v > 0
     · obtain ⟨c, hc, hb⟩ := (hf.1 u v).1 hp
+      change f u v ≤ c at hb
       have h := (Int.toNat_le_toNat hb).trans (capacity_bound g u v c hc)
       omega
     · change ¬ f u v > 0 at hp
@@ -160,7 +166,8 @@ theorem extend_encode (g : CapacityGraph) (f : FlowMap) (s t : Nat)
   by_cases hu : u < g.size
   · by_cases hv : v < g.size
     · have hn := (hf.1 u v).2
-      simpa [extend, encode, hu, hv] using Int.toNat_of_nonneg hn
+      change 0 ≤ f u v at hn
+      simp [extend, encode, hu, hv, Int.toNat_of_nonneg hn]
     · simp [extend, hu, hv, outside_zero g f s t hw hf u v (by omega)]
   · simp [extend, hu, outside_zero g f s t hw hf u v (by omega)]
 
