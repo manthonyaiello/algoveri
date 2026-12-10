@@ -2,7 +2,8 @@ with Cycle_Detection;
 package Candidate_State is
    Candidate : Boolean := False;
    --  Boolean returned by the original function's judge body.
-   Path : Cycle_Detection.Paths.Sequence := Cycle_Detection.Paths.Empty_Sequence;
+   Path : Cycle_Detection.Paths.Sequence := Cycle_Detection.Paths.Empty_Sequence
+     with Ghost;
    --  Cycle found by the adapter, or the empty path for an acyclic graph.
 end Candidate_State;
 --  Share candidate state with the original contract bodies.
@@ -67,8 +68,12 @@ procedure Judge is
    begin
       Candidate_State.Path := Paths.Empty_Sequence;
       for I in 1 .. N loop
-         Candidate_State.Path := Paths.Add
-           (Candidate_State.Path, Usize'Value (Ada.Text_IO.Get_Line));
+         declare
+            V : constant Usize := Usize'Value (Ada.Text_IO.Get_Line);
+            --  Vertex decoded before updating the ghost path.
+         begin
+            Candidate_State.Path := Paths.Add (Candidate_State.Path, V);
+         end;
       end loop;
    end Read_Path;
    --  Decode the adapter's selected counterexample or witness path.

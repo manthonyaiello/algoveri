@@ -15,7 +15,7 @@ instance preDecidable (g : CycleGraph) : Decidable (pre g) :=
 def certificate (g : CycleGraph) (r : Fin g.adj.size → Fin g.adj.size → Bool) : Prop :=
   (∀ u, r u u = false) ∧
   (∀ u v w, r u v = true → r v w = true → r u w = true) ∧
-  (∀ u v, g.has_edge u v → r u v = true)
+  (∀ u v : Fin g.adj.size, g.has_edge u v → r u v = true)
 
 /-- Decide existence of a finite acyclicity certificate. -/
 def acyclic (g : CycleGraph) : Prop :=
@@ -77,7 +77,7 @@ theorem cycle_reach (g : CycleGraph) :
         have hc := (chain_equiv g (a :: b :: rest)).mp hp.2
         obtain ⟨hab, htail⟩ := List.isChain_cons_cons.mp hc
         have he : (b :: rest).getLast (by simp) = a := by
-          simpa [List.getLast?_eq_getLast] using hclose.symm
+          simpa [List.getLast?_eq_some_getLast] using hclose.symm
         exact ⟨a, Relation.TransGen.head' hab
           (List.relationReflTransGen_of_exists_isChain_cons rest htail he)⟩
   · rintro ⟨a, h⟩
@@ -85,7 +85,7 @@ theorem cycle_reach (g : CycleGraph) :
     obtain ⟨tail, hc, he⟩ := List.exists_isChain_cons_of_relationReflTransGen hba
     refine ⟨a :: b :: tail, ⟨by simp, ?_⟩, by simp, ?_⟩
     · exact (chain_equiv g _).mpr (List.isChain_cons_cons.mpr ⟨hab, hc⟩)
-    · simpa [List.getLast?_eq_getLast] using congrArg some he.symm
+    · simpa [List.getLast?_eq_some_getLast] using congrArg some he.symm
 
 /-- Well-formed reachability has endpoints inside the finite vertex domain. -/
 theorem reach_bounds (g : CycleGraph) (hg : has_cycle_precond g)
