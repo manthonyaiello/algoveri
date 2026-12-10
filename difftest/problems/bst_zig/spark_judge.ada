@@ -25,6 +25,7 @@ with Candidate_State;
 with Judge_IO;
 procedure Judge is
    pragma Unevaluated_Use_Of_Old (Allow);
+   use type U64;
    use type Sets.Set;
 
    function Read_Tree return Tree;
