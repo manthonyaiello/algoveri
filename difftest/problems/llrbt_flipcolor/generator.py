@@ -174,7 +174,7 @@ def pre_misses():
     yield wrong, "root-color"
 
 
-def generate(seed=212, include_pre_misses=False):
+def generate(seed=212, include_pre_misses=True):
     """Yield deterministic candidates, optionally extending the batch with invalid inputs."""
     for index, (initial, origin) in enumerate(valid_inputs(seed)):
         correct, choices = candidates(initial)
@@ -183,6 +183,7 @@ def generate(seed=212, include_pre_misses=False):
             yield {"schema": 1, "problem": "llrbt_flipcolor", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": {"tree": initial},
                    "candidate": candidate, "correct": correct,
+                   "expected_pre": True,
                    "expected_post": all(decisions.values()),
                    "tags": [origin, "red-root" if color(initial) else "black-root",
                             "invalid-height" if black_height(initial) == -1 else "balanced-height",
@@ -192,7 +193,8 @@ def generate(seed=212, include_pre_misses=False):
         for index, (initial, tag) in enumerate(pre_misses(), 80):
             yield {"schema": 1, "problem": "llrbt_flipcolor", "id": f"i{index:03d}-c0",
                    "input_index": index, "seed": seed, "input": {"tree": initial},
-                   "candidate": None, "correct": None, "expected_post": False,
+                   "candidate": None, "correct": None,
+                   "expected_pre": False, "expected_post": False,
                    "tags": ["pre-near-miss", tag]}
 
 
