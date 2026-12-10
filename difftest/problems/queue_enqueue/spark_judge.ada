@@ -30,6 +30,8 @@ with Queue_Enqueue;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Judge_IO;
 procedure Judge is
+   pragma Unevaluated_Use_Of_Old (Allow);
+
    package Queues is new Queue_Enqueue (Integer);
    --  Concrete integer instance of the unchanged generic declaration.
    use Queues;
