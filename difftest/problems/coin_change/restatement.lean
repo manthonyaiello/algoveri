@@ -39,7 +39,7 @@ theorem pre_equiv (coins : List Nat) (amount : Nat) :
 
 /-- Normalize the original list conversion to an explicit natural-number map. -/
 theorem to_int_eq (coins : List Nat) :
-    listNatToInt coins = coins.map Int.ofNat := by
+    listNatToInt coins = coins.map (fun (n : Nat) => (n : Int)) := by
   induction coins with
   | nil => rfl
   | cons c cs ih =>
@@ -62,7 +62,9 @@ theorem amount_cons (x : Int) (xs : List Int) (c : Nat) (cs : List Nat) :
       x * (c : Int) + total_amount xs (listNatToInt cs) := by
   simp only [total_amount, to_int_eq, List.map_cons, List.zip_cons_cons,
     List.foldl_cons]
-  exact fold_add _ _ _
+  simpa only [zero_add] using
+    (fold_add (xs.zip (cs.map (fun (n : Nat) => (n : Int))))
+      (fun pair => pair.1 * pair.2) (x * (c : Int)))
 
 /-- Positive denominations bound every nonnegative count by its weighted sum. -/
 theorem weighted_bounds (xs : List Int) (coins : List Nat)
@@ -93,7 +95,8 @@ theorem weighted_bounds (xs : List Int) (coins : List Nat)
           linarith
 
 /-- Enumerate each integer between zero and the natural bound. -/
-def entries (bound : Nat) : List Int := (List.range (bound + 1)).map Int.ofNat
+def entries (bound : Nat) : List Int :=
+  (List.range (bound + 1)).map (fun (n : Nat) => (n : Int))
 
 /-- Entry enumeration has exactly the stated integer bounds. -/
 theorem entries_mem (bound : Nat) (x : Int) :
