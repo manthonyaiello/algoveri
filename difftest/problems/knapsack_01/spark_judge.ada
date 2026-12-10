@@ -14,6 +14,9 @@ package Selection_States with Ghost is
 
    function Representatives (Weights, Values : Vectors.Vector) return Lists.Vector;
    --  Enumerate distinct attainable pairs with full-length Boolean representatives.
+
+   procedure Check_Upper (Weights, Values : Vectors.Vector; Capacity : U64);
+   --  Execute the original universal contract on every representative.
 end Selection_States;
 
 with SPARK.Big_Integers; use SPARK.Big_Integers;
@@ -54,6 +57,15 @@ package body Selection_States is
       end loop;
       return States;
    end Representatives;
+
+   procedure Check_Upper (Weights, Values : Vectors.Vector; Capacity : U64) is
+      States : constant Lists.Vector := Representatives (Weights, Values);
+      --  Complete attainable pairs at the full input length.
+   begin
+      for I in 1 .. Lists.Last_Index (States) loop
+         Lemma_Upper_Bound (Weights, Values, Capacity, Lists.Element (States, I));
+      end loop;
+   end Check_Upper;
 end Selection_States;
 
 with Candidate_State;
@@ -146,19 +158,13 @@ begin
                --  Output from the judge-side Solve body.
                Witness : Selections.Sequence with Ghost;
                --  Witness judged by the original existential Post.
-               States : Selection_States.Lists.Vector with Ghost;
-               --  Representatives covering every attainable weight/value pair.
             begin
                Candidate_State.Candidate := Given;
                begin
                   Result := Solve (Weights, Values, Capacity);
                   Witness := Witness_Selection (Weights, Values, Capacity);
                   if not Control then
-                     States := Selection_States.Representatives (Weights, Values);
-                     for I in 1 .. Selection_States.Lists.Last_Index (States) loop
-                        Lemma_Upper_Bound
-                          (Weights, Values, Capacity, Selection_States.Lists.Element (States, I));
-                     end loop;
+                     Selection_States.Check_Upper (Weights, Values, Capacity);
                   end if;
                   Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
                exception

@@ -14,9 +14,9 @@ theorem outcomes_spec (ws vs : List Nat) (h : ws.length = vs.length) (p : Nat ×
       total_weight s ws = p.1 ∧ total_value s vs = p.2 := by
   induction ws generalizing vs p with
   | nil =>
-    have hv : vs = [] := List.length_eq_zero.mp h.symm
-    subst vs
-    simp [outcomes, total_weight, total_value, Prod.ext_iff]
+    cases vs with
+    | nil => simp [outcomes, total_weight, total_value, Prod.ext_iff, eq_comm]
+    | cons v vs => simp at h
   | cons w ws ih =>
     cases vs with
     | nil => simp at h
