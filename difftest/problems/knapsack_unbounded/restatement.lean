@@ -93,7 +93,7 @@ theorem counts_bound (cs : List Int) (ws : List Nat) (cap : Int)
 /-- Enumerate all count lists of a fixed length with entries in zero through capacity. -/
 def vectors (cap : Nat) : Nat → List (List Int)
   | 0 => [[]]
-  | n + 1 => (List.range (cap + 1)).flatMap fun c =>
+  | n + 1 => (List.range (cap + 1)).flatMap fun (c : Nat) =>
       (vectors cap n).map fun cs => (c : Int) :: cs
 
 /-- Membership in the finite enumeration is exactly the length and entry bounds. -/
@@ -111,12 +111,10 @@ theorem mem_vectors (cap n : Nat) (cs : List Int) :
         List.forall_mem_cons]
       constructor
       · rintro ⟨a, ha, tail, ⟨hlen, hb⟩, heq, rfl⟩
-        trace_state
         have ha' := List.mem_range.mp ha
         subst c
         exact ⟨hlen, ⟨by omega, by omega⟩, hb⟩
       · rintro ⟨hlen, ⟨hc, hb⟩, ht⟩
-        trace_state
         refine ⟨c.toNat, List.mem_range.mpr (by omega), cs, ⟨hlen, ht⟩, ?_, rfl⟩
         omega
 
