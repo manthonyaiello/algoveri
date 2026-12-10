@@ -429,5 +429,8 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
 
 end DiffTest
 
+#eval DiffTest.judgeCase ((Lean.Json.parse "{\"id\":\"check\",\"input\":{\"graph\":[[],[]],\"start\":\"0\"},\"candidate\":[\"0\",null]}").toOption.get!)
+#check smokeDiagnostic
+
 /-- Interpret candidate shortest-path outputs with case-local exception handling. -/
 def main : IO Unit := DiffTest.runJudge DiffTest.judgeCase
