@@ -47,5 +47,5 @@ the separate machine-bound listing.
 
 Run the committed driver with `--problem longest_common_subsequence --seed 180
 --tick 180`, a separate scratch checkpoint, and SPARKlib 16.1.0. Use
-`--base 6294269` when generating the report and write it to
+`--base bbba56e` when generating the report and write it to
 `difftest/results/longest_common_subsequence/`.
