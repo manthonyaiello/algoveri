@@ -62,7 +62,7 @@ def smoke_cases():
 
 
 def generate(seed=217):
-    """Yield eighty inputs with precondition near misses and varied output violations."""
+    """Yield eighty-one inputs with precondition near misses and varied output violations."""
     high = 2**64 - 1
     fixtures = [([0], 0, "balanced"), ([0], 1, "balanced"), ([1], 0, "balanced"),
                 ([0, 1, 2], 0, "left"), ([0, 1, 2], 2, "right"),
@@ -87,7 +87,8 @@ def generate(seed=217):
                (["0", None, ["1", ["2", None, None], None]], "recursive-right-input"),
                (["1", ["1", None, None], None], "duplicate-left-input"),
                (["1", None, ["1", None, None]], "duplicate-right-input"),
-               (["2", ["0", None, ["3", None, None]], None], "ancestor-order-input")]
+               (["2", ["0", None, ["3", None, None]], None], "ancestor-left-order-input"),
+               (["5", None, ["7", ["3", None, None], None]], "ancestor-right-order-input")]
     inputs.extend((tree, 1, ["pre-near-miss", tag]) for tree, tag in invalid)
     for index, (tree, value, origin) in enumerate(inputs):
         values = sorted(set(members(tree)))
@@ -103,7 +104,9 @@ def generate(seed=217):
         extra = next(x for x in range(len(values) + 1) if x not in values)
         candidates.append((rooted(sorted(values + [extra]), value), "extra-element"))
         if correct is not None:
-            candidates.append(([correct[0], correct[2], correct[1]], "ordering-violation"))
+            swapped = [correct[0], correct[2], correct[1]]
+            if not ordered(swapped):
+                candidates.append((swapped, "ordering-violation"))
             candidates.append(([correct[0], correct, None], "duplicate-root"))
         candidates.extend([(None, "empty-output"),
                            (["-1", None, None], "negative-output"),
