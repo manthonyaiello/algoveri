@@ -27,6 +27,8 @@ with Candidate_State;
 with Judge_IO;
 procedure Judge is
    pragma Unevaluated_Use_Of_Old (Allow);
+   use type Usize;
+   use type Vectors.Sequence;
 
    function Read_Vector return Vectors.Sequence is
       Size : constant Index'Base := Index'Base'Value (Ada.Text_IO.Get_Line);
