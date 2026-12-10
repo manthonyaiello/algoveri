@@ -298,6 +298,7 @@ def compare(cases, arms):
     indexed = {arm: {v["id"]: v for v in records} for arm, records in arms.items()}
     disagreements, controls, bounds, errors = [], [], [], []
     tested_inputs, rejected_inputs = set(), set()
+    lean_rejected_inputs, lean_rejected_cases = set(), 0
     for case in cases:
         case_id = case["id"]
         for arm in arms:
@@ -307,11 +308,16 @@ def compare(cases, arms):
         reference = indexed["lean"][case_id]
         if reference.get("error"):
             continue
-        if reference["pre"] is not True:
-            raise ValueError("generator produced an input outside the Lean precondition")
-        expected_post = case.get("expected_post", case["candidate"] == case["correct"])
-        if type(expected_post) is not bool or reference["post"] != expected_post:
-            raise ValueError("generator's oracle disagrees with Lean: " + case_id)
+        expected_pre = case.get("expected_pre", True)
+        if type(expected_pre) is not bool or reference["pre"] != expected_pre:
+            raise ValueError("generator's precondition oracle disagrees with Lean: " + case_id)
+        if reference["pre"]:
+            expected_post = case["expected_post"] if "expected_post" in case else case["candidate"] == case["correct"]
+            if type(expected_post) is not bool or reference["post"] != expected_post:
+                raise ValueError("generator's oracle disagrees with Lean: " + case_id)
+        else:
+            lean_rejected_inputs.add(case.get("input_index", case_id))
+            lean_rejected_cases += 1
         for arm, destination in (("spark", disagreements), ("control", controls)):
             other = indexed[arm][case_id]
             if other.get("error"):
@@ -325,7 +331,9 @@ def compare(cases, arms):
                 tested_inputs.add(input_id)
                 if other["pre"] is False:
                     rejected_inputs.add(input_id)
-            if reference["pre"] != other["pre"] or reference["post"] != other["post"]:
+            if reference["pre"] != other["pre"]:
+                destination.append({"id": case_id, "predicate": "pre", "lean": reference, arm: other})
+            elif reference["pre"] and reference["post"] != other["post"]:
                 destination.append({"id": case_id, "lean": reference, arm: other})
     caught = any(record["lean"]["pre"] and record["control"]["pre"]
                  and record["lean"]["post"] is False and record["control"]["post"] is True
@@ -333,7 +341,9 @@ def compare(cases, arms):
     return {"disagreements": disagreements, "control_disagreements": controls,
             "machine_bounds": bounds, "control_caught": caught, "case_errors": errors,
             "representable_inputs_tested": len(tested_inputs),
-            "representable_inputs_rejected_by_spark_pre": len(rejected_inputs)}
+            "representable_inputs_rejected_by_spark_pre": len(rejected_inputs),
+            **({"lean_pre_rejected_inputs": len(lean_rejected_inputs),
+                "lean_pre_rejected_cases": lean_rejected_cases} if lean_rejected_cases else {})}
 
 
 def portable(value):
@@ -562,6 +572,8 @@ def report(args):
             if result["original_sha256"] != digest(original.read_bytes()):
                 raise ValueError("original spec hash differs: " + key)
     summary = compare(cases, arms)
+    for name in ("lean_pre_rejected_inputs", "lean_pre_rejected_cases"):
+        data.pop(name, None)
     if not any(item["item"] == "tests" and item.get("result", {}).get("status") == "pass" for item in evidence):
         raise ValueError("unit tests missing")
     for records in arms.values():
@@ -597,8 +609,14 @@ def report(args):
               "run_comparisons": comparisons, "tree_observations": tree_observations(cases, arms)}
     args.output.mkdir(parents=True, exist_ok=True)
     save(args.output / "results.json", output)
+    precondition_lines = []
+    if summary.get("lean_pre_rejected_cases"):
+        precondition_lines = [f"Lean Pre rejected: **{summary['lean_pre_rejected_inputs']}** distinct inputs; "
+                              f"**{summary['lean_pre_rejected_cases']}** candidate cases. "
+                              "Only preconditions are compared for these cases.", ""]
     lines = ["# " + state["problem"].replace("_", " ").capitalize() + " differential testing", "",
              f"Seed: `{state['seed']}`; inputs: {len({c['input_index'] for c in cases})}; candidate cases: {len(cases)}.",
+             *precondition_lines,
              f"Original disagreements: **{len(summary['disagreements'])}**; "
              f"weakened-control disagreements: **{len(summary['control_disagreements'])}**; "
              f"machine-bound cases: **{len(summary['machine_bounds'])}**.", "",

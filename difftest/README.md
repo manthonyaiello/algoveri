@@ -167,6 +167,21 @@ and coverage `tags`. Integer values are decimal strings, preserving unbounded
 Lean values without floating-point conversion. Structured inputs and outputs
 can use JSON objects and arrays.
 
+A case may add Boolean `expected_pre`, defaulting to `true`. Use `false` for
+inputs expected to fail Lean's precondition. The worker still obtains each arm's
+decisions; comparison validates Lean against this oracle, skips the postcondition
+oracle when Lean rejects, and compares only preconditions for that case. A SPARK
+arm accepting such an input is reported as a disagreement with `predicate: "pre"`,
+regardless of its postcondition decision. Rejections by both arms agree.
+Precondition disagreements in either direction carry this predicate label;
+postconditions are compared only when both arms accept the input. Precondition
+differences alone cannot satisfy the seeded wrong-output control.
+When Lean rejects cases, results add `lean_pre_rejected_inputs` (distinct
+`input_index` values) and `lean_pre_rejected_cases` (candidate cases), with the
+same counts in Markdown. These fields are omitted when both counts are zero,
+preserving the existing pilot report format. Bounds and case errors remain
+separate from predicate disagreements.
+
 Problems with several valid outputs add Boolean `expected_post`, rather than
 requiring equality with the single illustrative `correct` candidate. The Lean
 decision checks that oracle. Cases without the field retain the original
