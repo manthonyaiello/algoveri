@@ -18,9 +18,11 @@ def valid : Node → Bool
 theorem valid_equiv (t : Node) : valid t = true ↔ is_segment_tree t := by
   cases t with
   | mk v lo hi l r =>
+    rw [is_segment_tree]
     cases l <;> cases r <;>
-      simp [valid, is_segment_tree, Node.low, Node.high, Node.val, Node.left, Node.right,
-        valid_equiv, and_assoc, and_left_comm, and_comm]
+      simp only [valid, Node.low, Node.high, Node.val, Node.left, Node.right,
+        Bool.and_eq_true, decide_eq_true_eq, valid_equiv, Bool.false_eq_true,
+        and_false, and_assoc, and_left_comm, and_comm]
 termination_by sizeOf t
 decreasing_by all_goals simp_all; omega
 
