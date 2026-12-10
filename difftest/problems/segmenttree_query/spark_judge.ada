@@ -22,6 +22,7 @@ with Segmenttree_Query; use Segmenttree_Query;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type U64;
    function Read_Tree return Tree;
    --  Build an owned tree from the framed preorder input.
 

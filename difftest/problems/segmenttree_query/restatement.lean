@@ -20,12 +20,17 @@ decreasing_by all_goals simp_all; omega
 theorem segment_equiv (t : Node) : segment t = true ↔ is_segment_tree t := by
   obtain ⟨v, lo, hi, l, r⟩ := t
   cases l with
-  | none => cases r <;> simp [segment, is_segment_tree, Node.low, Node.high, Node.val]
+  | none =>
+      cases r <;> rw [segment, is_segment_tree] <;>
+        simp [Node.low, Node.high, Node.val, Node.left, Node.right]
   | some a =>
       cases r with
-      | none => simp [segment, is_segment_tree, Node.low, Node.high, Node.val]
+      | none =>
+          rw [segment, is_segment_tree]
+          simp [Node.low, Node.high, Node.val, Node.left, Node.right]
       | some b =>
-          simp only [segment, Bool.and_eq_true, decide_eq_true_eq, is_segment_tree,
+          rw [segment, is_segment_tree]
+          simp only [Bool.and_eq_true, decide_eq_true_eq,
             Node.low, Node.high, Node.val, Node.left, Node.right]
           rw [segment_equiv a, segment_equiv b]
           tauto
@@ -58,7 +63,7 @@ theorem pre_equiv (t : Node) (ql qr : Int) : pre t ql qr ↔ query_precond t ql 
 /-- Finite integer interval membership preserves both original quantifiers. -/
 theorem post_equiv (t : Node) (ql qr result : Int) (h : query_precond t ql qr) :
     post t ql qr result ↔ query_postcond t ql qr result h := by
-  simp only [post, query_postcond, Finset.mem_Ico, and_imp, exists_and_left,
+  simp only [post, query_postcond, Finset.mem_Ico, and_imp,
     and_assoc, ge_iff_le]
 
 #print axioms pre_equiv
