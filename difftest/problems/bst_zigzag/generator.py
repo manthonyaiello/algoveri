@@ -72,8 +72,46 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": {"tree": tree}, "candidate": correct}]
 
 
-def generate(seed=210, include_pre_near_misses=False):
-    """Yield seeded valid inputs, optionally adding each input-predicate near miss."""
+def pre_near_misses():
+    """Exercise missing rotation nodes and ordering failures at several depths."""
+    fixtures = [
+        (["3", None, None], "pre-left-empty", "singleton"),
+        (["3", None, ["4", None, None]], "pre-left-empty-with-right", "right"),
+        (["3", ["1", None, None], None], "pre-grandchild-empty", "left"),
+        (["3", ["1", ["0", None, None], None], None],
+         "pre-grandchild-empty-with-left", "left-left"),
+        (["3", ["1", None, ["4", None, None]], None],
+         "pre-ordering", "left-right"),
+        (["3", ["1", ["1", None, None], ["2", None, None]], None],
+         "pre-duplicate", "left-right"),
+        (["10", ["2", None, ["6", None, None]], ["20", ["21", None, None], None]],
+         "pre-right-subtree-ordering", "right-left"),
+        (["20", ["10", ["5", None, ["4", None, None]], ["15", None, None]], None],
+         "pre-deep-left-ordering", "left-left-right"),
+        (["20", ["10", None, ["15", None, None]],
+          ["40", ["30", None, ["29", None, None]], None]],
+         "pre-deep-right-ordering", "right-left-right"),
+        (["20", ["10", ["5", None, ["12", None, None]], ["15", None, None]], None],
+         "pre-left-ancestor-ordering", "left-left-right"),
+        (["20", ["10", None, ["15", None, None]],
+          ["40", ["30", None, ["41", None, None]], None]],
+         "pre-right-ancestor-ordering", "right-left-right"),
+    ]
+    yield None, "pre-root-empty", "empty"
+    for offset in (0, 101):
+        for tree, tag, shape in fixtures:
+            yield shifted(tree, offset), tag, shape
+
+
+def shifted(tree, offset):
+    """Translate all tree values while preserving its shape and comparisons."""
+    if tree is None:
+        return None
+    return [str(int(tree[0]) + offset), shifted(tree[1], offset), shifted(tree[2], offset)]
+
+
+def generate(seed=210, include_pre_near_misses=True):
+    """Yield seeded valid inputs and switchable input-predicate near misses."""
     high = 2**64 - 1
     fixtures = [([0, 1, 2], 2, 0, 1, "balanced"),
                 ([high - 2, high - 1, high], 2, 0, 1, "balanced"),
@@ -97,14 +135,7 @@ def generate(seed=210, include_pre_near_misses=False):
         style = rng.choice(["balanced", "left", "right"])
         inputs.append((rotatable(values, g, p, x, style), "generated", style))
     if include_pre_near_misses:
-        simple = ["3", ["1", None, ["2", None, None]], None]
-        inputs.extend([(None, "pre-root-empty", "empty"),
-                       (["3", None, None], "pre-left-empty", "singleton"),
-                       (["3", ["1", None, None], None], "pre-grandchild-empty", "left"),
-                       (["3", ["1", None, ["4", None, None]], None],
-                        "pre-ordering", "left-right"),
-                       ([simple[0], ["1", ["1", None, None], simple[1][2]], None],
-                        "pre-duplicate", "left-right")])
+        inputs.extend(pre_near_misses())
     for index, (tree, origin, style) in enumerate(inputs):
         valid = precondition(tree)
         if not valid:
