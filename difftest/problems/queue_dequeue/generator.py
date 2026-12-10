@@ -31,8 +31,8 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": correct}]
 
 
-def generate(seed=198, include_pre_misses=False):
-    """Yield eighty nonempty inputs and optionally the empty-input boundary."""
+def generate(seed=198, include_pre_misses=True):
+    """Yield eighty nonempty inputs and the selectable empty-input boundary."""
     low, high = -(2**31), 2**31 - 1
     fixtures = [[0], [1], [-1], [low], [high], [low - 1], [high + 1],
                 [0, 1], [1, 0], [1, 1], [low, high, 0], [0, low - 1],
@@ -46,11 +46,11 @@ def generate(seed=198, include_pre_misses=False):
         correct = candidate(head, tail)
         options = [(correct, "correct"),
                    (candidate(head + 1, tail), "wrong-returned-head"),
-                   (candidate(head, tail + [head]), "extra-tail-element"),
-                   (candidate(head, [tail[0] + 1, *tail[1:]] if tail else [head]),
-                    "changed-tail-element"),
-                   (candidate(high + 1, tail), "candidate-above-integer"),
-                   (candidate(low - 1, tail), "candidate-below-integer")]
+                   (candidate(head, tail + [head]), "extra-tail-element")]
+        if tail:
+            options.append((candidate(head, [tail[0] + 1, *tail[1:]]), "changed-tail-element"))
+        options.extend([(candidate(high + 1, tail), "candidate-above-integer"),
+                        (candidate(low - 1, tail), "candidate-below-integer")])
         if tail:
             options.append((candidate(head, tail[:-1]), "missing-tail-element"))
         if list(reversed(tail)) != tail:
@@ -59,6 +59,8 @@ def generate(seed=198, include_pre_misses=False):
         for output, tag in options:
             unique.setdefault(json.dumps(output), (output, []))[1].append(tag)
         for number, (output, tags) in enumerate(unique.values()):
+            if output == correct:
+                tags = ["correct"]
             yield {"schema": 1, "problem": "queue_dequeue", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed,
                    "input": {"queue": [str(x) for x in q]}, "candidate": output,
@@ -66,7 +68,8 @@ def generate(seed=198, include_pre_misses=False):
     if include_pre_misses:
         yield {"schema": 1, "problem": "queue_dequeue", "id": "i080-empty",
                "input_index": 80, "seed": seed, "input": {"queue": []},
-               "candidate": candidate(0, []), "correct": None, "tags": ["empty-input"]}
+               "candidate": candidate(0, []), "correct": None, "expected_pre": False,
+               "tags": ["empty-input"]}
 
 
 def machine_bounds(case, bounds):
