@@ -276,12 +276,13 @@ class GhostOriginalTests(unittest.TestCase):
                 self.assertIn("sparklib/src/full/spark-contract_probe.ads", library["source_sha256"])
             if generic_probe:
                 name = "sparklib/src/full/spark-generic_contract_probe.ads"
-                self.assertEqual(library["source_sha256"][name], library["runtime_source_sha256"][name])
+                expected = worker.LIBRARY_OUTPUT_POLICY + (root / name).read_text()
+                self.assertEqual(worker.digest(expected.encode()), library["runtime_source_sha256"][name])
             verdicts = [(v["pre"], v["post"]) for v in result["verdicts"]]
             if ghost_post:
                 print("ORIGINAL_GHOST_POST_VERDICTS " + json.dumps(verdicts))
             self.assertEqual(verdicts, expected_verdicts if expected_verdicts is not None else
-                             [(True, True), (False, None), (True, False)])
+                             [(True, True), (False, None), (True, False)], result["verdicts"])
             self.assertIsNotNone(result["original_build"])
             for call in invoke.call_args_list:
                 argv = call.args[0]
