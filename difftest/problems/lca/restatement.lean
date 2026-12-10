@@ -11,16 +11,20 @@ def values : Node → Finset Nat
 theorem values_membership (t : Node) (x : Nat) : x ∈ values t ↔ x ∈ view t := by
   induction t with
   | nil => simp [values, view]
-  | node v l r ihl ihr => simp [values, view, ihl, ihr]
+  | node v l r ihl ihr => simp [values, view, ihl, ihr, or_assoc]
 
 /-- Finite exclusion expresses disjointness of the original subtree views. -/
 theorem disjoint_equiv (l r : Node) :
     (∀ x ∈ values l, x ∉ values r) ↔ view l ∩ view r = ∅ := by
   constructor
   · intro h
-    apply Set.eq_empty_of_forall_not_mem
-    rintro x ⟨hl, hr⟩
-    exact h x ((values_membership l x).mpr hl) ((values_membership r x).mpr hr)
+    apply Set.ext
+    intro x
+    constructor
+    · rintro ⟨hl, hr⟩
+      exact False.elim (h x ((values_membership l x).mpr hl) ((values_membership r x).mpr hr))
+    · intro hx
+      exact False.elim hx
   · intro h x hl hr
     have hx : x ∈ view l ∩ view r :=
       ⟨(values_membership l x).mp hl, (values_membership r x).mp hr⟩
@@ -47,10 +51,10 @@ instance ancestorDecidable (t : Node) (a b : Nat) : Decidable (is_ancestor t a b
   | .nil => inferInstanceAs (Decidable False)
   | .node v l r =>
     if h : v = a then by
-      simp only [is_ancestor, if_pos h]
+      simp only [is_ancestor, ite_eq_left h]
       infer_instance
     else by
-      simp only [is_ancestor, if_neg h]
+      simp only [is_ancestor, ite_eq_right h]
       letI := ancestorDecidable l a b
       letI := ancestorDecidable r a b
       infer_instance
@@ -63,7 +67,7 @@ theorem ancestor_member (t : Node) (a b : Nat) (h : is_ancestor t a b) :
   | node v l r ihl ihr =>
     by_cases hv : v = a
     · simp [values, hv]
-    · simp only [is_ancestor, if_neg hv] at h
+    · simp only [is_ancestor, ite_eq_right hv] at h
       rcases h with hl | hr
       · simp [values, ihl hl]
       · simp [values, ihr hr]
@@ -76,15 +80,23 @@ def pre (t : Node) (p q : Nat) : Prop :=
 instance preDecidable (t : Node) (p q : Nat) : Decidable (pre t p q) :=
   inferInstanceAs (Decidable (tree_contains t p = true ∧ tree_contains t q = true ∧ distinct t = true))
 
+/-- Preserve the original comparison when both depth queries succeed. -/
+def depthBound (dx da : Option Nat) : Prop :=
+  match dx, da with
+  | some x, some a => x ≤ a
+  | _, _ => True
+
+/-- Decide depth comparison for every pair of optional depths. -/
+instance depthBoundDecidable (dx da : Option Nat) : Decidable (depthBound dx da) := by
+  cases dx <;> cases da <;> unfold depthBound <;> infer_instance
+
 /-- Decide validity and depth optimality by enumerating stored ancestor labels. -/
 def post (t : Node) (p q : Nat) (result : Option Nat) : Prop :=
   match result with
   | none => False
   | some a => is_ancestor t a p ∧ is_ancestor t a q ∧
       ∀ x ∈ values t, is_ancestor t x p → is_ancestor t x q →
-        match get_depth t x, get_depth t a with
-        | some dx, some da => dx ≤ da
-        | _, _ => True
+        depthBound (get_depth t x) (get_depth t a)
 
 /-- Decide the finite output predicate. -/
 instance postDecidable (t : Node) (p q : Nat) (result : Option Nat) :
@@ -133,7 +145,8 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let p ← natural (← input.getObjVal? "p")
   let q ← natural (← input.getObjVal? "q")
   let candidate ← j.getObjVal? "candidate"
-  let result ← if candidate == .null then pure none else return some (← natural candidate)
+  let result : Option Nat ← if candidate == .null then pure none else do
+    pure (some (← natural candidate))
   let accepted := decide (pre t p q)
   pure (verdict id accepted (if accepted then some (decide (post t p q result)) else none))
 
