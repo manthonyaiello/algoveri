@@ -96,6 +96,19 @@ procedure Judge is
       end if;
    end Check_Assignments;
 
+   procedure Check_None (Matrix : Matrices.Vector; B : Vectors.Vector) with Ghost;
+   --  Initialize a binary vector and test the complete no-solution contract.
+
+   procedure Check_None (Matrix : Matrices.Vector; B : Vectors.Vector) is
+      X : Vectors.Vector;
+      --  Assignment updated by the binary enumeration.
+   begin
+      for I in 1 .. Vectors.Last_Index (Matrices.Element (Matrix, 1)) loop
+         Vectors.Append (X, 0);
+      end loop;
+      Check_Assignments (Matrix, B, X, 1);
+   end Check_None;
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Whether the action selects the weakened output contract.
@@ -132,15 +145,7 @@ begin
                   else
                      Result := Solve_Linear_System_Gf2 (Matrix, B);
                      if not Result.Present then
-                        declare
-                           X : Vectors.Vector with Ghost;
-                           --  Binary assignment being tested by the original lemma.
-                        begin
-                           for I in 1 .. Vectors.Last_Index (Matrices.Element (Matrix, 1)) loop
-                              Vectors.Append (X, 0);
-                           end loop;
-                           Check_Assignments (Matrix, B, X, 1);
-                        end;
+                        Check_None (Matrix, B);
                      end if;
                   end if;
                   Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");

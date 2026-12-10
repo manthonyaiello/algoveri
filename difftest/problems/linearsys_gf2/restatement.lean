@@ -17,14 +17,16 @@ theorem mem_bitVectors (n : Nat) (x : List Nat) :
     | nil => simp [bitVectors]
     | cons a xs =>
       simp only [bitVectors, List.mem_append, List.mem_map, List.cons.injEq,
-        exists_eq_right, List.length_cons, Nat.add_right_cancel_iff, List.forall_mem_cons]
+        List.length_cons, Nat.add_right_cancel_iff, List.forall_mem_cons]
       constructor
-      · rintro (⟨rfl, hx⟩ | ⟨rfl, hx⟩)
-        · exact ⟨(ih xs).mp hx |>.1, Or.inl rfl, (ih xs).mp hx |>.2⟩
-        · exact ⟨(ih xs).mp hx |>.1, Or.inr rfl, (ih xs).mp hx |>.2⟩
+      · rintro (⟨ys, hx, ha, hxs⟩ | ⟨ys, hx, ha, hxs⟩)
+        · subst ys a
+          exact ⟨(ih xs).mp hx |>.1, Or.inl rfl, (ih xs).mp hx |>.2⟩
+        · subst ys a
+          exact ⟨(ih xs).mp hx |>.1, Or.inr rfl, (ih xs).mp hx |>.2⟩
       · rintro ⟨hlen, (rfl | rfl), hbits⟩
-        · exact Or.inl ⟨rfl, (ih xs).mpr ⟨hlen, hbits⟩⟩
-        · exact Or.inr ⟨rfl, (ih xs).mpr ⟨hlen, hbits⟩⟩
+        · exact Or.inl ⟨xs, (ih xs).mpr ⟨hlen, hbits⟩, rfl, rfl⟩
+        · exact Or.inr ⟨xs, (ih xs).mpr ⟨hlen, hbits⟩, rfl, rfl⟩
 
 /-- Decide the original input clauses over finite list membership. -/
 def pre (matrix : List (List Nat)) (b : List Nat) : Prop :=
@@ -101,7 +103,7 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let b ← decodeVector (← input.getObjVal? "b")
   let candidate ← j.getObjVal? "candidate"
   let result ← if candidate == Lean.Json.null then pure none
-    else return some (← decodeVector candidate)
+    else do pure (some (← decodeVector candidate))
   let accepted := decide (pre matrix b)
   pure (verdict id accepted (if accepted then some (decide (post matrix b result)) else none))
 
