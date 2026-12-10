@@ -87,7 +87,8 @@ theorem pre_equiv (t : Node) : pre t ↔ flip_colors_precond t := by
 /-- The finite postcondition is equivalent on every originally admitted input. -/
 theorem post_equiv (t result : Node) (h : flip_colors_precond t) :
     post t result ↔ flip_colors_postcond t result h := by
-  simp only [post, flip_colors_postcond, values_eq_equiv, ordered_equiv]
+  cases t <;> cases result <;>
+    simp only [post, flip_colors_postcond, values_eq_equiv, ordered_equiv]
 
 #print axioms pre_equiv
 #print axioms post_equiv
