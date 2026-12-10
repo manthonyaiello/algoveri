@@ -26,6 +26,8 @@ with Segmenttree_Build; use Segmenttree_Build;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type U64;
+
    function Read_Tree return Tree;
    --  Decode an owned tree from its framed preorder representation.
 

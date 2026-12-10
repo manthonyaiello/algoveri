@@ -2,27 +2,34 @@
 
 namespace DiffTest
 
-/-- Decide the recursive invariant using the candidate's finite structure. -/
-instance segmentDecidable (t : Node) : Decidable (is_segment_tree t) := by
-  cases t with
-  | mk v lo hi left right =>
-    cases left with
-    | none =>
-      cases right <;> simp only [is_segment_tree, Node.low, Node.high, Node.val,
-        Node.left, Node.right] <;> infer_instance
-    | some left =>
-      cases right with
+/-- Decide the recursive invariant with fuel exceeding the candidate's size. -/
+def segmentDecision (fuel : Nat) :
+    (t : Node) → sizeOf t < fuel → Decidable (is_segment_tree t) := by
+  induction fuel with
+  | zero => intro t h; omega
+  | succ fuel ih =>
+    intro t h
+    cases t with
+    | mk v lo hi left right =>
+      cases left with
       | none =>
-        simp only [is_segment_tree, Node.low, Node.high, Node.val, Node.left, Node.right]
-        infer_instance
-      | some right =>
-        letI := segmentDecidable left
-        letI := segmentDecidable right
-        rw [is_segment_tree]
-        simp only [Node.low, Node.high, Node.val, Node.left, Node.right]
-        infer_instance
-termination_by sizeOf t
-decreasing_by all_goals simp_all <;> omega
+        cases right <;> simp only [is_segment_tree, Node.low, Node.high, Node.val,
+          Node.left, Node.right] <;> infer_instance
+      | some left =>
+        cases right with
+        | none =>
+          simp only [is_segment_tree, Node.low, Node.high, Node.val, Node.left, Node.right]
+          infer_instance
+        | some right =>
+          letI := ih left (by simp_all; omega)
+          letI := ih right (by simp_all; omega)
+          rw [is_segment_tree]
+          simp only [Node.low, Node.high, Node.val, Node.left, Node.right]
+          infer_instance
+
+/-- Supply enough fuel for every finite candidate without bounding its depth. -/
+instance segmentDecidable (t : Node) : Decidable (is_segment_tree t) :=
+  segmentDecision (sizeOf t + 1) t (by omega)
 
 /-- Decide nonnegative, increasing input endpoints. -/
 def pre (l r : Int) : Prop := 0 ≤ l ∧ l < r
