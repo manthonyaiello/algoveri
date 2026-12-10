@@ -8,10 +8,16 @@ import random
 DESCRIPTION = {
     "representation": "Lean Nat parents, ranks and root indices map to Verus usize "
                       "and SPARK Usize. Vector positions are shifted by one. "
-                      "The independently stored Lean length equals both vector lengths on valid inputs.",
+                      "Vector lengths map to Index'Last. Modeled difference: Lean stores len "
+                      "independently; SPARK stores only the two vectors. The adapter passes "
+                      "those vectors directly, omitting len on inputs and candidates, so "
+                      "length-only mutations can produce predicate disagreements.",
     "control": "The weakened variant keeps input validity, output validity, length and "
                "the root frame, dropping equality of the two output representatives.",
 }
+
+
+TOTAL_PRECONDITION_ARMS = frozenset()
 
 
 def forest(parent, rank, length=None):
@@ -36,18 +42,40 @@ def pre(uf, i, j):
 
 
 def representative(uf, index):
-    """Follow strictly increasing ranks in a valid forest."""
-    while int(uf["parent"][index]) != index:
-        index = int(uf["parent"][index])
+    """Follow the original guarded model, including its default list values."""
+    parent, rank, size = list(map(int, uf["parent"])), list(map(int, uf["rank"])), int(uf["len"])
+    while index < size:
+        current_rank = rank[index] if index < len(rank) else 0
+        if current_rank >= size:
+            break
+        p = parent[index] if index < len(parent) else 0
+        parent_rank = rank[p] if p < len(rank) else 0
+        if p == index or p >= size or current_rank >= parent_rank:
+            break
+        index = p
     return index
 
 
-def post(uf, i, j, result):
-    """Check each output conjunct with an independent finite oracle."""
-    return (valid(result) and result["len"] == uf["len"]
-            and representative(result, i) == representative(result, j)
-            and all(k in (i, j) or int(p) != k or int(result["parent"][k]) == k
-                    for k, p in enumerate(uf["parent"])))
+def post_clauses(uf, i, j, result):
+    """Evaluate validity, length, merged representatives and frame independently."""
+    old, new = uf["parent"], result["parent"]
+    frame = all(k in (i, j) or int(old[k] if k < len(old) else 0) != k
+                or int(new[k] if k < len(new) else 0) == k
+                for k in range(int(uf["len"])))
+    return (valid(result), result["len"] == uf["len"],
+            representative(result, i) == representative(result, j), frame)
+
+
+def ranked(parent):
+    """Assign ranks from root distances in a finite acyclic parent vector."""
+    depths = []
+    for index in range(len(parent)):
+        depth = 0
+        while parent[index] != index:
+            depth += 1
+            index = parent[index]
+        depths.append(depth)
+    return forest(parent, [max(depths) - depth for depth in depths])
 
 
 def linked(uf, i, j):
@@ -89,35 +117,62 @@ def pre_misses():
     yield uf, 0, 4, "j-bound"
     yield uf, 1, 2, "i-root"
     yield uf, 0, 3, "j-root"
+    yield {**uf, "len": "3"}, 0, 2, "input-len-only-short"
+    yield {**uf, "len": "5"}, 0, 2, "input-len-only-long"
+    yield forest([], []), 0, 0, "empty-root-bounds"
+    for value in (2**64 - 1, 2**64):
+        yield uf, value, 2, "i-machine-edge"
+        yield uf, 0, value, "j-machine-edge"
+        for field in ("parent", "rank"):
+            changed = copy.deepcopy(uf)
+            changed[field][1] = str(value)
+            yield changed, 0, 2, field + "-machine-edge"
 
 
-def generate(seed=203, include_pre_misses=False):
+def generate(seed=203, include_pre_misses=True):
     """Yield eighty valid inputs and optional conjunct-specific input near misses."""
     rng = random.Random(seed)
     inputs = [(forest([0], [0]), 0, 0, "singleton"),
               (forest([0, 1], [0, 0]), 0, 1, "distinct-roots"),
               (forest([0, 1, 2], [0, 0, 0]), 0, 1, "frame-root"),
-              (forest([0, 0, 1, 3], [2, 1, 0, 0]), 0, 3, "rank-chain")]
-    for _ in range(76):
+              (forest([0, 0, 1, 3], [2, 1, 0, 0]), 0, 3, "rank-chain"),
+              (forest([1, 2, 3, 4, 4, 5], [0, 1, 2, 3, 4, 0]), 4, 5, "deep-chain"),
+              (forest([1, 2, 2, 4, 5, 5, 6], [0, 1, 2, 0, 1, 2, 0]),
+               2, 5, "two-chains-and-frame")]
+    for _ in range(74):
         size = rng.randrange(2, 9)
-        parent = [rng.choice([k, size - 1]) for k in range(size)]
+        parent = [rng.randrange(k, size) for k in range(size)]
         uf = forest(parent, list(range(size)))
         roots = [k for k in range(size) if parent[k] == k]
         i, j = rng.choice(roots), rng.choice(roots)
         inputs.append((uf, i, j, "generated"))
+    valid_input_count = len(inputs)
     if include_pre_misses:
         inputs.extend(pre_misses())
     for index, (uf, i, j, origin) in enumerate(inputs):
         accepted = pre(uf, i, j)
+        assert accepted == (index < valid_input_count)
         good = linked(uf, i, j) if accepted else forest([0], [0])
-        candidates = [(good, "link-forward"), (uf, "unchanged")]
+        candidates = [(good, "link-forward")] if accepted else [(good, "pre-near-miss")]
         if accepted:
-            candidates.append((linked(uf, j, i), "link-reverse"))
+            size = int(uf["len"])
+            candidates.extend([(linked(uf, j, i), "link-reverse"),
+                               (ranked(list(map(int, good["parent"]))), "reranked-correct")])
+            if i != j:
+                assert post_clauses(uf, i, j, uf) == (True, True, False, True)
+                candidates.append((uf, "representatives-only"))
             wrong_rank = copy.deepcopy(good)
             wrong_rank["rank"][0] = uf["len"]
             candidates.append((wrong_rank, "output-validity"))
-            candidates.append((forest([0], [0]) if int(uf["len"]) != 1
-                               else forest([0, 0], [1, 0]), "output-length"))
+            bad_parent = copy.deepcopy(good)
+            bad_parent["parent"][0] = uf["len"]
+            candidates.append((bad_parent, "output-parent-bound"))
+            candidates.append(({**good, "rank": good["rank"][:-1]}, "output-rank-length"))
+            candidates.append(({**good, "parent": [*good["parent"], str(size)]}, "output-parent-length"))
+            longer = forest([*map(int, good["parent"]), size], [*map(int, good["rank"]), 0])
+            assert post_clauses(uf, i, j, longer) == (True, False, True, True)
+            candidates.append((longer, "output-length"))
+            candidates.append(({**good, "len": str(size + 1)}, "candidate-len-only"))
             outside = copy.deepcopy(good)
             outside["rank"][0] = str(2**64)
             candidates.append((outside, "machine-bound-rank"))
@@ -127,32 +182,35 @@ def generate(seed=203, include_pre_misses=False):
                 moved = copy.deepcopy(good)
                 root = representative(good, i)
                 moved["parent"][other] = str(root)
-                moved["rank"] = ["0"] * int(uf["len"])
-                moved["rank"][root] = "1"
+                moved = ranked(list(map(int, moved["parent"])))
+                assert post_clauses(uf, i, j, moved) == (True, True, True, False)
                 candidates.append((moved, "frame-root-moved"))
         unique = {}
         for candidate, tag in candidates:
             unique.setdefault(json.dumps(candidate), (candidate, []))[1].append(tag)
         for number, (candidate, tags) in enumerate(unique.values()):
-            expected = accepted and post(uf, i, j, candidate)
+            expected = accepted and all(post_clauses(uf, i, j, candidate))
             yield {"schema": 1, "problem": "unionfind_linkroots", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed,
                    "input": {"uf": uf, "i": str(i), "j": str(j)},
-                   "candidate": candidate, "correct": good, "expected_post": expected,
-                   "tags": [origin, *tags, "correct" if expected else "wrong"]}
+                   "candidate": candidate, "correct": good,
+                   "expected_pre": accepted, "expected_post": expected,
+                   "tags": [origin, *tags, ("correct" if expected else "wrong")
+                            if accepted else "pre-rejected"]}
 
 
 def machine_bounds(case, bounds):
-    """List every scalar outside the native unsigned machine range."""
-    fields = [("input.i", case["input"]["i"]), ("input.j", case["input"]["j"])]
+    """List native vector lengths and scalars outside their compiler-observed bounds."""
+    fields = [("input.i", int(case["input"]["i"]), "Usize"),
+              ("input.j", int(case["input"]["j"]), "Usize")]
     for path, uf in [("input.uf", case["input"]["uf"]), ("candidate", case["candidate"])]:
-        fields.append((path + ".len", uf["len"]))
         for field in ("parent", "rank"):
-            fields.extend((f"{path}.{field}[{k}]", value) for k, value in enumerate(uf[field]))
-    low, high = bounds["Usize"]
-    return [{"field": path, "value": str(value), "type": "Usize",
-             "first": str(low), "last": str(high)}
-            for path, value in fields if not low <= int(value) <= high]
+            fields.append((f"{path}.{field}.length", len(uf[field]), "Length"))
+            fields.extend((f"{path}.{field}[{k}]", int(value), "Usize")
+                          for k, value in enumerate(uf[field]))
+    return [{"field": path, "value": str(value), "type": kind,
+             "first": str(bounds[kind][0]), "last": str(bounds[kind][1])}
+            for path, value, kind in fields if not bounds[kind][0] <= value <= bounds[kind][1]]
 
 
 def encode_spark(cases):
@@ -162,7 +220,6 @@ def encode_spark(cases):
         data = case["input"]
         lines.extend([case["id"], data["i"], data["j"]])
         for uf in (data["uf"], case["candidate"]):
-            lines.append(uf["len"])
             for field in ("parent", "rank"):
                 lines.extend([str(len(uf[field])), *uf[field]])
     return "\n".join(lines) + ("\n" if lines else "")

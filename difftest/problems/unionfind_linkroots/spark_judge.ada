@@ -23,11 +23,13 @@ with Candidate_State;
 with Judge_IO;
 with Unionfind_Linkroots; use Unionfind_Linkroots;
 procedure Judge is
+   use type Usize;
+
    function Read_Vector return Vectors.Sequence;
    --  Read a vector with an explicit element count.
 
    function Read_Vector return Vectors.Sequence is
-      Count : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+      Count : constant Index'Base := Index'Base'Value (Ada.Text_IO.Get_Line);
       --  Number of following scalar lines.
       Result : Vectors.Sequence;
       --  Accumulated native sequence.
@@ -39,11 +41,9 @@ procedure Judge is
    end Read_Vector;
 
    function Read_Forest return Union_Find;
-   --  Read the stored length and both independently framed vectors.
+   --  Read both independently framed vectors.
 
    function Read_Forest return Union_Find is
-      Length : constant Usize := Usize'Value (Ada.Text_IO.Get_Line);
-      --  Declared Lean length accompanying the vectors.
       Parent : constant Vectors.Sequence := Read_Vector;
       --  Zero-based parent values in one-based storage.
       Rank : constant Vectors.Sequence := Read_Vector;
@@ -78,7 +78,8 @@ procedure Judge is
    --  Whether the weakened contract is selected.
 begin
    Ada.Text_IO.Put_Line
-     ("BOUNDS Usize " & Usize'Image (Usize'First) & " " & Usize'Image (Usize'Last));
+     ("BOUNDS Usize " & Usize'Image (Usize'First) & " " & Usize'Image (Usize'Last)
+      & " Length 0 " & Index'Image (Index'Last));
    if not Ada.Text_IO.End_Of_File then
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
