@@ -31,12 +31,16 @@ with Ada.Streams.Stream_IO;
 with Ada.Text_IO;
 with Candidate_State;
 with Judge_IO;
+with Interfaces;
 with Queue_Dequeue;
 procedure Judge is
-   package Queues is new Queue_Dequeue (Integer);
+   subtype Int32 is Interfaces.Integer_32;
+   --  Signed 32-bit queue elements.
+   package Queues is new Queue_Dequeue (Int32);
    --  Concrete integer instance of the original generic specification.
    use Queues;
    use type Index;
+   use type Interfaces.Integer_32;
    pragma Unevaluated_Use_Of_Old (Allow);
 
    function Read_Queue return Verifiable_Queue is
@@ -46,25 +50,25 @@ procedure Judge is
       --  Constructed sequence in FIFO order.
    begin
       for I in 1 .. Size loop
-         Q.Data := Vectors.Add (Q.Data, Integer'Value (Ada.Text_IO.Get_Line));
+         Q.Data := Vectors.Add (Q.Data, Int32'Value (Ada.Text_IO.Get_Line));
       end loop;
       return Q;
    end Read_Queue;
    --  Decode every element without changing its order or multiplicity.
 
-   Given : Integer;
+   Given : Int32;
    --  Candidate returned element.
    Output : Verifiable_Queue;
    --  Candidate remaining queue.
 
-   procedure Weak (Q : in out Verifiable_Queue; Value : out Integer)
+   procedure Weak (Q : in out Verifiable_Queue; Value : out Int32)
      with Pre => Is_Valid (Q) and then Vectors.Last (View (Q)) > 0,
        Post => Is_Valid (Q)
          and then Value = Vectors.Get (View (Q'Old), 1)
          and then Vectors.Last (View (Q)) = Vectors.Last (View (Q'Old)) - 1;
    --  Judge the returned head and length while allowing arbitrary tail elements.
 
-   procedure Weak (Q : in out Verifiable_Queue; Value : out Integer) is
+   procedure Weak (Q : in out Verifiable_Queue; Value : out Int32) is
    begin
       Judge_IO.Entered := True;
       Value := Given;
@@ -76,7 +80,7 @@ procedure Judge is
    --  Whether this action uses the weakened contract.
 begin
    Ada.Text_IO.Put_Line
-     ("BOUNDS Integer " & Integer'Image (Integer'First) & " " & Integer'Image (Integer'Last)
+     ("BOUNDS Int32 " & Int32'Image (Int32'First) & " " & Int32'Image (Int32'Last)
       & " Length 0 " & Index'Image (Index'Last));
    if not Ada.Text_IO.End_Of_File then
       declare
@@ -85,20 +89,20 @@ begin
       begin
          Judge_IO.Entered := False;
          begin
-            Given := Integer'Value (Ada.Text_IO.Get_Line);
+            Given := Int32'Value (Ada.Text_IO.Get_Line);
             declare
                Q : Verifiable_Queue := Read_Queue;
                --  Original input queue.
-               Value : Integer;
+               Value : Int32;
                --  Element returned by the candidate body.
             begin
                Output := Read_Queue;
                Candidate_State.Size := Natural (Vectors.Last (Output.Data));
                Ada.Streams.Stream_IO.Create (Candidate_State.File,
                  Ada.Streams.Stream_IO.Out_File, "candidate.bin");
-               Integer'Write (Ada.Streams.Stream_IO.Stream (Candidate_State.File), Given);
+               Int32'Write (Ada.Streams.Stream_IO.Stream (Candidate_State.File), Given);
                for I in Index range 1 .. Vectors.Last (Output.Data) loop
-                  Integer'Write (Ada.Streams.Stream_IO.Stream (Candidate_State.File),
+                  Int32'Write (Ada.Streams.Stream_IO.Stream (Candidate_State.File),
                     Vectors.Get (Output.Data, I));
                end loop;
                Ada.Streams.Stream_IO.Reset (Candidate_State.File, Ada.Streams.Stream_IO.In_File);

@@ -6,9 +6,9 @@ import random
 
 DESCRIPTION = {
     "representation": "Both generic queue specs are instantiated at integer elements: "
-                      "Lean Int and Ada Integer. Values beyond compiler-observed Integer "
+                      "Lean Int and Ada Interfaces.Integer_32. Values beyond compiler-observed Int32 "
                       "limits are machine-bound exclusions. List position i maps to "
-                      "SPARKlib index i+1; queue lengths use Index'Base (0 through 2**64-1).",
+                      "SPARKlib index i+1; queue lengths range from 0 through Index'Last (2**64-1).",
     "control": "The weakened control keeps nonempty input, returned-head equality and "
                "output length, dropping equality of the remaining elements.",
 }
@@ -47,12 +47,14 @@ def generate(seed=198, include_pre_misses=False):
         options = [(correct, "correct"),
                    (candidate(head + 1, tail), "wrong-returned-head"),
                    (candidate(head, tail + [head]), "extra-tail-element"),
-                   (candidate(head, tail[:-1]), "missing-tail-element"),
-                   (candidate(head, list(reversed(tail))), "reordered-tail"),
                    (candidate(head, [tail[0] + 1, *tail[1:]] if tail else [head]),
                     "changed-tail-element"),
                    (candidate(high + 1, tail), "candidate-above-integer"),
                    (candidate(low - 1, tail), "candidate-below-integer")]
+        if tail:
+            options.append((candidate(head, tail[:-1]), "missing-tail-element"))
+        if list(reversed(tail)) != tail:
+            options.append((candidate(head, list(reversed(tail))), "reordered-tail"))
         unique = {}
         for output, tag in options:
             unique.setdefault(json.dumps(output), (output, []))[1].append(tag)
@@ -69,11 +71,11 @@ def generate(seed=198, include_pre_misses=False):
 
 def machine_bounds(case, bounds):
     """List every element or sequence length outside its native scalar range."""
-    fields = [("candidate.value", int(case["candidate"]["value"]), "Integer")]
+    fields = [("candidate.value", int(case["candidate"]["value"]), "Int32")]
     for path, values in [("input.queue", case["input"]["queue"]),
                          ("candidate.queue", case["candidate"]["queue"])]:
         fields.append((path + ".length", len(values), "Length"))
-        fields += [(f"{path}[{i}]", int(value), "Integer") for i, value in enumerate(values)]
+        fields += [(f"{path}[{i}]", int(value), "Int32") for i, value in enumerate(values)]
     return [{"field": field, "value": str(value), "type": kind,
              "first": str(bounds[kind][0]), "last": str(bounds[kind][1])}
             for field, value, kind in fields if not bounds[kind][0] <= value <= bounds[kind][1]]
