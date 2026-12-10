@@ -54,6 +54,10 @@ def generate(seed=165):
                       (max(0, correct - 1), "predecessor"), (correct + 1, "successor"),
                       (a, "first-input"), (b, "second-input"),
                       (-1, "below-u64"), (modulus, "above-u64")]
+        for prime in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61):
+            if correct % prime == 0 and correct // prime > 1:
+                candidates.append((correct // prime, "proper-divisor"))
+                break
         unique = {}
         for candidate, tag in candidates:
             unique.setdefault(candidate, []).append(tag)

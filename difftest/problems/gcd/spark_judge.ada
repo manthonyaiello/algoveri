@@ -41,7 +41,7 @@ with Judge_IO;
 procedure Judge is
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
-   --  Whether to judge common divisibility with the weakened contract.
+   --  Whether to omit the greatest-divisor check while retaining common divisibility.
 
    procedure Check_Factors (A, B : U64; D, K_A, K_B : Big_Integer) with Ghost;
    --  Execute factor contracts and the selected greatest-divisor check.
