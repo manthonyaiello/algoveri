@@ -139,6 +139,62 @@ def input_pre(data, output):
     return bounded_graph(data) and spanning(data, edges)
 
 
+def small_tree(data):
+    """Find a spanning list in a small graph independently of its input precondition."""
+    size = len(data["adj"])
+    if not 0 < size <= 5:
+        return []
+    return next((list(es) for es in itertools.product(triples(data), repeat=size - 1)
+                 if spanning(data, es)), [])
+
+
+def path_post(data, output):
+    """Check certificate nonemptiness, endpoints and original directed or undirected steps."""
+    edges = [tuple(map(int, e)) for e in output["edges"]]
+    path = list(map(int, output["path"]))
+    steps = steps_for(triples(data) if output["mode"] == "graph-path" else edges,
+                      output["mode"] == "tree-path")
+    return bool(path) and path[0] == int(output["u"]) and path[-1] == int(output["v"]) \
+        and all(b in steps.get(a, []) for a, b in zip(path, path[1:]))
+
+
+def witness_probes(seed, first_index):
+    """Vary witness input clauses and admit trees in a graph lacking directed connectivity."""
+    data = graph([[(0, 0), (1, 1)], [(0, 1), (2, 1)], [(1, 1), (0, 2)]])
+    best = [(0, 1, 1), (1, 2, 1)]
+    options = []
+    for mode in ("graph-path", "tree-path"):
+        options.extend([(candidate(best, mode, [0, 1, 2], 0, 2), "witness-valid-input"),
+                        (candidate(best, mode, [3, 2], 3, 2), "pre-witness-u-size"),
+                        (candidate(best, mode, [0, 3], 0, 3), "pre-witness-v-size"),
+                        (candidate(best, mode, [2**64-1, 2], 2**64-1, 2), "pre-witness-u-last"),
+                        (candidate(best, mode, [0, 2**64-1], 0, 2**64-1), "pre-witness-v-last"),
+                        (candidate(best, mode, [2**64, 2], 2**64, 2), "machine-witness-u"),
+                        (candidate(best, mode, [0, 2**64], 0, 2**64), "machine-witness-v")])
+    for edges, tag in [(best[:-1], "pre-tree-cardinality-low"),
+                       (best + [(0, 0, 0)], "pre-tree-cardinality-high"),
+                       ([(0, 2, 99), best[1]], "pre-tree-edge-validity"),
+                       ([(0, 0, 0), best[1]], "pre-tree-spanning"),
+                       ([best[0], best[0]], "pre-tree-repeated-edge")]:
+        options.append((candidate(edges, "tree-path", [0, 1], 0, 1), tag))
+    options.append((candidate([(0, 1, 1), (2, 0, 2)], "tree-path", [1, 0, 2], 1, 2),
+                    "nonminimum-witness-tree"))
+    chain = graph([[(1, 1)], [(2, 1)], []])
+    groups = [(data, options),
+              (chain, [(candidate(best, "tree-path", [0, 1, 2], 0, 2),
+                        "tree-witness-directed-chain"),
+                       (candidate(best, "tree-path", [2, 1, 0], 2, 0),
+                        "tree-witness-reversed-chain"),
+                       (candidate(best, "graph-path", [0, 1, 2], 0, 2),
+                        "pre-graph-witness-connectivity")])]
+    for index, (data, outputs) in enumerate(groups, first_index):
+        for number, (output, tag) in enumerate(outputs):
+            yield {"schema": 1, "problem": "kruskal", "id": f"i{index:03d}-c{number:02d}",
+                   "input_index": index, "seed": seed, "input": data, "candidate": output,
+                   "correct": outputs[0][0], "expected_pre": input_pre(data, output),
+                   "expected_post": path_post(data, output), "tags": [output["mode"], tag]}
+
+
 def smoke_cases():
     """Exercise both contract failures, malformed edges and recovery."""
     data = graph([[(1, 1)], [(0, 1)]])
@@ -219,6 +275,10 @@ def generate(seed=235):
                     options.append((candidate(best, mode, p, u, v), tag))
         if not pre:
             options = [(candidate([]), "precondition-near-miss")]
+            edges = small_tree(data)
+            for mode in ("graph-path", "tree-path"):
+                options.append((candidate(edges, mode, [0], 0, max(0, len(data["adj"]) - 1)),
+                                "witness-" + origin))
         unique = {}
         for output, tag in options:
             key = json.dumps(output, sort_keys=True)
@@ -228,15 +288,12 @@ def generate(seed=235):
             if output["mode"] == "tree":
                 accepted = spanning(data, es) and sum(w for _, _, w in es) == minimum
             else:
-                p = list(map(int, output["path"]))
-                steps = steps_for(triples(data) if output["mode"] == "graph-path" else es,
-                                  output["mode"] == "tree-path")
-                accepted = bool(p) and p[0] == int(output["u"]) and p[-1] == int(output["v"]) \
-                    and all(b in steps.get(a, []) for a, b in zip(p, p[1:]))
+                accepted = path_post(data, output)
             yield {"schema": 1, "problem": "kruskal", "id": f"i{index:03d}-c{number:02d}",
                    "input_index": index, "seed": seed, "input": data, "candidate": output,
                    "correct": candidate(best), "expected_pre": input_pre(data, output),
                    "expected_post": accepted, "tags": [origin, output["mode"], *tags]}
+    yield from witness_probes(seed, len(inputs))
 
 
 def machine_bounds(case, bounds):
