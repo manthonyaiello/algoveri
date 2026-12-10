@@ -2,9 +2,6 @@
 
 namespace DiffTest
 
-#print Node.mk.sizeOf_spec
-#print instSizeOfNode
-
 /-- Every member contributes strictly less size than its containing list. -/
 theorem member_size {α : Type} [SizeOf α] (a : α) (xs : List α) (h : a ∈ xs) :
     sizeOf a < sizeOf xs := by
@@ -24,7 +21,6 @@ theorem child_size (t child : Node) (h : some child ∈ t.children) :
     have hm := member_size (some child) cs h
     change 1 + sizeOf child < sizeOf cs at hm
     simp only [Node.mk.sizeOf_spec]
-    trace_state
     omega
 
 /-- An enumerated slot's child belongs to the original child list. -/
@@ -36,13 +32,13 @@ theorem enumerated_child (t : Node) (ic : Nat × Option Node)
 def wf (t : Node) : Bool :=
   match t with
   | .mk _ children => decide (children.length = 256) && children.attach.all (fun c =>
-      match hc : c.val with
+      match _hc : c.val with
       | none => true
       | some child => wf child && !is_empty_node child)
 termination_by sizeOf t
 decreasing_by
   apply child_size
-  simpa only [Node.children, hc] using c.property
+  simpa only [Node.children, _hc] using c.property
 
 /-- The recursive decision retains the original pruning predicate. -/
 theorem wf_equiv (t : Node) : wf t = true ↔ well_formed t := by
@@ -67,14 +63,14 @@ decreasing_by
 def keys (t : Node) : Finset (List Int) :=
   let current := if t.is_end then {[]} else ∅
   let children := (enumerate t.children).attach.foldr (fun ic acc =>
-    match hc : ic.val.2 with
+    match _hc : ic.val.2 with
     | some child => acc ∪ (keys child).image (fun suffix => (ic.val.1 : Int) :: suffix)
     | none => acc) ∅
   current ∪ children
 termination_by sizeOf t
 decreasing_by
   apply child_size
-  rw [← hc]
+  rw [← _hc]
   exact enumerated_child t ic.val ic.property
 
 /-- Finite key enumeration has exactly the original set membership. -/
@@ -211,11 +207,3 @@ end DiffTest
 
 /-- Interpret deletion contracts with the shared case exception boundary. -/
 def main : IO Unit := DiffTest.runJudge DiffTest.judgeCase
-
-#print axioms DiffTest.valid_equiv
-#eval (Lean.Json.parse "{\"id\": \"smoke-accept\", \"input\": {\"tree\": [true, \"256\", [[\"0\", [true, \"256\", []]]]], \"key\": [\"0\"]}, \"candidate\": [true, \"256\", []]}").bind DiffTest.judgeCase
-#eval (Lean.Json.parse "{\"id\": \"smoke-post\", \"input\": {\"tree\": [true, \"256\", [[\"0\", [true, \"256\", []]]]], \"key\": [\"0\"]}, \"candidate\": [false, \"256\", []]}").bind DiffTest.judgeCase
-#eval (Lean.Json.parse "{\"id\": \"smoke-pre\", \"input\": {\"tree\": [false, \"256\", []], \"key\": []}, \"candidate\": [true, \"256\", []]}").bind DiffTest.judgeCase
-#eval (Lean.Json.parse "{\"id\": \"smoke-malformed\", \"input\": {\"tree\": [true, \"256\", [[\"0\", [true, \"256\", []]]]], \"key\": [\"0\"]}, \"candidate\": [\"invalid\"]}").bind DiffTest.judgeCase
-#eval (Lean.Json.parse "{\"id\": \"smoke-after-malformed\", \"input\": {\"tree\": [true, \"256\", [[\"0\", [true, \"256\", []]]]], \"key\": [\"0\"]}, \"candidate\": [true, \"256\", []]}").bind DiffTest.judgeCase
-#eval (Lean.Json.parse "{\"id\": \"smoke-ambient\", \"input\": {\"tree\": [true, \"256\", [[\"0\", [true, \"256\", []]]]], \"key\": [\"0\"]}, \"candidate\": [true, \"256\", []]}").bind DiffTest.judgeCase
