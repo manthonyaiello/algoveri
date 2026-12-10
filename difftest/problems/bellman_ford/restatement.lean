@@ -170,8 +170,9 @@ theorem walks_mem (g : WeightedGraph) (k : Nat) (p : List Nat) :
 /-- Split a path at a shared vertex without dropping an edge. -/
 theorem path_split (g : WeightedGraph) (a b : List Nat) (v : Nat) :
     path g (a ++ v :: b) ↔ path g (a ++ [v]) ∧ path g (v :: b) := by
-  simpa only [path, List.append_eq_nil, List.cons_ne_nil, and_false,
-    not_false_eq_true, true_and] using
+  have h1 : a ++ v :: b ≠ [] := by cases a <;> simp
+  have h2 : a ++ [v] ≠ [] := by cases a <;> simp
+  simpa only [path, h1, h2, List.cons_ne_nil, not_false_eq_true, true_and] using
     (List.isChain_split (R := edge g) (l₁ := a) (l₂ := b) (c := v))
 
 /-- Splitting at a shared vertex partitions the mathematical weight. -/
@@ -239,7 +240,9 @@ theorem path_vertices (g : WeightedGraph) (wf : g.well_formed) (p : List Nat)
   · intro u v he _
     exact edge_target g wf u v he
   · intro hne
-    exact initial (p.head hne) (by cases p <;> simp_all)
+    exact initial (p.head hne) (by cases p with
+      | nil => exact (hne rfl).elim
+      | cons u us => rfl)
 
 /-- Distinct in-range vertices bound a list's length by the graph size. -/
 theorem nodup_bound (n : Nat) (p : List Nat) (hn : p.Nodup)
@@ -276,8 +279,15 @@ theorem shortest_witness (g : WeightedGraph) (wf : g.well_formed)
         (a ++ v :: c).getLast? = some target ∧
         (a ++ v :: b ++ v :: b ++ v :: c).head? = some start ∧
         (a ++ v :: b ++ v :: b ++ v :: c).getLast? = some target := by
-      simpa only [List.head?_append, List.head?_cons, List.getLast?_append_cons,
-        List.cons_append] using ⟨hq.2.1, hq.2.2.1, hq.2.1, hq.2.2.1⟩
+      have hs := hq.2.1
+      have ht := hq.2.2.1
+      constructor
+      · cases a <;> simpa using hs
+      constructor
+      · simpa only [List.getLast?_append_cons] using ht
+      constructor
+      · cases a <;> simpa using hs
+      · simpa only [List.getLast?_append_cons] using ht
     have lower1 := shortest.2 (a ++ v :: c) (cost g (a ++ v :: c))
       ((path_equiv g _).mp paths.1) endpoints.1 endpoints.2.1
       ((cost_equiv g wf _ paths.1 _).mpr rfl)
@@ -291,7 +301,7 @@ theorem shortest_witness (g : WeightedGraph) (wf : g.well_formed)
       have original := hq.2.2.2
       omega
     have hm := minimal (a ++ v :: c) ⟨paths.1, endpoints.1, endpoints.2.1, weight⟩
-    simp only [List.length_append, List.length_cons] at hm
+    simp only [List.length_append, List.length_cons, List.length_nil] at hm
     omega
   have range : ∀ v ∈ q, v < g.size :=
     path_vertices g wf q hq.1 (by simp [hq.2.1, hs])
@@ -324,16 +334,22 @@ theorem negative_witness (g : WeightedGraph) (wf : g.well_formed)
     have paths := splice_paths g (u :: a) b c v hq.1
     have cut := splice_cost g (u :: a) b c v
     have closed : (u :: a ++ v :: c).head? = (u :: a ++ v :: c).getLast? := by
-      simpa only [List.cons_append, List.head?_cons, List.getLast?_append_cons] using hq.2.2.1
+      have hc : ((u :: a) ++ v :: b ++ v :: c).head? =
+          ((u :: a) ++ v :: b ++ v :: c).getLast? := hq.2.2.1
+      simpa only [List.getLast?_append_cons] using hc
     by_cases hneg : cost g (v :: b ++ [v]) < 0
-    · have hm := minimal (v :: b ++ [v]) ⟨paths.2.1, by simp, by simp, hneg⟩
-      simp only [List.length_append, List.length_cons, List.length_singleton] at hm
+    · have hc : (v :: b ++ [v]).head? = (v :: b ++ [v]).getLast? := by
+        change some v = ((v :: b) ++ [v]).getLast?
+        simp
+      have hm := minimal (v :: b ++ [v]) ⟨paths.2.1, by simp, hc, hneg⟩
+      simp only [List.length_append, List.length_cons, List.length_nil] at hm
       omega
     · have wr : cost g (u :: a ++ v :: c) < 0 := by
         have original := hq.2.2.2
+        simp only [List.cons_append, List.append_assoc] at cut original ⊢
         omega
-      have hm := minimal (u :: a ++ v :: c) ⟨paths.1, by simp; omega, closed, wr⟩
-      simp only [List.length_append, List.length_cons] at hm
+      have hm := minimal (u :: a ++ v :: c) ⟨paths.1, by simp, closed, wr⟩
+      simp only [List.length_append, List.length_cons, List.length_nil] at hm
       omega
   have hu : u < g.size := by
     cases us with
