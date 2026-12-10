@@ -42,7 +42,7 @@ theorem coloring_equiv (g : BipartiteGraph) (c : Array Bool) :
   · rintro ⟨hlen, h⟩
     refine ⟨hlen, ?_⟩
     intro u v hv
-    exact h u.val v.val ⟨u.isLt, hv⟩ (by simpa [BipartiteGraph.size, hlen] using u.isLt) v.isLt
+    exact h u.val v.val ⟨u.isLt, hv⟩ (by simp [BipartiteGraph.size, hlen]) v.isLt
 
 /-- Every fixed-length coloring is the array of a finite Boolean function. -/
 theorem coloring_exists_equiv (g : BipartiteGraph) :
@@ -52,7 +52,7 @@ theorem coloring_exists_equiv (g : BipartiteGraph) :
     exact ⟨Array.ofFn f, (coloring_equiv g _).mp hf⟩
   · rintro ⟨c, hc⟩
     have hlen : c.size = g.adj.size := hc.1
-    let f : Fin g.adj.size → Bool := fun i => c[i.val]'(by omega)
+    let f : Fin g.adj.size → Bool := fun i => c.get ⟨i.val, by omega⟩
     have heq : Array.ofFn f = c := by
       apply Array.ext
       · simpa using hlen.symm
