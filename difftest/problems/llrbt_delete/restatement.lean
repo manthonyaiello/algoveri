@@ -5,7 +5,7 @@ namespace DiffTest
 /-- Collect the finitely many stored values, ignoring multiplicity. -/
 def values : Node → Finset Int
   | .Empty => ∅
-  | .Tree c v l r => values l ∪ values r ∪ {v}
+  | .Tree _ v l r => values l ∪ values r ∪ {v}
 
 /-- Finite membership agrees with the original set view. -/
 theorem values_membership (t : Node) (x : Int) :
@@ -17,7 +17,7 @@ theorem values_membership (t : Node) (x : Int) :
 /-- Decide strict subtree ordering by enumerating each finite node-value view. -/
 def ordered : Node → Bool
   | .Empty => true
-  | .Tree c v l r =>
+  | .Tree _ v l r =>
     decide (∀ x ∈ values l, x < v) && ordered l &&
       decide (∀ x ∈ values r, x > v) && ordered r
 
@@ -26,26 +26,34 @@ theorem ordered_equiv (t : Node) : ordered t = true ↔ is_bst t := by
   induction t with
   | Empty => simp [ordered, is_bst]
   | Tree c v l r ihl ihr =>
-    simpa only [ordered, Bool.and_eq_true, decide_eq_true_eq, ihl, ihr,
-      values_membership, is_bst, and_assoc] using (Iff.rfl : is_bst (.Tree c v l r) ↔ is_bst (.Tree c v l r))
+    simp only [ordered, Bool.and_eq_true, decide_eq_true_eq, ihl, ihr,
+      values_membership, is_bst, and_assoc]
+
+/-- Decide the restriction on a red left child's own left link. -/
+def leftOK : Node → Bool
+  | .Tree .Red _ ll _ => decide (¬ is_red ll)
+  | _ => true
+
+/-- The finite left-link check agrees with the original pattern match. -/
+theorem leftOK_equiv (l : Node) : leftOK l = true ↔
+    (match l with | .Tree .Red _ ll _ => ¬ is_red ll | _ => True) := by
+  cases l with
+  | Empty => simp [leftOK]
+  | Tree c v ll lr => cases c <;> simp [leftOK]
 
 /-- Decide the recursive restrictions on red links. -/
 def redOK : Node → Bool
   | .Empty => true
   | .Tree _ _ l r =>
-    redOK l && redOK r && decide (¬ is_red r) &&
-      decide (match l with
-        | .Tree .Red _ ll _ => ¬ is_red ll
-        | _ => True)
+    redOK l && redOK r && decide (¬ is_red r) && leftOK l
 
 /-- The finite color decision agrees with the original recursive predicate. -/
 theorem redOK_equiv (t : Node) : redOK t = true ↔ satisfies_red_props t := by
   induction t with
   | Empty => simp [redOK, satisfies_red_props]
   | Tree c v l r ihl ihr =>
-    simpa only [redOK, Bool.and_eq_true, decide_eq_true_eq, ihl, ihr,
-      satisfies_red_props, and_assoc] using
-      (Iff.rfl : satisfies_red_props (.Tree c v l r) ↔ satisfies_red_props (.Tree c v l r))
+    simp only [redOK, Bool.and_eq_true, decide_eq_true_eq, ihl, ihr,
+      leftOK_equiv, satisfies_red_props, and_assoc]
 
 /-- Decide ordering, black height and red-link restrictions together. -/
 def valid (t : Node) : Bool :=
@@ -86,14 +94,14 @@ theorem post_equiv (t : Node) (v : Int) (result : Node)
     intro x
     have hx := Finset.ext_iff.mp hv x
     simpa only [Finset.mem_sdiff, Finset.mem_singleton, values_membership,
-      Set.mem_diff, Set.mem_singleton_iff] using hx
+      Set.mem_sdiff, Set.mem_singleton_iff] using hx
   · rintro ⟨ho, hv⟩
     refine ⟨(valid_equiv result).mpr ho, ?_⟩
     apply Finset.ext
     intro x
     have hx := Set.ext_iff.mp hv x
     simpa only [Finset.mem_sdiff, Finset.mem_singleton, values_membership,
-      Set.mem_diff, Set.mem_singleton_iff] using hx
+      Set.mem_sdiff, Set.mem_singleton_iff] using hx
 
 #print axioms pre_equiv
 #print axioms post_equiv

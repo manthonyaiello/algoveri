@@ -110,6 +110,15 @@ def remap(tree, mapping):
             remap(tree[2], mapping), remap(tree[3], mapping)]
 
 
+def red_chain(values, direction):
+    """Build an ordered all-red chain with uniform black height."""
+    if not values:
+        return None
+    if direction == "left":
+        return ["R", str(values[-1]), red_chain(values[:-1], direction), None]
+    return ["R", str(values[0]), None, red_chain(values[1:], direction)]
+
+
 def smoke_cases():
     """Exercise acceptance, both contract failures, decoding recovery and isolation."""
     initial = ["B", "1", ["R", "0", None, None], None]
@@ -165,6 +174,9 @@ def generate(seed=216):
         if len(expected) > 1:
             candidates.append((remap(correct, {expected[0]: expected[-1], expected[-1]: expected[0]}),
                                "post-order-only"))
+            candidates.append((red_chain(expected, "right"), "post-right-red-only"))
+        if len(expected) > 2:
+            candidates.append((red_chain(expected, "left"), "post-double-left-red-only"))
         color_faults = {}
         for candidate in recolorings(correct):
             bh, rp = height(candidate) != -1, red_props(candidate)
