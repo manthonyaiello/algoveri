@@ -9,13 +9,6 @@ theorem all_fin (n : Nat) (p : Nat → Prop) :
   · intro h i hi; exact h ⟨i, hi⟩
   · intro h i; exact h i i.isLt
 
-/-- Enumerate each bounded witness as an element of Fin. -/
-theorem some_fin (n : Nat) (p : Nat → Prop) :
-    (∃ i : Fin n, p i) ↔ (∃ i, i < n ∧ p i) := by
-  constructor
-  · rintro ⟨i, hi⟩; exact ⟨i, i.isLt, hi⟩
-  · rintro ⟨i, hi, hp⟩; exact ⟨⟨i, hi⟩, hp⟩
-
 /-- Decide input sizes and every pattern's size. -/
 def pre (h : Array UInt8) (ps : Array (Array UInt8)) : Prop :=
   h.size < 1000000 ∧ ps.size > 0 ∧ ps.size < 1000000 ∧
@@ -23,7 +16,8 @@ def pre (h : Array UInt8) (ps : Array (Array UInt8)) : Prop :=
 
 /-- Supply an executable decision of the finite input predicate. -/
 instance preDecidable (h : Array UInt8) (ps : Array (Array UInt8)) : Decidable (pre h ps) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ ∀ i : Fin ps.size, _))
+  inferInstanceAs (Decidable (h.size < 1000000 ∧ ps.size > 0 ∧ ps.size < 1000000 ∧
+    ∀ i : Fin ps.size, (ps.getD i #[]).size < 1000000))
 
 /-- Decide an occurrence by checking all needle positions. -/
 def occurs (h p : Array UInt8) (s : Nat) : Prop :=
@@ -36,7 +30,7 @@ instance occursDecidable (h p : Array UInt8) (s : Nat) : Decidable (occurs h p s
 
 /-- Finite byte comparison is the original occurrence predicate. -/
 theorem occurs_equiv (h p : Array UInt8) (s : Nat) : occurs h p s ↔ matches_at h p s := by
-  exact and_congr Iff.rfl (all_fin p.size _)
+  exact and_congr Iff.rfl (all_fin p.size (fun i => h.getD (s + i) 0 = p.getD i 0))
 
 /-- Decide soundness and completeness on finite pattern, offset and result domains. -/
 def post (h : Array UInt8) (ps : Array (Array UInt8)) (r : Array (Nat × Nat)) : Prop :=
@@ -59,7 +53,8 @@ instance postDecidable (h : Array UInt8) (ps : Array (Array UInt8)) (r : Array (
 /-- The finite input predicate is equivalent to the unchanged original. -/
 theorem pre_equiv (h : Array UInt8) (ps : Array (Array UInt8)) :
     pre h ps ↔ ac_automata_search_precond h ps := by
-  exact and_congr Iff.rfl (and_congr Iff.rfl (and_congr Iff.rfl (all_fin ps.size _)))
+  exact and_congr Iff.rfl (and_congr Iff.rfl (and_congr Iff.rfl
+    (all_fin ps.size (fun i => (ps.getD i #[]).size < 1000000))))
 
 /-- Matching implies a finite offset bound, including an empty needle. -/
 theorem match_bound (h p : Array UInt8) (s : Nat) (hm : matches_at h p s) : s < h.size + 1 := by
