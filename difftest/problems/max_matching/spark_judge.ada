@@ -38,7 +38,7 @@ with Candidate_State;
 with Judge_IO;
 with Max_Matching; use Max_Matching;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
-with SPARK.Containers;
+with Ada.Containers;
 procedure Judge is
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
@@ -87,8 +87,8 @@ procedure Judge is
 begin
    Ada.Text_IO.Put_Line
      ("BOUNDS Usize " & Usize'Image (Usize'First) & " " & Usize'Image (Usize'Last)
-      & " Count " & SPARK.Containers.Count_Type'Image (SPARK.Containers.Count_Type'First)
-      & " " & SPARK.Containers.Count_Type'Image (SPARK.Containers.Count_Type'Last));
+      & " Count " & Ada.Containers.Count_Type'Image (0)
+      & " " & Ada.Containers.Count_Type'Image (Adjacencies.Capacity_Range'Last));
    if not Ada.Text_IO.End_Of_File then
       declare
          Id : constant String := Ada.Text_IO.Get_Line;

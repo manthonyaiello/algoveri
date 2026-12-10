@@ -21,7 +21,7 @@ def edges (g : MaxMatchingGraph) : Finset (Nat × Nat) :=
 theorem mem_edges (g : MaxMatchingGraph) (e : Nat × Nat) :
     e ∈ edges g ↔ g.has_edge e.1 e.2 := by
   simp [edges, MaxMatchingGraph.has_edge, List.mem_flatMap, List.mem_map,
-    Prod.ext_iff, and_left_comm, and_assoc]
+    Prod.ext_iff, and_left_comm]
 
 /-- Require distinct pairs to have distinct endpoints. -/
 def disjoint (s : Finset (Nat × Nat)) : Prop :=
@@ -42,7 +42,11 @@ theorem list_matching (g : MaxMatchingGraph) (m : Matching) :
   simp only [is_matching, Matching.is_valid, Matching.is_disjoint,
     matchings, Finset.mem_filter, Finset.mem_powerset, Finset.subset_iff,
     List.mem_toFinset, mem_edges, disjoint]
-  tauto
+  constructor
+  · rintro ⟨hv, hd, hn⟩
+    exact ⟨hn, hv, fun e1 h1 e2 h2 => hd e1 e2 h1 h2⟩
+  · rintro ⟨hn, hv, hd⟩
+    exact ⟨hv, fun e1 e2 h1 h2 => hd e1 h1 e2 h2, hn⟩
 
 /-- Every finite matching subset has an original matching of the same size. -/
 theorem subset_matching (g : MaxMatchingGraph) (s : Finset (Nat × Nat))
