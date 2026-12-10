@@ -5,9 +5,12 @@ import random
 
 DESCRIPTION = {
     "representation": "Lean UInt8 and SPARK U8 both range from 0 through 255, following "
-                      "Verus u8. Boolean candidates share the same two values. Explicit bytes "
+                      "Verus u8; every Lean byte has a SPARK representation. Boolean candidates "
+                      "share the same two values. Explicit bytes "
                       "are followed by zeros neutral bytes; both judges expand the full sequence. "
-                      "The shared length precondition is at most 1000000 bytes.",
+                      "The shared length precondition is at most 1000000 bytes. The accepted "
+                      "length endpoint has one opening parenthesis and a neutral suffix, "
+                      "giving nonzero final balance and short-circuiting prefix enumeration.",
     "control": "The weakened control retains the length precondition and compares the "
                "candidate with zero final balance, dropping nonnegative prefix balances.",
 }
@@ -46,7 +49,7 @@ def generate(seed=185):
                 (list(range(256)), 0), (list(reversed(range(256))), 0),
                 ([40] * 16 + [41] * 16, 0), ([41] * 16 + [40] * 16, 0),
                 ([40, 41] * 16, 0), ([41, 40] * 16, 0),
-                ([], 1), ([40, 41], 32), ([41, 40], 32),
+                ([], 1), ([40, 41], 32), ([41, 40], 32), ([40], 999999),
                 ([], 1000001), ([], 1000002)]
     rng = random.Random(seed)
     inputs = [(values, zeros, "fixture") for values, zeros in fixtures]

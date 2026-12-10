@@ -60,14 +60,24 @@ begin
                   Vectors.Append (S, 0, Vectors.Capacity_Range (Zeros));
                end if;
                Judge_IO.Candidate := Boolean'Pos (Given);
+               declare
+                  task Evaluation
+                    with Storage_Size =>
+                      (if Size + Zeros >= 1_000_000 then 1_073_741_824 else 1_048_576);
+                  --  Execute recursive contract models with space for every input byte.
+
+                  task body Evaluation is
+                  begin
+                     Result := (if Control then Weak (S) else Bracket_Match (S));
+                     Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
+                  exception
+                     when E : others =>
+                        Ada.Text_IO.Put_Line
+                          ("VERDICT " & Id & " " & Judge_IO.Failure
+                             (E, (if Control then "judge.adb" else "bracket_matching.ads")));
+                  end Evaluation;
                begin
-                  Result := (if Control then Weak (S) else Bracket_Match (S));
-                  Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
-               exception
-                  when E : others =>
-                     Ada.Text_IO.Put_Line
-                       ("VERDICT " & Id & " " & Judge_IO.Failure
-                          (E, (if Control then "judge.adb" else "bracket_matching.ads")));
+                  null;
                end;
             end;
          exception
