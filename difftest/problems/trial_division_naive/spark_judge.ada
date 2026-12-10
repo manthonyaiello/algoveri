@@ -14,6 +14,8 @@ with Ada.Text_IO;
 with Trial_Division_Naive; use Trial_Division_Naive;
 with Judge_IO;
 procedure Judge is
+   use type U64;
+
    function Weak (N : U64) return Boolean
      with Post => (if Weak'Result then N > 1);
    --  Judge the candidate with only the primality threshold implication.
