@@ -5,10 +5,15 @@ import json
 import random
 
 
+TOTAL_PRECONDITION_ARMS = set()
+
+
 DESCRIPTION = {
     "representation": "Lean Int maps to U64 for endpoints and every node field. "
                       "Nodes are [value, low, high, left, right], with null children. "
-                      "Negative fields and fields above U64'Last are machine-bound exclusions.",
+                      "Negative fields and fields above U64'Last are machine-bound exclusions. "
+                      "Lean's nonnegative node-value and lower-endpoint clauses are exercised "
+                      "by the negative-value and negative-low cases listed among those bounds.",
     "control": "The weakened control retains tree validity and endpoints, "
                "dropping zero initialization of the leaf view.",
 }
@@ -49,6 +54,18 @@ def leaves(tree):
         yield from leaves(tree[4])
 
 
+def single_nonzero(tree, index):
+    """Set one leaf to one and recompute each ancestor's maximum."""
+    candidate = copy.deepcopy(tree)
+    if candidate[3] is None:
+        candidate[0] = "1"
+    else:
+        child = 3 if index < int(candidate[3][2]) else 4
+        candidate[child] = single_nonzero(candidate[child], index)
+        candidate[0] = str(max(int(candidate[3][0]), int(candidate[4][0])))
+    return candidate
+
+
 def accepted(low, high, tree):
     """Check the postcondition using structure and the initialized leaf values."""
     return (valid(tree) and int(tree[1]) == low and int(tree[2]) == high
@@ -73,7 +90,10 @@ def candidates(low, high):
     correct = built(low, high)
     yield correct, "correct"
     yield built(low, high, 1), "initialization"
+    yield single_nonzero(correct, (low + high) // 2), "single-nonzero-leaf"
     yield built(low + 1, high + 1), "endpoints"
+    if high - low > 1:
+        yield built(low + 1, high), "low-endpoint"
     yield built(low, high + 1), "high-endpoint"
     for field, value, tag in [(0, -1, "negative-value"), (0, 2**64, "large-value"),
                               (1, -1, "negative-low"), (1, high, "empty-interval"),
@@ -87,11 +107,25 @@ def candidates(low, high):
     yield candidate, "one-child"
     if high - low > 1:
         yield ["0", str(low), str(high), None, None], "leaf-width"
-        for child, field, tag in [(3, 1, "left-low"), (3, 2, "left-high"),
-                                  (4, 1, "right-low"), (4, 2, "right-high")]:
+        middle = (low + high) // 2
+        replacements = [(3, built(low, middle + 1), "left-high"),
+                        (4, built(middle - 1, high), "right-low"),
+                        (4, built(middle, high + 1), "right-high")]
+        if low > 0:
+            replacements.append((3, built(low - 1, middle), "left-low"))
+        elif middle - low > 1:
+            replacements.append((3, built(low + 1, middle), "left-low"))
+        for child, subtree, tag in replacements:
             candidate = copy.deepcopy(correct)
-            candidate[child][field] = str(int(candidate[child][field]) + 1)
+            candidate[child] = subtree
             yield candidate, tag
+        if high - low >= 3:
+            split = middle + 1
+            yield ["0", str(low), str(high), built(low, split), built(split, high)], "wrong-midpoint"
+            candidate = copy.deepcopy(correct)
+            child = 3 if middle - low > 1 else 4
+            candidate[child][0] = candidate[0] = "1"
+            yield candidate, "child-invariant"
         candidate = copy.deepcopy(correct)
         candidate[4][0] = "1"
         yield candidate, "child-invariant-or-maximum"
@@ -105,7 +139,7 @@ def candidates(low, high):
         yield candidate, "invalid-partition"
 
 
-def generate(seed=204, include_pre_misses=False):
+def generate(seed=204, include_pre_misses=True):
     """Yield seeded valid inputs and optionally each input predicate's boundary misses."""
     maximum = 2**64 - 1
     fixtures = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 4), (3, 7),
@@ -114,7 +148,7 @@ def generate(seed=204, include_pre_misses=False):
                 (2**63 - 1, 2**63 + 2), (2**63, 2**63 + 4)]
     rng = random.Random(seed)
     sources = [(low, high, "fixture") for low, high in fixtures]
-    for _ in range(24):
+    for _ in range(12):
         low = rng.randrange(64)
         sources.append((low, low + rng.randrange(1, 6), "generated"))
     if include_pre_misses:
@@ -131,6 +165,7 @@ def generate(seed=204, include_pre_misses=False):
             yield {"schema": 1, "problem": "segmenttree_build", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": {"l": str(low), "r": str(high)},
                    "candidate": candidate, "correct": correct,
+                   "expected_pre": 0 <= low < high,
                    "expected_post": accepted(low, high, candidate), "tags": [origin, *tags]}
 
 
