@@ -7,8 +7,9 @@ DESCRIPTION = {
     "representation": "Lean Nat maps to U64 for rod length, prices and revenue; "
                       "price positions map from zero-based lists to one-based vectors. "
                       "Candidates above U64'Last exercise machine exclusions. "
-                      "Three precondition near-misses are available through "
-                      "generate(include_pre_near_misses=True), disabled pending #239.",
+                      "Precondition fixtures probe the price count, rod bound and "
+                      "price bound, including price positions beyond the rod length. "
+                      "Upper-bound checks enumerate positive compositions of the rod length.",
     "control": "The weakened control retains attainment and the original input "
                "predicate, dropping the upper-bound lemma over all strategies.",
 }
@@ -33,7 +34,9 @@ def near_miss_inputs():
     """Violate each original precondition conjunct independently."""
     return [(1, [], "pre-price-count"),
             (1001, [0] * 1001, "pre-rod-bound"),
-            (1, [10001], "pre-price-bound")]
+            (1, [10001], "pre-price-bound"),
+            (1, [0, 10001], "pre-price-bound-extra"),
+            (0, [10001], "pre-price-bound-zero-rod")]
 
 
 def smoke_cases():
@@ -49,8 +52,8 @@ def smoke_cases():
                 ("smoke-ambient", valid, "3")]]
 
 
-def generate(seed=176, include_pre_near_misses=False):
-    """Yield eighty valid inputs; optionally append the three deferred near-misses."""
+def generate(seed=176, include_pre_near_misses=True):
+    """Yield eighty valid inputs and five independent precondition near-misses."""
     high = 2**64 - 1
     fixtures = [(0, []), (0, [10000]), (1, [0]), (1, [10000]),
                 (2, [1, 3]), (2, [3, 1]), (3, [2, 4, 6]),
@@ -72,18 +75,27 @@ def generate(seed=176, include_pre_near_misses=False):
         candidates = {correct, max(0, correct - 1), correct + 1,
                       min(attainable), 0, high, high + 1}
         for number, candidate in enumerate(sorted(candidates)):
+            tags = [tag]
+            if candidate == correct:
+                tags.append("correct")
+            else:
+                if candidate < correct:
+                    tags.append("upper-bound")
+                if candidate in attainable:
+                    tags.append("attainable-but-suboptimal")
+                else:
+                    tags.extend(["attainment", "unattainable"])
             yield {"schema": 1, "problem": "rod_cutting", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed,
                    "input": {"n": str(n), "prices": list(map(str, prices))},
-                   "candidate": str(candidate), "correct": str(correct),
-                   "tags": [tag, "correct" if candidate == correct else
-                            "upper-bound" if candidate < correct else "attainment"]}
+                   "candidate": str(candidate), "correct": str(correct), "tags": tags}
     if include_pre_near_misses:
         for index, (n, prices, tag) in enumerate(near_miss_inputs(), len(inputs)):
             yield {"schema": 1, "problem": "rod_cutting", "id": f"i{index:03d}-pre",
                    "input_index": index, "seed": seed,
                    "input": {"n": str(n), "prices": list(map(str, prices))},
-                   "candidate": "0", "correct": "0", "tags": [tag, "pre-rejected"]}
+                   "candidate": "0", "correct": "0", "expected_pre": False,
+                   "tags": [tag, "pre-rejected"]}
 
 
 def machine_bounds(case, bounds):
