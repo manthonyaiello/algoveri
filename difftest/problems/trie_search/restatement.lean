@@ -10,9 +10,10 @@ def validNode (t : Node) : Bool :=
     | some child => validNode child && !is_empty_node child)
 termination_by sizeOf t
 decreasing_by
+  trace_state
   cases t with
   | mk b children =>
-    have h := List.sizeOf_lt_of_mem x.property
+    have h := List.sizeOf_lt_of_mem (show some child ∈ children from by assumption)
     simp_all [Node.children]
     omega
 
@@ -24,22 +25,23 @@ theorem validNode_equiv (t : Node) : validNode t = true ↔ well_formed t := by
     simp only [Node.children, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
     constructor
     · rintro ⟨hlen, hall⟩
-      refine ⟨hlen, ?_⟩
+      refine ⟨of_decide_eq_true hlen, ?_⟩
       intro child hm
       have hc := hall ⟨some child, hm⟩ (List.mem_attach _ _)
       simp only [Bool.and_eq_true] at hc
       exact ⟨(validNode_equiv child).mp hc.1, hc.2⟩
     · rintro ⟨hlen, hall⟩
-      refine ⟨hlen, ?_⟩
+      refine ⟨decide_eq_true hlen, ?_⟩
       intro x _
       cases hx : x.val with
       | none => simp
       | some child =>
         have hc := hall child (hx ▸ x.property)
-        exact Bool.and_eq_true.mpr ⟨(validNode_equiv child).mpr hc.1, hc.2⟩
+        simpa only [Bool.and_eq_true] using And.intro ((validNode_equiv child).mpr hc.1) hc.2
 termination_by sizeOf t
 decreasing_by
   all_goals
+    trace_state
     have h := List.sizeOf_lt_of_mem (show some child ∈ children from by assumption)
     simp_all
     omega
