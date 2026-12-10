@@ -8,6 +8,7 @@ DESCRIPTION = {
                       "I64 and Natural limits are observed from the compiler; exclusions "
                       "follow Verus and are listed separately. Output coefficients are checked "
                       "against the original postcondition's finite convolution fold. "
+                      "Combined-length fixtures include 500+500 and 500+501 coefficients. "
                       "Precondition near-misses cover empty inputs, the combined-length bound, "
                       "each coefficient bound and wider input integers.",
     "control": "The weakened control checks the original precondition and output length.",
@@ -36,7 +37,7 @@ def smoke_cases():
 
 
 def generate(seed=187, include_pre_misses=True):
-    """Yield eighty valid inputs, optionally followed by each precondition near-miss."""
+    """Yield valid polynomial inputs and switchable precondition near-misses."""
     limit = 1_000_000
     inputs = [([0], [0], "zero"), ([1], [1], "unit"), ([-1], [1], "negative"),
               ([2, -1], [3, 4], "mixed"), ([limit], [limit], "upper-bound"),
@@ -63,6 +64,9 @@ def generate(seed=187, include_pre_misses=True):
             for value in (-limit - 1, limit + 1, -(2**63) - 1, 2**63):
                 inputs.append(([value] if side == "a" else [1],
                                [value] if side == "b" else [1], "pre-" + side + "-coefficient"))
+    inputs.append(([0] * 500, [0] * 500, "balanced-length-bound"))
+    if include_pre_misses:
+        inputs.append(([0] * 500, [0] * 501, "pre-balanced-length"))
     for index, (a, b, origin) in enumerate(inputs):
         correct = convolution(a, b)
         candidates = [(correct, "correct"), (correct[:-1], "length-short"),
