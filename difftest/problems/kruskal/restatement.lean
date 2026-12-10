@@ -272,13 +272,13 @@ def choices (g : WeightedGraph) : Finset MSTEdge :=
 theorem choices_mem (g : WeightedGraph) (e : MSTEdge) :
     e ∈ choices g ↔ e.is_valid g := by
   simp only [choices, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image,
-    List.mem_toFinset, Array.mem_toList, MSTEdge.is_valid, WeightedGraph.has_edge]
+    List.mem_toFinset, MSTEdge.is_valid, WeightedGraph.has_edge]
   constructor
   · rintro ⟨u, hu, p, hp, he⟩
     cases he
-    exact ⟨hu, p, hp, rfl, rfl⟩
+    exact ⟨hu, p, by simpa using hp, rfl, rfl⟩
   · rintro ⟨hu, p, hp, hv, hw⟩
-    exact ⟨e.u, hu, p, hp, by cases e; simp_all⟩
+    exact ⟨e.u, hu, p, by simpa using hp, by cases e; simp_all⟩
 
 /-- Enumerate all fixed-length lists over stored triples, allowing repetitions. -/
 def lists (s : Finset MSTEdge) : Nat → Finset (List MSTEdge)
@@ -337,13 +337,13 @@ instance certificateDecidable (r : Nat → Nat → Prop) [DecidableRel r]
 theorem graph_certificate_equiv (g : WeightedGraph) (u v : Nat) (p : List Nat) :
     certificate (graphEdge g) u v p ↔
       p.head? = some u ∧ p.getLast? = some v ∧ path_follows_graph g p := by
-  simp only [certificate, path_follows_graph, ← graphEdge_equiv, indexed_chain, path, and_assoc]
+  simp only [certificate, path_follows_graph, ← graphEdge_equiv, indexed_chain, path]
 
 /-- The tree witness decision preserves each original path clause. -/
 theorem tree_certificate_equiv (es : List MSTEdge) (u v : Nat) (p : List Nat) :
     certificate (edges_contain es) u v p ↔
       p.head? = some u ∧ p.getLast? = some v ∧ path_follows_edges es p := by
-  simp only [certificate, path_follows_edges, indexed_chain, path, and_assoc]
+  simp only [certificate, path_follows_edges, indexed_chain, path]
 
 /-- Decode a weighted edge triple. -/
 def decodeEdge (j : Lean.Json) : Except String MSTEdge := do

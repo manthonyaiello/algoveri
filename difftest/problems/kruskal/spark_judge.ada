@@ -50,6 +50,7 @@ with Judge_IO;
 with Kruskal; use Kruskal;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
+   use type Usize;
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Select the weakened optimality and path controls.
