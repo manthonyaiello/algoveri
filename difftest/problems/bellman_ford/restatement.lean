@@ -223,6 +223,7 @@ theorem post_equiv (g : WeightedGraph) (start : Nat)
 
 #print axioms pre_equiv
 #print axioms post_equiv
+#print axioms cost_equiv
 
 /-- Decode an adjacency row with exact natural targets and signed weights. -/
 def decodeRow (j : Lean.Json) : Except String (Array (Nat × Int)) := do
