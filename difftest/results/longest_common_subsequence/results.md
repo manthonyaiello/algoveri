@@ -93,13 +93,6 @@ Before SHA-256: `bffc70c69fcf308496f4cd6d0f54a52a2de56a7ee2b8393fac079ed0e00195e
 ```json
 [
   {
-    "arm": "spark",
-    "error": "TimeoutExpired",
-    "id": "i082-c0",
-    "post": null,
-    "pre": null
-  },
-  {
     "arm": "control",
     "error": "TimeoutExpired",
     "id": "i082-c0",
@@ -109,7 +102,7 @@ Before SHA-256: `bffc70c69fcf308496f4cd6d0f54a52a2de56a7ee2b8393fac079ed0e00195e
   {
     "arm": "spark",
     "error": "TimeoutExpired",
-    "id": "i082-c1",
+    "id": "i082-c0",
     "post": null,
     "pre": null
   },
@@ -123,7 +116,7 @@ Before SHA-256: `bffc70c69fcf308496f4cd6d0f54a52a2de56a7ee2b8393fac079ed0e00195e
   {
     "arm": "spark",
     "error": "TimeoutExpired",
-    "id": "i082-c2",
+    "id": "i082-c1",
     "post": null,
     "pre": null
   },
@@ -137,7 +130,7 @@ Before SHA-256: `bffc70c69fcf308496f4cd6d0f54a52a2de56a7ee2b8393fac079ed0e00195e
   {
     "arm": "spark",
     "error": "TimeoutExpired",
-    "id": "i082-c3",
+    "id": "i082-c2",
     "post": null,
     "pre": null
   },
@@ -150,13 +143,20 @@ Before SHA-256: `bffc70c69fcf308496f4cd6d0f54a52a2de56a7ee2b8393fac079ed0e00195e
   },
   {
     "arm": "spark",
+    "error": "TimeoutExpired",
+    "id": "i082-c3",
+    "post": null,
+    "pre": null
+  },
+  {
+    "arm": "control",
     "error": "TimeoutExpired",
     "id": "i082-c4",
     "post": null,
     "pre": null
   },
   {
-    "arm": "control",
+    "arm": "spark",
     "error": "TimeoutExpired",
     "id": "i082-c4",
     "post": null,

@@ -1,13 +1,6 @@
 {
   "case_errors": [
     {
-      "arm": "spark",
-      "error": "TimeoutExpired",
-      "id": "i082-c0",
-      "post": null,
-      "pre": null
-    },
-    {
       "arm": "control",
       "error": "TimeoutExpired",
       "id": "i082-c0",
@@ -17,7 +10,7 @@
     {
       "arm": "spark",
       "error": "TimeoutExpired",
-      "id": "i082-c1",
+      "id": "i082-c0",
       "post": null,
       "pre": null
     },
@@ -31,7 +24,7 @@
     {
       "arm": "spark",
       "error": "TimeoutExpired",
-      "id": "i082-c2",
+      "id": "i082-c1",
       "post": null,
       "pre": null
     },
@@ -45,7 +38,7 @@
     {
       "arm": "spark",
       "error": "TimeoutExpired",
-      "id": "i082-c3",
+      "id": "i082-c2",
       "post": null,
       "pre": null
     },
@@ -58,13 +51,20 @@
     },
     {
       "arm": "spark",
+      "error": "TimeoutExpired",
+      "id": "i082-c3",
+      "post": null,
+      "pre": null
+    },
+    {
+      "arm": "control",
       "error": "TimeoutExpired",
       "id": "i082-c4",
       "post": null,
       "pre": null
     },
     {
-      "arm": "control",
+      "arm": "spark",
       "error": "TimeoutExpired",
       "id": "i082-c4",
       "post": null,
