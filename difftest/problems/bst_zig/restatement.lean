@@ -91,6 +91,17 @@ theorem post_equiv (t result : BinarySearchTree) (h : zig_precond t) :
   unfold post zig_postcond
   rw [ordered_equiv, hv, node_equiv]
 
+/-- The right-root value clause implies right-child existence for valid inputs. -/
+theorem right_value_requires_node (t result : BinarySearchTree) (h : zig_precond t)
+    (hv : get_val (get_right result).get! = get_val t) :
+    BinarySearchTree.is_node (get_right result).get! := by
+  cases t with
+  | Empty => exact False.elim h.2.1
+  | Node v l r =>
+    cases hc : (get_right result).get! with
+    | Empty => simp [hc, get_val] at hv
+    | Node w a b => trivial
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
