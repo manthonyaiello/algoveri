@@ -170,7 +170,9 @@ theorem walks_mem (g : WeightedGraph) (k : Nat) (p : List Nat) :
 /-- Split a path at a shared vertex without dropping an edge. -/
 theorem path_split (g : WeightedGraph) (a b : List Nat) (v : Nat) :
     path g (a ++ v :: b) ↔ path g (a ++ [v]) ∧ path g (v :: b) := by
-  simp [path, List.isChain_split]
+  simpa only [path, List.append_eq_nil, List.cons_ne_nil, and_false,
+    not_false_eq_true, true_and] using
+    (List.isChain_split (R := edge g) (l₁ := a) (l₂ := b) (c := v))
 
 /-- Splitting at a shared vertex partitions the mathematical weight. -/
 theorem cost_split (g : WeightedGraph) (a b : List Nat) (v : Nat) :
@@ -237,7 +239,7 @@ theorem path_vertices (g : WeightedGraph) (wf : g.well_formed) (p : List Nat)
   · intro u v he _
     exact edge_target g wf u v he
   · intro hne
-    exact initial (p.head hne) (by simp)
+    exact initial (p.head hne) (by cases p <;> simp_all)
 
 /-- Distinct in-range vertices bound a list's length by the graph size. -/
 theorem nodup_bound (n : Nat) (p : List Nat) (hn : p.Nodup)
@@ -245,6 +247,106 @@ theorem nodup_bound (n : Nat) (p : List Nat) (hn : p.Nodup)
   have hs : p.toFinset ⊆ Finset.range n := by
     simpa only [Finset.subset_iff, List.mem_toFinset, Finset.mem_range] using hr
   simpa [List.toFinset_card_of_nodup hn] using Finset.card_le_card hs
+
+/-- A shortest-distance witness has a bounded attaining representative. -/
+theorem shortest_witness (g : WeightedGraph) (wf : g.well_formed)
+    (start target : Nat) (hs : start < g.size) (d : Int)
+    (shortest : g.is_shortest_dist start target d) :
+    ∃ p ∈ walks g (g.size + 1),
+      p.head? = some start ∧ p.getLast? = some target ∧ cost g p = d := by
+  classical
+  let A := fun p => path g p ∧ p.head? = some start ∧
+    p.getLast? = some target ∧ cost g p = d
+  obtain ⟨p, hp, hps, hpt, hpw⟩ := shortest.1
+  have hap : A p := ⟨(path_equiv g p).mpr hp, hps, hpt,
+    ((cost_equiv g wf p ((path_equiv g p).mpr hp) d).mp hpw).symm⟩
+  have hex : ∃ k, ∃ p, p.length = k ∧ A p := ⟨p.length, p, rfl, hap⟩
+  obtain ⟨q, hlen, hq⟩ := Nat.find_spec hex
+  have minimal : ∀ r, A r → q.length ≤ r.length := by
+    intro r hr
+    rw [hlen]
+    exact Nat.find_min' hex ⟨r, rfl, hr⟩
+  have nd : q.Nodup := by
+    by_contra hnd
+    obtain ⟨a, v, b, c, he⟩ := duplicate_split q hnd
+    subst q
+    have paths := splice_paths g a b c v hq.1
+    have endpoints :
+        (a ++ v :: c).head? = some start ∧
+        (a ++ v :: c).getLast? = some target ∧
+        (a ++ v :: b ++ v :: b ++ v :: c).head? = some start ∧
+        (a ++ v :: b ++ v :: b ++ v :: c).getLast? = some target := by
+      simpa only [List.head?_append, List.head?_cons, List.getLast?_append_cons,
+        List.cons_append] using ⟨hq.2.1, hq.2.2.1, hq.2.1, hq.2.2.1⟩
+    have lower1 := shortest.2 (a ++ v :: c) (cost g (a ++ v :: c))
+      ((path_equiv g _).mp paths.1) endpoints.1 endpoints.2.1
+      ((cost_equiv g wf _ paths.1 _).mpr rfl)
+    have lower2 := shortest.2 (a ++ v :: b ++ v :: b ++ v :: c)
+      (cost g (a ++ v :: b ++ v :: b ++ v :: c))
+      ((path_equiv g _).mp paths.2.2) endpoints.2.2.1 endpoints.2.2.2
+      ((cost_equiv g wf _ paths.2.2 _).mpr rfl)
+    have cut := splice_cost g a b c v
+    have double := splice_double_cost g a b c v
+    have weight : cost g (a ++ v :: c) = d := by
+      have original := hq.2.2.2
+      omega
+    have hm := minimal (a ++ v :: c) ⟨paths.1, endpoints.1, endpoints.2.1, weight⟩
+    simp only [List.length_append, List.length_cons] at hm
+    omega
+  have range : ∀ v ∈ q, v < g.size :=
+    path_vertices g wf q hq.1 (by simp [hq.2.1, hs])
+  refine ⟨q, (walks_mem g _ q).mpr ⟨hq.1, ?_, range⟩, hq.2⟩
+  exact (nodup_bound g.size q nd range).trans (Nat.le_succ _)
+
+/-- Every negative closed walk contains a bounded negative closed walk. -/
+theorem negative_witness (g : WeightedGraph) (wf : g.well_formed)
+    (negative : g.has_negative_cycle) :
+    ∃ p ∈ walks g (g.size + 1),
+      1 < p.length ∧ p.head? = p.getLast? ∧ cost g p < 0 := by
+  classical
+  let A := fun p => path g p ∧ 1 < p.length ∧
+    p.head? = p.getLast? ∧ cost g p < 0
+  obtain ⟨p, w, hp, hlen, hclosed, hpw, hw⟩ := negative
+  have hap : A p := ⟨(path_equiv g p).mpr hp, hlen, hclosed, by
+    have he := (cost_equiv g wf p ((path_equiv g p).mpr hp) w).mp hpw
+    omega⟩
+  have hex : ∃ k, ∃ p, p.length = k ∧ A p := ⟨p.length, p, rfl, hap⟩
+  obtain ⟨q, hlen, hq⟩ := Nat.find_spec hex
+  have minimal : ∀ r, A r → q.length ≤ r.length := by
+    intro r hr
+    rw [hlen]
+    exact Nat.find_min' hex ⟨r, rfl, hr⟩
+  obtain ⟨u, us, rfl⟩ : ∃ u us, q = u :: us := List.exists_cons_of_ne_nil hq.1.1
+  have nd : us.Nodup := by
+    by_contra hnd
+    obtain ⟨a, v, b, c, he⟩ := duplicate_split us hnd
+    subst us
+    have paths := splice_paths g (u :: a) b c v hq.1
+    have cut := splice_cost g (u :: a) b c v
+    have closed : (u :: a ++ v :: c).head? = (u :: a ++ v :: c).getLast? := by
+      simpa only [List.cons_append, List.head?_cons, List.getLast?_append_cons] using hq.2.2.1
+    by_cases hneg : cost g (v :: b ++ [v]) < 0
+    · have hm := minimal (v :: b ++ [v]) ⟨paths.2.1, by simp, by simp, hneg⟩
+      simp only [List.length_append, List.length_cons, List.length_singleton] at hm
+      omega
+    · have wr : cost g (u :: a ++ v :: c) < 0 := by
+        have original := hq.2.2.2
+        omega
+      have hm := minimal (u :: a ++ v :: c) ⟨paths.1, by simp; omega, closed, wr⟩
+      simp only [List.length_append, List.length_cons] at hm
+      omega
+  have hu : u < g.size := by
+    cases us with
+    | nil => simp [A] at hq
+    | cons v vs =>
+      have he : edge g u v ∧ (v :: vs).IsChain (edge g) := by
+        simpa [List.isChain_cons_cons] using hq.1.2
+      exact he.1.1
+  have range : ∀ v ∈ u :: us, v < g.size :=
+    path_vertices g wf _ hq.1 (by simpa using hu)
+  have bound := nodup_bound g.size us nd (fun v hv => range v (by simp [hv]))
+  refine ⟨u :: us, (walks_mem g _ _).mpr ⟨hq.1, ?_, range⟩, hq.2⟩
+  simpa using Nat.succ_le_succ bound
 
 /-- Check an optional distance's finite attaining witness. -/
 def attains (g : WeightedGraph) (start v : Nat) (distance : Option Int) : Prop :=
