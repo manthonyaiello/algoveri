@@ -33,7 +33,7 @@ def pre (g : WeightedGraph) (start : Nat) : Prop :=
 
 /-- Compute the finite input predicate. -/
 instance preDecidable (g : WeightedGraph) (start : Nat) : Decidable (pre g start) :=
-  inferInstanceAs (Decidable ((_ ∧ _) ∧ _ ∧ _ ∧ _ ∧ _))
+  by unfold pre; infer_instance
 
 /-- The finite precondition preserves identical repeated adjacency pairs. -/
 theorem pre_equiv (g : WeightedGraph) (start : Nat) :
@@ -42,45 +42,46 @@ theorem pre_equiv (g : WeightedGraph) (start : Nat) :
   · rintro ⟨hf, hs, hn, hz, hb⟩
     refine ⟨?_, hs, ?_, hz, ?_⟩
     · intro u hu
-      exact hf ⟨u, hu⟩
+      exact ⟨(hf ⟨u, hu⟩).1, fun p q hp hq => (hf ⟨u, hu⟩).2 p hp q hq⟩
     · rintro u v w ⟨hu, p, hp, rfl, rfl⟩
       exact hn ⟨u, hu⟩ p hp
     · rintro u v w ⟨hu, p, hp, rfl, rfl⟩
       exact hb ⟨u, hu⟩ p hp
   · rintro ⟨hf, hs, hn, hz, hb⟩
-    refine ⟨fun u => hf u.val u.isLt, hs, ?_, hz, ?_⟩
+    refine ⟨fun u => ⟨(hf u.val u.isLt).1,
+      fun p hp q hq => (hf u.val u.isLt).2 p q hp hq⟩, hs, ?_, hz, ?_⟩
     · intro u p hp
       exact hn u.val p.1 p.2 ⟨u.isLt, p, hp, rfl, rfl⟩
     · intro u p hp
       exact hb u.val p.1 p.2 ⟨u.isLt, p, hp, rfl, rfl⟩
 
-/-- Restrict a transition relation to a finite universe. -/
-def restricted {α : Type} (universe : Finset α) (r : α → α → Prop) (a b : α) : Prop :=
-  a ∈ universe ∧ b ∈ universe ∧ r a b
+/-- Restrict a transition relation to a finite domain. -/
+def restricted {α : Type} (domain : Finset α) (r : α → α → Prop) (a b : α) : Prop :=
+  a ∈ domain ∧ b ∈ domain ∧ r a b
 
 /-- Decide finite reachability by excluding every closed cut separating the endpoints. -/
-def reaches {α : Type} [DecidableEq α] (universe : Finset α)
+def reaches {α : Type} [DecidableEq α] (domain : Finset α)
     (r : α → α → Prop) [DecidableRel r] (a b : α) : Prop :=
-  ∀ s ∈ universe.powerset, a ∈ s →
-    (∀ u ∈ s, ∀ v ∈ universe, r u v → v ∈ s) → b ∈ s
+  ∀ s ∈ domain.powerset, a ∈ s →
+    (∀ u ∈ s, ∀ v ∈ domain, r u v → v ∈ s) → b ∈ s
 
 /-- Compute reachability over the finite family of cuts. -/
-instance reachesDecidable {α : Type} [DecidableEq α] (universe : Finset α)
+instance reachesDecidable {α : Type} [DecidableEq α] (domain : Finset α)
     (r : α → α → Prop) [DecidableRel r] (a b : α) :
-    Decidable (reaches universe r a b) :=
-  inferInstanceAs (Decidable (∀ s ∈ universe.powerset, _ → _ → _))
+    Decidable (reaches domain r a b) :=
+  inferInstanceAs (Decidable (∀ s ∈ domain.powerset, _ → _ → _))
 
 /-- Finite cuts characterize the reflexive transitive closure exactly. -/
-theorem reaches_equiv {α : Type} [DecidableEq α] (universe : Finset α)
-    (r : α → α → Prop) [DecidableRel r] (a b : α) (ha : a ∈ universe) :
-    reaches universe r a b ↔ Relation.ReflTransGen (restricted universe r) a b := by
+theorem reaches_equiv {α : Type} [DecidableEq α] (domain : Finset α)
+    (r : α → α → Prop) [DecidableRel r] (a b : α) (ha : a ∈ domain) :
+    reaches domain r a b ↔ Relation.ReflTransGen (restricted domain r) a b := by
   classical
   constructor
   · intro h
-    let s := universe.filter (Relation.ReflTransGen (restricted universe r) a)
-    have hs : s ∈ universe.powerset := by simp [s, Finset.mem_powerset]
+    let s := domain.filter (Relation.ReflTransGen (restricted domain r) a)
+    have hs : s ∈ domain.powerset := by simp [s, Finset.mem_powerset]
     have has : a ∈ s := by simp [s, ha, Relation.ReflTransGen.refl]
-    have closed : ∀ u ∈ s, ∀ v ∈ universe, r u v → v ∈ s := by
+    have closed : ∀ u ∈ s, ∀ v ∈ domain, r u v → v ∈ s := by
       intro u hu v hv huv
       obtain ⟨huu, hur⟩ := Finset.mem_filter.mp hu
       exact Finset.mem_filter.mpr ⟨hv, hur.tail ⟨huu, hv, huv⟩⟩
@@ -101,7 +102,7 @@ theorem Walk.trans {g : WeightedGraph} {u v z : Nat} {w t : Int}
     (h : Walk g u v w) (k : Walk g v z t) : Walk g u z (w + t) := by
   induction h with
   | refl => simpa using k
-  | step he ht ih => simpa [Int.add_assoc] using Walk.step he ih
+  | step he ht ih => simpa [Int.add_assoc] using Walk.step he (ih k)
 
 /-- Nonnegative graph edges give nonnegative walk weights. -/
 theorem Walk.nonnegative {g : WeightedGraph} (hn : g.weights_non_negative)
@@ -204,7 +205,7 @@ theorem cost_walk (g : WeightedGraph) (d : Nat) (a b : Nat × Nat)
     have joined := ih.trans step
     convert joined using 1 <;> omega
 
-/-- Lift a nonnegative weighted walk into a finite cumulative-weight universe. -/
+/-- Lift a nonnegative weighted walk into a finite cumulative-weight domain. -/
 theorem Walk.lift_cost {g : WeightedGraph} (hf : g.well_formed)
     (hn : g.weights_non_negative) {u v : Nat} {w : Int} (h : Walk g u v w)
     (hu : u < g.size) (c d : Nat) (bound : (c : Int) + w ≤ d) :
@@ -326,6 +327,23 @@ theorem self_distance (g : WeightedGraph) (s : Nat) (d : Int)
   have hzero := hmin [s] 0 (by simp [WeightedGraph.is_path]) rfl rfl rfl
   omega
 
+/-- Every original path admits a relational weight supplied by its stored edges. -/
+theorem path_weight_exists (g : WeightedGraph) (p : List Nat) (hp : g.is_path p) :
+    ∃ w, g.path_has_weight p w := by
+  induction p with
+  | nil => exact ⟨0, rfl⟩
+  | cons u tail ih =>
+    cases tail with
+    | nil => exact ⟨0, rfl⟩
+    | cons v rest =>
+      obtain ⟨we, he⟩ := hp.2 0 (by simp)
+      have tailpath : g.is_path (v :: rest) := by
+        refine ⟨by simp, ?_⟩
+        intro i hi
+        simpa using hp.2 (i + 1) (by simpa using hi)
+      obtain ⟨wr, hwr⟩ := ih tailpath
+      exact ⟨we + wr, we, wr, he, hwr, rfl⟩
+
 /-- Decide the output length, source distance, and each vertex's shortest-distance option. -/
 def post (g : WeightedGraph) (s : Nat) (result : List (Option Int)) : Prop :=
   result.length = g.size ∧ result.getD s none = some 0 ∧
@@ -351,21 +369,7 @@ theorem post_equiv (g : WeightedGraph) (s : Nat) (result : List (Option Int))
       obtain ⟨p, hp, hh, hl, _⟩ := hw.list_witness
       exact ⟨p, hp, hh, hl⟩
     · rintro ⟨p, hp, hh, hl⟩
-      have weighted : ∃ w, g.path_has_weight p w := by
-        induction p with
-        | nil => exact ⟨0, rfl⟩
-        | cons u tail ih =>
-          cases tail with
-          | nil => exact ⟨0, rfl⟩
-          | cons v rest =>
-            obtain ⟨we, he⟩ := hp.2 0 (by simp)
-            have tailpath : g.is_path (v :: rest) := by
-              refine ⟨by simp, ?_⟩
-              intro i hi
-              simpa using hp.2 (i + 1) (by simpa using hi)
-            obtain ⟨wr, hwr⟩ := ih tailpath
-            exact ⟨we + wr, we, wr, he, hwr, rfl⟩
-      obtain ⟨w, hw⟩ := weighted
+      obtain ⟨w, hw⟩ := path_weight_exists g p hp
       exact ⟨w, walk_of_list g p s v w hh hl hw⟩
   constructor
   · rintro ⟨hlen, hsource, hvertices⟩
@@ -373,8 +377,8 @@ theorem post_equiv (g : WeightedGraph) (s : Nat) (result : List (Option Int))
     intro v hv
     have hv' := hvertices ⟨v, hv⟩
     cases ho : result.getD v none with
-    | none => simpa [ho, unreachable v] using hv'
-    | some d => exact (shortest_equiv g s v d hf hn hs).mp (by simpa [ho] using hv')
+    | none => simpa only [Fin.val_mk, ho, unreachable v] using hv'
+    | some d => exact (shortest_equiv g s v d hf hn hs).mp (by simpa only [Fin.val_mk, ho] using hv')
   · rintro ⟨hlen, hvertices⟩
     refine ⟨hlen, ?_, ?_⟩
     · have hsource := hvertices s hs
@@ -383,13 +387,13 @@ theorem post_equiv (g : WeightedGraph) (s : Nat) (result : List (Option Int))
         simp only [ho] at hsource
         exact False.elim (hsource ⟨[s], by simp [WeightedGraph.is_path], rfl, rfl⟩)
       | some d =>
-        have hd := self_distance g s d hn (by simpa [ho] using hsource)
+        have hd := self_distance g s d hn (by simpa only [ho] using hsource)
         simpa [hd] using ho
     · intro v
       have hv := hvertices v.val v.isLt
       cases ho : result.getD v.val none with
-      | none => simpa [ho, unreachable v.val] using hv
-      | some d => exact (shortest_equiv g s v.val d hf hn hs).mpr (by simpa [ho] using hv)
+      | none => simpa only [ho, unreachable v.val] using hv
+      | some d => exact (shortest_equiv g s v.val d hf hn hs).mpr (by simpa only [ho] using hv)
 
 #print axioms pre_equiv
 #print axioms post_equiv
