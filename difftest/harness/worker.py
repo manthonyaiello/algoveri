@@ -41,18 +41,19 @@ def library_output_levels(source):
     masked = re.sub(r'--[^\n]*|"(?:[^"\n]|"")*"',
                     lambda match: " " * len(match[0]), source)
     pattern = r"\b(?:Post|Contract_Cases|Refined_Post)\s*=>\s*\(\s*(SPARKlib_\w+)\s*=>"
-    spans = [match.span(1) for match in re.finditer(pattern, masked, re.IGNORECASE)]
+    edits = [(match.start(1), match.end(1), "Difftest_Library_Post")
+             for match in re.finditer(pattern, masked, re.IGNORECASE)]
     untagged = any(not re.match(r"\s*\(\s*SPARKlib_\w+\s*=>", masked[match.end():], re.IGNORECASE)
                    for match in re.finditer(r"\b(?:Post|Contract_Cases|Refined_Post)\s*=>",
                                             masked, re.IGNORECASE))
-    for start, end in reversed(spans):
-        source = source[:start] + "Difftest_Library_Post" + source[end:]
     if untagged:
-        package = re.search(r"\bpackage\s+(?:body\s+)?[\w.]+\b.*?\bis\b", masked,
-                            re.IGNORECASE | re.DOTALL)
+        package = re.search(r"^[ \t]*package\s+(?:body\s+)?[\w.]+\b.*?\bis\b", masked,
+                            re.IGNORECASE | re.DOTALL | re.MULTILINE)
         if not package:
             raise ValueError("library output policy requires a package unit")
-        source = source[:package.end()] + "\n" + LIBRARY_OUTPUT_POLICY + source[package.end():]
+        edits.append((package.end(), package.end(), "\n" + LIBRARY_OUTPUT_POLICY))
+    for start, end, replacement in sorted(edits, reverse=True):
+        source = source[:start] + replacement + source[end:]
     return source
 
 
