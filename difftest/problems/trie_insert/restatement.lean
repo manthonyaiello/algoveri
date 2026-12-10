@@ -44,7 +44,7 @@ theorem values_unfold (t : Node) : values t =
         | some child => acc ∪ (values child).image (fun s => (p.1 : Int) :: s)
         | none => acc) ∅ := by
   rw [values]
-  trace_state
+  congr 1
   exact List.foldr_attach
 
 /-- Finite unions and images agree with their set counterparts along a child list. -/
@@ -86,7 +86,7 @@ theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
     dsimp only [Node.children]
     simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
       List.mem_attach, true_implies, Subtype.forall]
-    apply and_congr (by simp)
+    apply and_congr (by exact @decide_eq_true_eq (cs.length = 256) _)
     apply forall_congr'
     intro c
     apply forall_congr'
