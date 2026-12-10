@@ -119,6 +119,16 @@ def red_chain(values, direction):
     return ["R", str(values[0]), None, red_chain(values[1:], direction)]
 
 
+def ancestor_violation(values, side):
+    """Preserve seven values and ordered edges while a grandchild crosses the root."""
+    leaf = ("B", "0", None, None)
+    branch = ("B", "0", leaf, leaf)
+    tree = label(("B", "0", branch, branch), values)
+    grandchild = tree[2][3] if side == "left" else tree[3][2]
+    tree[1], grandchild[1] = grandchild[1], tree[1]
+    return tree
+
+
 def smoke_cases():
     """Exercise acceptance, both contract failures, decoding recovery and isolation."""
     initial = ["B", "1", ["R", "0", None, None], None]
@@ -135,7 +145,7 @@ def smoke_cases():
 
 
 def generate(seed=216):
-    """Yield seventy-two valid inputs and eight near-misses with targeted candidates."""
+    """Yield seventy-two valid inputs and ten near-misses with targeted candidates."""
     high = 2**64 - 1
     rng = random.Random(seed)
     fixtures = [([], 0), ([], -1), ([], high + 1), ([0], 0), ([0], 1),
@@ -157,6 +167,8 @@ def generate(seed=216):
         (["B", "2", ["R", "1", ["R", "0", None, None], None], None], 2, "pre-double-left-red"),
         (["R", "1", ["R", "1", None, None], None], 1, "pre-duplicate"),
         (["R", "1", None, ["R", "2", None, None]], 1, "pre-red-root-right-red"),
+        (ancestor_violation(list(range(7)), "left"), 7, "pre-left-ancestor-order"),
+        (ancestor_violation(list(range(7)), "right"), 7, "pre-right-ancestor-order"),
     ])
     for index, (tree, value, origin) in enumerate(inputs):
         expected = sorted(set(members(tree)) - {value})
@@ -171,6 +183,11 @@ def generate(seed=216):
         candidates.append((forms(sorted(expected + [extra]))[0], "extra-element"))
         if value in set(members(tree)):
             candidates.append((forms(sorted(set(expected) | {value}))[0], "retained-deleted-value"))
+        if expected:
+            candidates.append((forms(sorted(expected + [expected[0]]))[0], "post-duplicate-value"))
+        if len(expected) == 7:
+            candidates.extend((ancestor_violation(expected, side), "post-" + side + "-ancestor-order")
+                              for side in ("left", "right"))
         if len(expected) > 1:
             candidates.append((remap(correct, {expected[0]: expected[-1], expected[-1]: expected[0]}),
                                "post-order-only"))
