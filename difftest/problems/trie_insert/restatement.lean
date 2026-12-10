@@ -161,10 +161,23 @@ def tree : Nat → Lean.Json → Except String (Option Node)
   | 0, _ => throw "trie exceeds its encoding size"
   | _ + 1, .null => pure none
   | fuel + 1, .arr fields => do
-    if fields.size != 2 then throw "expected a terminal bit and children"
+    if fields.size != 3 then throw "expected a terminal bit, extent, and indexed children"
     let terminal ← fields[0]!.getBool?
-    let children ← fields[1]!.getArr?
-    let decoded ← children.toList.mapM (tree fuel)
+    let extent ← integer fields[1]!
+    if extent < 0 then throw "negative child-list extent"
+    let children ← fields[2]!.getArr?
+    let mut decoded : List (Option Node) := List.replicate extent.toNat none
+    let mut seen : List Nat := []
+    for entry in children do
+      let pair ← entry.getArr?
+      if pair.size != 2 then throw "expected an index and a subtree"
+      let index ← integer pair[0]!
+      if index < 0 || index ≥ extent then throw "child index outside list"
+      if seen.contains index.toNat then throw "duplicate child index"
+      let child ← tree fuel pair[1]!
+      if child.isNone then throw "expected a present indexed child"
+      decoded := decoded.set index.toNat child
+      seen := index.toNat :: seen
     pure (some (.mk terminal decoded))
   | _ + 1, _ => throw "expected null or a trie node"
 

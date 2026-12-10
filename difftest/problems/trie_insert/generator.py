@@ -9,7 +9,8 @@ DESCRIPTION = {
     "representation": "Lean keys are lists of Int; SPARK uses unbounded sequences of Byte "
                       "(Verus u8). Byte limits and the fixed 256-child array shape are "
                       "listed as representation bounds. Child_Count records the fixed array length. "
-                      "Tries preserve every child and terminal flag.",
+                      "Nodes encode [terminal, child-count, indexed-present-children]; omitted slots "
+                      "are absent. Tries preserve every child, list extent and terminal flag.",
     "control": "The weakened control keeps the original input predicate and output "
                "nonemptiness and validity, dropping exact key-set equality.",
 }
@@ -55,17 +56,27 @@ def valid(tree):
         c is None or (valid(c) and not empty(c)) for c in tree[1]))
 
 
+def packed(tree):
+    """Preserve the full child-list extent while omitting absent slots from JSON."""
+    if tree is None or not isinstance(tree, list):
+        return tree
+    return [tree[0], str(len(tree[1])), [[str(i), packed(child)]
+            for i, child in enumerate(tree[1]) if child is not None]]
+
+
 def smoke_cases():
     """Exercise contract rejection, malformed data, and recovery in both judges."""
     initial = {"tree": build([()]), "key": ["255"]}
     correct = build([(), (255,)])
-    return [{"id": "smoke-accept", "input": initial, "candidate": correct},
+    cases = [{"id": "smoke-accept", "input": initial, "candidate": correct},
             {"id": "smoke-post", "input": initial, "candidate": build([()])},
             {"id": "smoke-pre", "input": {"tree": node(), "key": ["0"]},
              "candidate": build([(0,)])},
             {"id": "smoke-malformed", "input": initial, "candidate": "invalid"},
             {"id": "smoke-after-malformed", "input": initial, "candidate": correct},
             {"id": "smoke-ambient", "input": initial, "candidate": correct}]
+    return [{**case, "input": {**case["input"], "tree": packed(case["input"]["tree"])},
+             "candidate": packed(case["candidate"])} for case in cases]
 
 
 def generate(seed=218):
@@ -122,18 +133,17 @@ def generate(seed=218):
                         and set(view(candidate)) == target)
             yield {"schema": 1, "problem": "trie_insert", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed,
-                   "input": {"tree": tree, "key": [str(b) for b in key]},
-                   "candidate": candidate, "correct": correct, "expected_pre": expected_pre,
+                   "input": {"tree": packed(tree), "key": [str(b) for b in key]},
+                   "candidate": packed(candidate), "correct": packed(correct), "expected_pre": expected_pre,
                    "expected_post": accepted, "tags": [origin, *tags]}
 
 
 def tree_fields(tree, path):
     """Locate every fixed child-array extent in the serialized trie."""
     if tree is not None:
-        yield path + "[1].length", len(tree[1]), "Child_Count"
-        for index, child in enumerate(tree[1]):
-            if child is not None:
-                yield from tree_fields(child, f"{path}[1][{index}]")
+        yield path + "[1]", int(tree[1]), "Child_Count"
+        for index, (_, child) in enumerate(tree[2]):
+            yield from tree_fields(child, f"{path}[2][{index}][1]")
 
 
 def machine_bounds(case, bounds):
@@ -150,7 +160,7 @@ def wire_tree(tree):
     """Frame a trie using its terminal bit and ascending present-child indices."""
     if tree is None:
         return ["E"]
-    children = [(i, c) for i, c in enumerate(tree[1]) if c is not None]
+    children = tree[2]
     lines = ["N", str(tree[0]).upper(), str(len(children))]
     for byte, child in children:
         lines.extend([str(byte), *wire_tree(child)])
