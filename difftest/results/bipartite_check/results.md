@@ -78,7 +78,7 @@ Each action and orchestration step records wall seconds in results.json; steps o
 
 ## SPARK source check
 
-Compared `0c487a4` with `acd54e22d8b30b04fef1412bd52e4486226bc276`: identical = `True`.
+Compared `0c487a4` with `21018084331dbdd761f4ef71fd2b8f9c0ea87aac`: identical = `True`.
 Before SHA-256: `20e6e699ecf97b2574456b6d634dd53ba3c26e13a0ad5adbb29e61e5bc2f5234`. After SHA-256: `20e6e699ecf97b2574456b6d634dd53ba3c26e13a0ad5adbb29e61e5bc2f5234`.
 
 ## Smoke results
