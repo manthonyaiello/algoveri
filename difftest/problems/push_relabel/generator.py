@@ -8,7 +8,25 @@ DESCRIPTION = {
     "representation": "Adjacency lists preserve target order and repeated entries. "
                       "Lean Nat vertex indices map to Usize; Int capacities and results map to I64. "
                       "Finite flow tables assign bounded nonnegative amounts to vertex pairs "
-                      "and zero elsewhere, retaining the original incoming and outgoing folds.",
+                      "and zero elsewhere, retaining the original incoming and outgoing folds.\n\n"
+                      "Genuine precondition disagreement: cases `i010-c1` through `i010-c5` use "
+                      "adjacency `[[[1,1],[1,1]],[]]`, source 0 and sink 1. "
+                      "The original [Lean well_formed, lines 13-17]"
+                      "(../../../algoveri_data/push_relabel/lean_spec.lean#L13-L17) requires "
+                      "`p1.1 = p2.1 → p1 = p2`, which accepts repeated identical edges. "
+                      "The original [SPARK Well_Formed, lines 60-69]"
+                      "(../../../algoveri_data/push_relabel/spark_spec.ada#L60-L69) requires "
+                      "different targets whenever `I /= J`, rejecting these entries. "
+                      "[Verus, lines 26-31]"
+                      "(../../../algoveri_data/push_relabel/verus_spec.rs#L26-L31) and "
+                      "[Dafny, lines 29-35]"
+                      "(../../../algoveri_data/push_relabel/dafny_spec.dfy#L29-L35) both use "
+                      "distinct storage indices and side with SPARK on this requirement. "
+                      "Candidate 2 (`i010-c4`) has Lean `(pre=true, post=true)` and SPARK "
+                      "`(pre=false, post=null)`; Lean's [outgoing fold, lines 34-39]"
+                      "(../../../algoveri_data/push_relabel/lean_spec.lean#L34-L39) counts both copies. "
+                      "This is reported as a genuine Lean-versus-SPARK disagreement; "
+                      "neither specification was changed.",
     "control": "The weakened arm checks attainment by Witness_Flow but omits "
                "the universal Lemma_No_Larger_Flow checks, accepting feasible nonmaximum values.",
 }
@@ -60,7 +78,7 @@ def generate(seed=238):
                 ([[(0, 1), (1, 1)], [(1, 1)]], 0, 1, "self-loops"),
                 ([[(1, 2)], [(2, 1)], []], 0, 2, "bottleneck"),
                 ([[(1, 1), (2, 1)], [(2, 1)], []], 0, 2, "two-paths"),
-                ([[], [(0, 2)]], 0, 1, "negative-feasible-value"),
+                ([[], [(0, 2)]], 0, 1, "edge-into-source"),
                 ([[(1, 1)], [(2, 1)], [(0, 1)]], 0, 2, "cycle"),
                 ([[(2, 1), (1, 1)], [(0, 1)], []], 1, 2, "permuted-edges"),
                 ([[(1, 1), (1, 1)], []], 0, 1, "duplicate-identical-edge")]
@@ -95,8 +113,7 @@ def generate(seed=238):
         values = flow_values(adj, s, t) if accepted else {0}
         correct = max(values)
         candidates = {correct, correct - 1, correct + 1, 0, -1, -(2**63) - 1, 2**63}
-        if values:
-            candidates.add(min(values))
+        candidates.add(min(values))
         for number, candidate in enumerate(sorted(candidates)):
             tags = [tag, "maximum" if candidate == correct else "wrong"]
             if candidate in values and candidate != correct:
