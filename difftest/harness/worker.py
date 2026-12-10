@@ -19,6 +19,8 @@ RUNTIME_POLICY = (
     "pragma Assertion_Level (SPARKlib_Defensive);\n"
     "pragma Assertion_Level (SPARKlib_Logic);\n"
     "pragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\n"
+    "pragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\n"
+    "pragma Assertion_Policy (Difftest_Library_Post => Ignore);\n"
     "pragma Assertion_Policy (SPARKlib_Logic => Check, "
     "SPARKlib_Full => Check);\n"
     "pragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n"
@@ -26,9 +28,20 @@ RUNTIME_POLICY = (
 """Execute contract model ghosts and ignore solver-only loop assertions."""
 
 LIBRARY_POLICY = RUNTIME_POLICY + (
-    "pragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore);\n"
+    "pragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n"
 )
 """Execute library ghosts without rechecking proved library output contracts."""
+
+
+def library_output_levels(source):
+    """Relabel library output assertions while preserving comments, strings and ghost entities."""
+    masked = re.sub(r'--[^\n]*|"(?:[^"\n]|"")*"',
+                    lambda match: " " * len(match[0]), source)
+    pattern = r"\b(?:Post|Contract_Cases|Refined_Post)\s*=>\s*\(\s*(SPARKlib_\w+)\s*=>"
+    spans = [match.span(1) for match in re.finditer(pattern, masked, re.IGNORECASE)]
+    for start, end in reversed(spans):
+        source = source[:start] + "Difftest_Library_Post" + source[end:]
+    return source
 
 
 def axiom_audit(output):
@@ -48,11 +61,22 @@ def runtime_library(work, sparklib):
     """Select executable library ghosts and scope output-contract suppression to library units."""
     original = (sparklib / "src/full/spark.ads").read_bytes()
     runtime = (sparklib / "src/spark__exec.ads").read_bytes()
+    source_hashes, runtime_hashes = {}, {}
+    for directory in (sparklib / "src", sparklib / "src/full"):
+        destination = work / "library" / directory.relative_to(sparklib)
+        destination.mkdir(parents=True)
+        for path in sorted(directory.iterdir()):
+            if path.suffix not in {".ads", ".adb"}:
+                continue
+            source = path.read_bytes()
+            selected = library_output_levels(source.decode()).encode()
+            (destination / path.name).write_bytes(selected)
+            name = str(path.relative_to(ROOT))
+            source_hashes[name], runtime_hashes[name] = digest(source), digest(selected)
     (work / "sparklib.adc").write_text(LIBRARY_POLICY)
     (work / "runtime_library.gpr").write_text(
         'project Runtime_Library is\n'
-        ' for Source_Dirs use (' + json.dumps(str(sparklib / "src")) + ', '
-        + json.dumps(str(sparklib / "src/full")) + ');\n'
+        ' for Source_Dirs use ("library/src", "library/src/full");\n'
         ' for Object_Dir use "runtime_obj";\n'
         ' package Naming is\n for Spec ("SPARK") use "spark__exec.ads";\n end Naming;\n'
         ' package Compiler is\n for Default_Switches ("Ada") use ("-gnat2022", "-gnata", "-gnato");\n'
@@ -64,10 +88,9 @@ def runtime_library(work, sparklib):
             "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
             "assertion_policy": LIBRARY_POLICY,
             "policy_scope": "runtime_library.gpr source units only",
-            "source_sha256": {
-                str(path.relative_to(ROOT)): digest(path.read_bytes())
-                for directory in (sparklib / "src", sparklib / "src/full")
-                for path in sorted(directory.iterdir()) if path.suffix in {".ads", ".adb"}},
+            "source_sha256": source_hashes,
+            "runtime_source_sha256": runtime_hashes,
+            "output_level_overlay": "SPARKlib-tagged Post/Contract_Cases/Refined_Post => Difftest_Library_Post",
             "source_selection": {"SPARK": "sparklib/src/spark__exec.ads"}}
 
 

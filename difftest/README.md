@@ -279,9 +279,17 @@ candidate body and judge retain checked contracts; only the library project
 adds `Post => Ignore, Contract_Cases => Ignore`. Library preconditions stay
 checked, and `SPARKlib_Full` and `SPARKlib_Logic` ghost functions execute under
 both policies. This avoids repeatedly checking proved library output contracts
+while retaining executable ghost definitions. Since named assertion levels
+take precedence over assertion kinds, temporary library compiler inputs relabel
+SPARKlib-tagged Post, Contract_Cases and Refined_Post assertions with the ignored
+`Difftest_Library_Post` level. Ghost declarations, original problem sources and
+carried dependency sources retain their bytes. The overlay recognizes output
+aspect labels outside comments and strings; it changes only their level labels.
+This avoids repeatedly checking proved library output contracts
 while constructing large containers. Each SPARK action's `runtime_library_policy`
 records the exact library policy, its project scope, hashes of the carried
-library source files and the executable SPARK source selection. Portable JSON
+library source files, hashes of their runtime copies, the output-level overlay
+and the executable SPARK source selection. Portable JSON
 retains these fields and the smoke report renders the policy and source count.
 Historical results without these fields retain their recorded policy.
 Assertion attribution and whether the body was entered

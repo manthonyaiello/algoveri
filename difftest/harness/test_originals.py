@@ -78,6 +78,19 @@ class AuditReportTests(unittest.TestCase):
 class AxiomAuditTests(unittest.TestCase):
     """Check the required audit records and the restatement source guard."""
 
+    def test_library_overlay_preserves_ghost_levels_and_text(self):
+        """Only output-contract level labels change in library compiler inputs."""
+        text = ('-- Post => (SPARKlib_Full => False)\n'
+                'S : String := "Post => (SPARKlib_Full => False)";\n'
+                'function F return Boolean with Ghost => SPARKlib_Full,\n'
+                'Pre => (SPARKlib_Full => True),\n'
+                'Post => ( -- label\n SPARKlib_Full => False),\n'
+                'Contract_Cases => (SPARKlib_Full => (others => False));\n')
+        expected = text.replace(' SPARKlib_Full => False),', ' Difftest_Library_Post => False),')
+        expected = expected.replace('Contract_Cases => (SPARKlib_Full',
+                                    'Contract_Cases => (Difftest_Library_Post')
+        self.assertEqual(worker.library_output_levels(text), expected)
+
     def test_missing_or_duplicate_audits_fail(self):
         """Ordinary axiom printouts cannot substitute for boundary audits."""
         for output in ("", "'DiffTest.pre_equiv' depends on axioms: [propext]"):
@@ -174,8 +187,9 @@ class GhostOriginalTests(unittest.TestCase):
                     "     with Ghost => SPARKlib_Full;\n"
                     "   --  Raise if a library output contract is evaluated.\n"
                     "   function Value (X : Integer) return Integer is (X)\n"
-                    "     with Ghost => SPARKlib_Full, Post => Trap,\n"
-                    "       Contract_Cases => (others => Trap);\n"
+                    "     with Ghost => SPARKlib_Full,\n"
+                    "       Post => (SPARKlib_Full => Trap),\n"
+                    "       Contract_Cases => (SPARKlib_Full => (others => Trap));\n"
                     "   --  Return the scalar with observable output-contract traps.\n"
                     "end SPARK.Contract_Probe;\n")
                 original = "with SPARK.Contract_Probe;\n" + original.replace(
@@ -207,6 +221,7 @@ class GhostOriginalTests(unittest.TestCase):
                     result = worker.spark("ghost_fixture", cases, False, smoke=True)
                 if million:
                     print("MILLION_ELEMENT_CASE_SECONDS " + json.dumps(timings))
+                    self.assertEqual(len(timings), len(cases))
                     self.assertTrue(all(seconds < 10 for seconds in timings), timings)
             self.assertEqual(result["assertion_policy"], worker.RUNTIME_POLICY)
             library = result["runtime_library_policy"]
