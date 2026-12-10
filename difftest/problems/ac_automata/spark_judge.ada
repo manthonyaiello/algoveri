@@ -88,6 +88,26 @@ procedure Judge is
       return V;
    end Read_Patterns;
 
+   procedure Check_Complete
+     (Haystack : Byte_Vectors.Vector; Patterns : Pattern_Vectors.Vector)
+     with Ghost;
+   --  Instantiate the original lemma at every occurrence in its finite domain.
+
+   procedure Check_Complete
+     (Haystack : Byte_Vectors.Vector; Patterns : Pattern_Vectors.Vector) is
+   begin
+      for P in 1 .. Pattern_Vectors.Last_Index (Patterns) loop
+         for I in 0 .. Byte_Vectors.Last_Index (Haystack) loop
+            if Matches_At
+              (Haystack, Pattern_Vectors.Element (Patterns, P), To_Big_Integer (I))
+            then
+               Lemma_Complete
+                 (Haystack, Patterns, To_Big_Integer (P - 1), To_Big_Integer (I));
+            end if;
+         end loop;
+      end loop;
+   end Check_Complete;
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Select soundness alone as the weakened contract.
@@ -128,15 +148,7 @@ begin
                      pragma Unreferenced (Observed);
                   begin
                      if not Control then
-                        for P in 1 .. Pattern_Vectors.Last_Index (Patterns) loop
-                           for I in 0 .. Byte_Vectors.Last_Index (Haystack) loop
-                              if Matches_At
-                                (Haystack, Pattern_Vectors.Element (Patterns, P), To_Big_Integer (I))
-                              then
-                                 Lemma_Complete (Haystack, Patterns, To_Big_Integer (P - 1), To_Big_Integer (I));
-                              end if;
-                           end loop;
-                        end loop;
+                        Check_Complete (Haystack, Patterns);
                      end if;
                   end;
                   Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");

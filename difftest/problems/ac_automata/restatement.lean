@@ -26,35 +26,40 @@ instance preDecidable (h : Array UInt8) (ps : Array (Array UInt8)) : Decidable (
   inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ ∀ i : Fin ps.size, _))
 
 /-- Decide an occurrence by checking all needle positions. -/
-def matches (h p : Array UInt8) (s : Nat) : Prop :=
+def occurs (h p : Array UInt8) (s : Nat) : Prop :=
   s + p.size ≤ h.size ∧ ∀ i : Fin p.size, h.getD (s + i) 0 = p.getD i 0
 
 /-- Supply an executable decision of an occurrence. -/
-instance matchesDecidable (h p : Array UInt8) (s : Nat) : Decidable (matches h p s) :=
-  inferInstanceAs (Decidable (_ ∧ ∀ i : Fin p.size, _))
+instance occursDecidable (h p : Array UInt8) (s : Nat) : Decidable (occurs h p s) :=
+  inferInstanceAs (Decidable (s + p.size ≤ h.size ∧
+    ∀ i : Fin p.size, h.getD (s + i) 0 = p.getD i 0))
 
 /-- Finite byte comparison is the original occurrence predicate. -/
-theorem matches_equiv (h p : Array UInt8) (s : Nat) : matches h p s ↔ matches_at h p s := by
-  simp only [matches, matches_at, all_fin]
+theorem occurs_equiv (h p : Array UInt8) (s : Nat) : occurs h p s ↔ matches_at h p s := by
+  exact and_congr Iff.rfl (all_fin p.size _)
 
 /-- Decide soundness and completeness on finite pattern, offset and result domains. -/
 def post (h : Array UInt8) (ps : Array (Array UInt8)) (r : Array (Nat × Nat)) : Prop :=
   (∀ k : Fin r.size, let pair := r.getD k (0, 0)
-    pair.1 < ps.size ∧ matches h (ps.getD pair.1 #[]) pair.2) ∧
+    pair.1 < ps.size ∧ occurs h (ps.getD pair.1 #[]) pair.2) ∧
   (∀ pid : Fin ps.size, ∀ idx : Fin (h.size + 1),
-    matches h (ps.getD pid #[]) idx →
+    occurs h (ps.getD pid #[]) idx →
       ∃ k : Fin r.size, r.getD k (0, 0) = (pid.val, idx.val))
 
 /-- Supply an executable decision of both finite output clauses. -/
 instance postDecidable (h : Array UInt8) (ps : Array (Array UInt8)) (r : Array (Nat × Nat)) :
     Decidable (post h ps r) :=
-  inferInstanceAs (Decidable ((∀ k : Fin r.size, _) ∧
-    ∀ pid : Fin ps.size, ∀ idx : Fin (h.size + 1), _))
+  inferInstanceAs (Decidable (
+    (∀ k : Fin r.size, (r.getD k (0, 0)).1 < ps.size ∧
+      occurs h (ps.getD (r.getD k (0, 0)).1 #[]) (r.getD k (0, 0)).2) ∧
+    ∀ pid : Fin ps.size, ∀ idx : Fin (h.size + 1),
+      occurs h (ps.getD pid #[]) idx →
+      ∃ k : Fin r.size, r.getD k (0, 0) = (pid.val, idx.val)))
 
 /-- The finite input predicate is equivalent to the unchanged original. -/
 theorem pre_equiv (h : Array UInt8) (ps : Array (Array UInt8)) :
     pre h ps ↔ ac_automata_search_precond h ps := by
-  simp only [pre, ac_automata_search_precond, all_fin]
+  exact and_congr Iff.rfl (and_congr Iff.rfl (and_congr Iff.rfl (all_fin ps.size _)))
 
 /-- Matching implies a finite offset bound, including an empty needle. -/
 theorem match_bound (h p : Array UInt8) (s : Nat) (hm : matches_at h p s) : s < h.size + 1 := by
@@ -68,16 +73,16 @@ theorem post_equiv (h : Array UInt8) (ps : Array (Array UInt8)) (r : Array (Nat 
   · rintro ⟨hs, hc⟩
     constructor
     · intro k hk
-      exact ⟨(hs ⟨k, hk⟩).1, (matches_equiv _ _ _).mp (hs ⟨k, hk⟩).2⟩
+      exact ⟨(hs ⟨k, hk⟩).1, (occurs_equiv _ _ _).mp (hs ⟨k, hk⟩).2⟩
     · intro pid idx hpid hm
-      obtain ⟨k, hk⟩ := hc ⟨pid, hpid⟩ ⟨idx, match_bound _ _ _ hm⟩ ((matches_equiv _ _ _).mpr hm)
+      obtain ⟨k, hk⟩ := hc ⟨pid, hpid⟩ ⟨idx, match_bound _ _ _ hm⟩ ((occurs_equiv _ _ _).mpr hm)
       exact ⟨k, k.isLt, hk⟩
   · rintro ⟨hs, hc⟩
     constructor
     · intro k
-      exact ⟨(hs k k.isLt).1, (matches_equiv _ _ _).mpr (hs k k.isLt).2⟩
+      exact ⟨(hs k k.isLt).1, (occurs_equiv _ _ _).mpr (hs k k.isLt).2⟩
     · intro pid idx hm
-      obtain ⟨k, hk, he⟩ := hc pid idx pid.isLt ((matches_equiv _ _ _).mp hm)
+      obtain ⟨k, hk, he⟩ := hc pid idx pid.isLt ((occurs_equiv _ _ _).mp hm)
       exact ⟨⟨k, hk⟩, he⟩
 
 #print axioms pre_equiv
