@@ -42,7 +42,8 @@ procedure Judge is
 begin
    Ada.Text_IO.Put_Line
      ("BOUNDS Int32 " & Int32'Image (Int32'First) & " " & Int32'Image (Int32'Last)
-      & " Usize " & Usize'Image (Usize'First) & " " & Usize'Image (Usize'Last));
+      & " Usize " & Usize'Image (Usize'First) & " " & Usize'Image (Usize'Last)
+      & " Natural " & Natural'Image (Natural'First) & " " & Natural'Image (Natural'Last));
    if not Ada.Text_IO.End_Of_File then
       declare
          Id : constant String := Ada.Text_IO.Get_Line;

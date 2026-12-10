@@ -1,4 +1,4 @@
-"""Generate sorted arrays and encode candidate boundaries for the Ada judge."""
+"""Generate lower-bound candidates and precondition probes for both judges."""
 
 import random
 
@@ -6,6 +6,8 @@ import random
 DESCRIPTION = {
     "representation": "Lean position i maps to vector index i + 1; the boundary remains zero-based. "
                       "Lean Int maps to Int32; result Nat maps to the unsigned 64-bit Usize. "
+                      "A repeated-array count above the length bound is decided by a proved Lean reduction; "
+                      "its count is excluded by the observed Natural vector-length range. "
                       "Machine bounds following Verus are exclusions, rather than disagreements.",
     "control": "The weakened control keeps the precondition and boundary-size clause, dropping both partition clauses.",
 }
@@ -28,7 +30,7 @@ def smoke_cases():
 
 
 def generate(seed=172, usize_last=2**64 - 1):
-    """Yield deterministic valid Lean inputs paired with correct and wrong boundaries."""
+    """Yield deterministic candidates, adjacent inversions and an oversized repeated array."""
     low, high = -(2**31), 2**31 - 1
     fixtures = [([], -1), ([], 0), ([], 1), ([0], 0), ([0], -1), ([0], 1),
                 ([1, 1, 1], 1), ([-2, 0, 0, 3], 0), ([low, high], low),
@@ -37,10 +39,12 @@ def generate(seed=172, usize_last=2**64 - 1):
                 ([0], low - 1), ([0], high + 1)]
     rng = random.Random(seed)
     inputs = [(seq, target, "fixture") for seq, target in fixtures]
-    for _ in range(64):
+    for sample in range(64):
         size = rng.randrange(33)
-        seq = sorted(rng.choice([low, high, -1, 0, 1, rng.randint(low, high)])
-                     for _ in range(size))
+        values = [low, high, -1, 0, 1, rng.randint(low, high)]
+        if sample % 4 == 0:
+            values.extend([low - rng.randint(1, 100), high + rng.randint(1, 100)])
+        seq = sorted(rng.choice(values) for _ in range(size))
         target = rng.choice(seq + [low, high, -1, 0, 1, rng.randint(low, high)])
         inputs.append((seq, target, "generated"))
     for index, (seq, target, tag) in enumerate(inputs):
@@ -59,13 +63,37 @@ def generate(seed=172, usize_last=2**64 - 1):
                                 ("right-partition", candidate < correct),
                                 ("usize-endpoint", candidate == usize_last),
                                 ("usize-exclusion", candidate > usize_last)) if applies)]}
+    for sample in range(15):
+        size = sample + 2
+        start = rng.randint(-1000, 1000)
+        seq = list(range(start, start + size))
+        position = sample % (size - 1)
+        seq[position], seq[position + 1] = seq[position + 1], seq[position]
+        index = len(inputs) + sample
+        yield {"schema": 1, "problem": "linear_search", "id": f"i{index:03d}-pre",
+               "input_index": index, "seed": seed,
+               "input": {"seq": list(map(str, seq)), "target": str(start)},
+               "candidate": "0", "correct": "0", "expected_pre": False,
+               "tags": ["pre-near-miss", "adjacent-inversion"]}
+    index = len(inputs) + 15
+    yield {"schema": 1, "problem": "linear_search", "id": f"i{index:03d}-pre",
+           "input_index": index, "seed": seed,
+           "input": {"seq": {"repeat": "0", "count": str(2**31)}, "target": "0"},
+           "candidate": "0", "correct": "0", "expected_pre": False,
+           "tags": ["pre-near-miss", "size-bound-plus-one"]}
 
 
 def machine_bounds(case, bounds):
     """List every value outside the compiler's observed scalar ranges."""
     fields = [("input.target", int(case["input"]["target"]), "Int32")]
-    fields.extend((f"input.seq[{i}]", int(value), "Int32")
-                  for i, value in enumerate(case["input"]["seq"]))
+    seq = case["input"]["seq"]
+    if isinstance(seq, dict):
+        fields.extend([("input.seq.repeat", int(seq["repeat"]), "Int32"),
+                       ("input.seq.count", int(seq["count"]), "Natural")])
+    else:
+        fields.extend((f"input.seq[{i}]", int(value), "Int32")
+                      for i, value in enumerate(seq))
+        fields.append(("input.seq.length", len(seq), "Natural"))
     fields.append(("candidate", int(case["candidate"]), "Usize"))
     return [{"field": field, "value": str(value), "type": kind,
              "first": str(bounds[kind][0]), "last": str(bounds[kind][1])}
@@ -78,6 +106,8 @@ def encode_spark(cases):
     lines = []
     for case in cases:
         values = case["input"]["seq"]
+        if isinstance(values, dict):
+            raise ValueError("repeated-array bound probe exceeds the vector representation")
         lines.extend([case["id"], case["candidate"], case["input"]["target"],
                       str(len(values)), *values])
     return "\n".join(lines) + ("\n" if lines else "")

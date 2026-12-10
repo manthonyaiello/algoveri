@@ -23,7 +23,7 @@ instance postDecidable (seq : Array Int) (target : Int) (result : Nat) :
   inferInstanceAs (Decidable (_ ∧ (∀ _ : Fin result, _) ∧ (∀ _ : Fin seq.size, _)))
 
 /-- The finite precondition is equivalent to the unchanged original. -/
-theorem pre_equiv (seq : Array Int) (target : Int) :
+theorem array_pre_equiv (seq : Array Int) (target : Int) :
     pre seq target ↔ linear_search_lower_bound_precond seq target := by
   constructor
   · rintro ⟨bound, sorted⟩
@@ -34,6 +34,20 @@ theorem pre_equiv (seq : Array Int) (target : Int) :
     refine ⟨bound, ?_⟩
     intro i j h
     exact sorted i.val j.val ⟨h, j.isLt⟩
+
+/-- Array decisions and oversized repeated-array decisions preserve the original Pre. -/
+theorem pre_equiv :
+    (∀ seq target, pre seq target ↔ linear_search_lower_bound_precond seq target) ∧
+    (∀ (count : Nat) (value target : Int), 0x7FFFFFFF < count →
+      (count ≤ 0x7FFFFFFF ↔
+        linear_search_lower_bound_precond (Array.replicate count value) target)) := by
+  refine ⟨array_pre_equiv, ?_⟩
+  intro count value target oversized
+  constructor
+  · intro bound
+    exact (Nat.not_le_of_gt oversized bound).elim
+  · intro original
+    simpa only [Array.size_replicate] using original.1
 
 /-- The finite postcondition is equivalent for every candidate and valid input. -/
 theorem post_equiv (seq : Array Int) (target : Int) (result : Nat)
@@ -57,9 +71,17 @@ theorem post_equiv (seq : Array Int) (target : Int) (result : Nat)
 def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let id ← (← j.getObjVal? "id").getStr?
   let input ← j.getObjVal? "input"
-  let seq ← (← (← input.getObjVal? "seq").getArr?).mapM integer
+  let encoded ← input.getObjVal? "seq"
   let target ← integer (← input.getObjVal? "target")
   let result ← natural (← j.getObjVal? "candidate")
+  if let .ok countJson := encoded.getObjVal? "count" then
+    let count ← natural countJson
+    let _value ← integer (← encoded.getObjVal? "repeat")
+    if 0x7FFFFFFF < count then
+      return verdict id (decide (count ≤ 0x7FFFFFFF)) none
+    else
+      throw "repeated-array bound probe requires an oversized count"
+  let seq ← (← encoded.getArr?).mapM integer
   let accepted := decide (pre seq target)
   pure (verdict id accepted (if accepted then some (decide (post seq target result)) else none))
 
