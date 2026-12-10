@@ -36,4 +36,24 @@ theorem post_equiv {T : Type} (rb : RingBuffer T) (result : T × RingBuffer T)
 #print axioms pre_equiv
 #print axioms post_equiv
 
+/-- Decode the abstract capacity and finite logical view of one physical layout. -/
+def buffer (j : Lean.Json) : Except String (RingBuffer Int) := do
+  let capacity ← natural (← j.getObjVal? "capacity")
+  let view ← (← (← j.getObjVal? "view").getArr?).mapM integer
+  pure ⟨capacity, view.toList⟩
+
+/-- Decide the contracts for signed integer elements and a candidate buffer. -/
+def judgeCase (j : Lean.Json) : Except String Lean.Json := do
+  let id ← (← j.getObjVal? "id").getStr?
+  let initial ← buffer (← j.getObjVal? "input")
+  let candidate ← j.getObjVal? "candidate"
+  let value ← integer (← candidate.getObjVal? "value")
+  let final ← buffer candidate
+  let accepted := decide (pre initial)
+  pure (verdict id accepted
+    (if accepted then some (decide (post initial (value, final))) else none))
+
 end DiffTest
+
+/-- Interpret each dequeue candidate through the shared exception boundary. -/
+def main : IO Unit := DiffTest.runJudge DiffTest.judgeCase
