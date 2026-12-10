@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -24,7 +25,11 @@ class AuditReportTests(unittest.TestCase):
         library = {"runtime_source": "sparklib/src/spark__exec.ads",
                    "original_spark_ads_sha256": "a" * 64,
                    "runtime_spark_ads_sha256": "b" * 64,
-                   "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic"}
+                   "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
+                   "assertion_policy": worker.LIBRARY_POLICY,
+                   "policy_scope": "runtime_library.gpr source units only",
+                   "source_sha256": {"sparklib/src/fixture.ads": "c" * 64},
+                   "source_selection": {"SPARK": "sparklib/src/spark__exec.ads"}}
         fields = {"smoke-lean": {"original_axiom_audit": audit,
                                  "total_precondition_arms": ["spark"],
                                  "precondition_rejection_skipped": False},
@@ -51,6 +56,8 @@ class AuditReportTests(unittest.TestCase):
             text = (output / "results.md").read_text()
             self.assertIn("inherits `sorryAx` through unchanged original declarations: Original.model", text)
             self.assertIn(worker.RUNTIME_POLICY.strip().replace("\n", " "), text)
+            self.assertIn(worker.LIBRARY_POLICY.strip().replace("\n", " "), text)
+            self.assertIn("1 library source hashes", text)
             for name in ("runtime_source", "original_spark_ads_sha256", "runtime_spark_ads_sha256"):
                 self.assertIn(library[name], text)
             self.assertIn("Problem adapter declares total preconditions for: spark", text)
@@ -146,7 +153,7 @@ class LeanOriginalTests(unittest.TestCase):
 class GhostOriginalTests(unittest.TestCase):
     """Compile Ada 2022 originals and execute checked model ghosts with ignored loops."""
 
-    def native_fixture(self, filename="ghost_spec.ada", model=None):
+    def native_fixture(self, filename="ghost_spec.ada", model=None, probe=False, million=False):
         """Execute native contract controls with a selected original and ghost model."""
         fixture_root = worker.ROOT
         with tempfile.TemporaryDirectory() as directory:
@@ -160,6 +167,23 @@ class GhostOriginalTests(unittest.TestCase):
                                 root / "difftest/harness" / name)
             fixtures = fixture_root / "difftest/harness/fixtures"
             original = (fixtures / filename).read_text()
+            if probe:
+                (root / "sparklib/src/full/spark-contract_probe.ads").write_text(
+                    "package SPARK.Contract_Probe with SPARK_Mode is\n"
+                    "   function Trap return Boolean is (raise Program_Error)\n"
+                    "     with Ghost => SPARKlib_Full;\n"
+                    "   --  Raise if a library output contract is evaluated.\n"
+                    "   function Value (X : Integer) return Integer is (X)\n"
+                    "     with Ghost => SPARKlib_Full, Post => Trap,\n"
+                    "       Contract_Cases => (others => Trap);\n"
+                    "   --  Return the scalar with observable output-contract traps.\n"
+                    "end SPARK.Contract_Probe;\n")
+                original = "with SPARK.Contract_Probe;\n" + original.replace(
+                    "return Integer is (X)", "return Integer is (SPARK.Contract_Probe.Value (X))")
+            if million:
+                original = original.replace("Vectors.Vector (1)", "Vectors.Vector (1_000_001)")
+                original = original.replace("Vectors.Append (V, X);", "Vectors.Append (V, X, 1_000_001);")
+                original = original.replace("= X;", "= X and then X >= 0;")
             if model:
                 original = original.replace("Vector_Model (X) and then Sequence_Model (X)", model + " (X)")
             (root / "algoveri_data/ghost_fixture/spark_spec.ada").write_text(original)
@@ -171,7 +195,19 @@ class GhostOriginalTests(unittest.TestCase):
                  patch.object(worker, "checked", wraps=worker.checked) as invoke:
                 cases = [{"id": "accepted", "value": 0}, {"id": "rejected", "value": -1},
                          {"id": "post-rejected", "value": 2}]
-                result = worker.spark("ghost_fixture", cases, False, smoke=True)
+                timings = []
+                run_case = worker.run_case
+                def timed_case(*args, **kwargs):
+                    """Measure each native fixture process against the per-case deadline."""
+                    started = time.monotonic()
+                    output = run_case(*args, **kwargs)
+                    timings.append(time.monotonic() - started)
+                    return output
+                with patch.object(worker, "run_case", side_effect=timed_case):
+                    result = worker.spark("ghost_fixture", cases, False, smoke=True)
+                if million:
+                    print("MILLION_ELEMENT_CASE_SECONDS " + json.dumps(timings))
+                    self.assertTrue(all(seconds < 10 for seconds in timings), timings)
             self.assertEqual(result["assertion_policy"], worker.RUNTIME_POLICY)
             library = result["runtime_library_policy"]
             self.assertEqual(library["original_spark_ads_sha256"], worker.digest(
@@ -179,6 +215,11 @@ class GhostOriginalTests(unittest.TestCase):
             self.assertEqual(library["runtime_spark_ads_sha256"], worker.digest(
                 (fixture_root / "sparklib/src/spark__exec.ads").read_bytes()))
             self.assertEqual(library["runtime_source"], "sparklib/src/spark__exec.ads")
+            self.assertEqual(library["assertion_policy"], worker.LIBRARY_POLICY)
+            self.assertEqual(library["source_sha256"]["sparklib/src/spark__exec.ads"],
+                             library["runtime_spark_ads_sha256"])
+            if probe:
+                self.assertIn("sparklib/src/full/spark-contract_probe.ads", library["source_sha256"])
             self.assertEqual([(v["pre"], v["post"]) for v in result["verdicts"]],
                              [(True, True), (False, None), (True, False)])
             self.assertIsNotNone(result["original_build"])
@@ -186,8 +227,6 @@ class GhostOriginalTests(unittest.TestCase):
                 argv = call.args[0]
                 if argv[0] == "gnatchop":
                     self.assertIn("-gnat2022", argv)
-                if argv[0] == "gprbuild":
-                    self.assertIn("-gnatec=runtime.adc", argv)
 
     def test_original_and_judge_use_runtime_policy(self):
         """Both source splits and both builds accept the unchanged ghost-bearing original."""
@@ -200,6 +239,14 @@ class GhostOriginalTests(unittest.TestCase):
     def test_functional_sequence_from_ghost_pre(self):
         """Valid sequence construction in a checked ghost Pre accepts its candidate."""
         self.native_fixture("container_spec.ada", "Sequence_Model")
+
+    def test_library_output_contracts_are_not_evaluated(self):
+        """Library Post and Contract_Cases traps stay dormant while original ghost contracts reject."""
+        self.native_fixture(probe=True)
+
+    def test_million_element_container_in_checked_ghost(self):
+        """A million-element construction and original ghost rejection fit within ten seconds."""
+        self.native_fixture("container_spec.ada", "Vector_Model", million=True)
 
     def encode_spark(self, cases):
         """Encode one fixture case for the native judge."""

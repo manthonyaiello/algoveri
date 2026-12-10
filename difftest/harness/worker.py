@@ -25,6 +25,11 @@ RUNTIME_POLICY = (
 )
 """Execute contract model ghosts and ignore solver-only loop assertions."""
 
+LIBRARY_POLICY = RUNTIME_POLICY + (
+    "pragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore);\n"
+)
+"""Execute library ghosts without rechecking proved library output contracts."""
+
 
 def axiom_audit(output):
     """Require both trusted audits and retain the original admission dependencies."""
@@ -40,21 +45,30 @@ def axiom_audit(output):
 
 
 def runtime_library(work, sparklib):
-    """Overlay SPARKlib's assertion levels for executable contract-model testing."""
+    """Select executable library ghosts and scope output-contract suppression to library units."""
     original = (sparklib / "src/full/spark.ads").read_bytes()
     runtime = (sparklib / "src/spark__exec.ads").read_bytes()
+    (work / "sparklib.adc").write_text(LIBRARY_POLICY)
     (work / "runtime_library.gpr").write_text(
         'project Runtime_Library is\n'
         ' for Source_Dirs use (' + json.dumps(str(sparklib / "src")) + ', '
         + json.dumps(str(sparklib / "src/full")) + ');\n'
         ' for Object_Dir use "runtime_obj";\n'
         ' package Naming is\n for Spec ("SPARK") use "spark__exec.ads";\n end Naming;\n'
-        ' package Compiler is\n for Default_Switches ("Ada") use ("-gnat2022");\n'
+        ' package Compiler is\n for Default_Switches ("Ada") use ("-gnat2022", "-gnata", "-gnato");\n'
+        ' for Local_Configuration_Pragmas use "sparklib.adc";\n'
         ' end Compiler;\nend Runtime_Library;\n')
     return {"original_spark_ads_sha256": digest(original),
             "runtime_spark_ads_sha256": digest(runtime),
             "runtime_source": "sparklib/src/spark__exec.ads",
-            "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic"}
+            "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
+            "assertion_policy": LIBRARY_POLICY,
+            "policy_scope": "runtime_library.gpr source units only",
+            "source_sha256": {
+                str(path.relative_to(ROOT)): digest(path.read_bytes())
+                for directory in (sparklib / "src", sparklib / "src/full")
+                for path in sorted(directory.iterdir()) if path.suffix in {".ads", ".adb"}},
+            "source_selection": {"SPARK": "sparklib/src/spark__exec.ads"}}
 
 
 def adapter(problem):
@@ -307,19 +321,19 @@ def spark(problem, cases, control, smoke=False):
         sparklib = ROOT / "sparklib"
         library_policy = runtime_library(work, sparklib)
         compiler_flags = ["-gnat2022", "-gnata", "-gnato"]
-        runtime_flags = ["-gnatec=runtime.adc"]
         (work / "judge.gpr").write_text(
             'with "runtime_library.gpr";\n'
             'project Judge is\n for Source_Dirs use ("src");\n'
             ' for Object_Dir use "obj";\n for Exec_Dir use ".";\n'
             ' package Compiler is\n for Default_Switches ("Ada") use\n'
-            ' (' + ', '.join(json.dumps(flag) for flag in compiler_flags) + ');\n end Compiler;\nend Judge;\n')
+            ' (' + ', '.join(json.dumps(flag) for flag in compiler_flags) + ');\n'
+            ' for Local_Configuration_Pragmas use "runtime.adc";\n end Compiler;\nend Judge;\n')
         (work / "runtime.adc").write_text(RUNTIME_POLICY)
         os.environ["SPARKLIB_INSTALLED"] = "False"
         checked(["gnatchop", "-gnat2022", "-w", "units.ada", "src"], work)
         build_started = time.monotonic()
         build_output = checked(["gprbuild", "-q", "-P", "judge.gpr", "-p", "-j1",
-                                "src/judge.adb", "-cargs", *runtime_flags], work)
+                                "src/judge.adb"], work)
         build_seconds = round(time.monotonic() - build_started, 3)
         argv = [str(work / "judge")] + (["control"] if control else [])
         bounds_output = checked(argv, work, "")
@@ -343,14 +357,14 @@ def spark(problem, cases, control, smoke=False):
                 .replace('("src")', '("original")').replace('"obj"', '"original_obj"')
                 .replace('project Judge is', 'project Original is').replace('end Judge;', 'end Original;'))
             original_build = checked(["gprbuild", "-q", "-P", "original.gpr", "-p", "-j1",
-                                      "-c", "-u", problem + ".adb", "-cargs", *runtime_flags], work)
+                                      "-c", "-u", problem + ".adb"], work)
             (work / "exception_check.ada").write_bytes((ROOT / "difftest/harness/exception_check.ada").read_bytes())
             checked(["gnatchop", "-gnat2022", "-w", "exception_check.ada", "src"], work)
             checked(["gprbuild", "-q", "-P", "judge.gpr", "-p", "-j1",
-                     "src/exception_check.adb", "-cargs", "-gnatec=runtime.adc"], work)
+                     "src/exception_check.adb"], work)
             boundary = exception_check(checked([str(work / "exception_check")], work), False)
     return {"verdicts": verdicts, "toolchain": toolchain, "scalar_bounds": bounds,
-            "compile_flags": compiler_flags + runtime_flags,
+            "compile_flags": compiler_flags,
             "assertion_policy": RUNTIME_POLICY,
             "runtime_library_policy": library_policy,
             "original_sha256": digest(original), "declaration_sha256": digest(declaration),
