@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 import time
 
+from difftest.lean_baseline.check import COMPATIBILITY_PROBLEMS, PRELUDE, compatibility_source
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -238,8 +240,16 @@ def lean(problem, cases, smoke=False, process_timeout=280):
     restatement = (ROOT / "difftest/problems" / problem / "restatement.lean").read_bytes()
     if b"sorry" in restatement:
         raise RuntimeError("restatement contains sorry")
+    checked_original = original
+    compatibility = None
+    if problem in COMPATIBILITY_PROBLEMS:
+        prelude = (ROOT / PRELUDE).read_bytes()
+        checked_original = compatibility_source(original, prelude)
+        compatibility = {"path": PRELUDE, "sha256": digest(prelude),
+                         "definition": "def List.Sorted := @List.Pairwise",
+                         "insert_after": "import Mathlib"}
     audit = (ROOT / "difftest/harness/axiom_audit.lean").read_bytes()
-    source = (b"import DiffTestAudit\n" + original
+    source = (b"import DiffTestAudit\n" + checked_original
               + "\nrun_cmd DiffTestAudit.originalEnvironment.set (some (← Lean.getEnv))\n".encode()
               + protocol + b"\n" + restatement
               + b"\nrun_cmd DiffTestAudit.check #[``DiffTest.pre_equiv, ``DiffTest.post_equiv]\n")
@@ -272,6 +282,7 @@ def lean(problem, cases, smoke=False, process_timeout=280):
             "mathlib_version": os.environ["GRID_MATHLIB_VERSION"],
             "equivalence_axioms": axioms, "original_axiom_audit": original_audits,
             "original_sha256": digest(original),
+            **({"compatibility_prelude": compatibility} if compatibility else {}),
             "combined_source_sha256": digest(source), "diagnostics": output.split("VERDICT ")[0]}
 
 

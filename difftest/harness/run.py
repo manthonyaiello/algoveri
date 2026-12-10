@@ -14,6 +14,7 @@ import tarfile
 import time
 
 from .worker import ROOT, adapter, digest, execute, verify_ids
+from difftest.lean_baseline.check import COMPATIBILITY_PROBLEMS, PRELUDE
 
 
 TOOLS = {"lean": "lean@1", "spark": "fsf@5", "control": "fsf@5", "tests": "lean@1"}
@@ -37,18 +38,22 @@ def sources(problem, arm):
     """Fingerprint inputs that can affect an arm without invalidating reporting-only edits."""
     paths = [ROOT / "difftest/harness/worker.py", ROOT / "difftest/problems" / problem / "generator.py"]
     if arm == "lean":
-        paths += [ROOT / "difftest/harness/axiom_audit.lean",
+        paths += [ROOT / "difftest/lean_baseline/check.py",
+                  ROOT / "difftest/harness/axiom_audit.lean",
                   ROOT / "difftest/harness/protocol.lean",
                   ROOT / "difftest/harness/exception_check.lean",
                   ROOT / "difftest/problems" / problem / "restatement.lean",
                   ROOT / "algoveri_data" / problem / "lean_spec.lean"]
+        if problem in COMPATIBILITY_PROBLEMS:
+            paths.append(ROOT / PRELUDE)
     elif arm in {"spark", "control"}:
         paths += [ROOT / "difftest/harness/judge_io.ada",
                   ROOT / "difftest/harness/exception_check.ada",
                   ROOT / "difftest/problems" / problem / "spark_judge.ada",
                   ROOT / "algoveri_data" / problem / "spark_spec.ada"]
     else:
-        paths += [ROOT / "difftest/harness/run.py", ROOT / "difftest/harness/axiom_audit.lean",
+        paths += [ROOT / "difftest/lean_baseline/check.py", ROOT / PRELUDE,
+                  ROOT / "difftest/harness/run.py", ROOT / "difftest/harness/axiom_audit.lean",
                   *sorted((ROOT / "difftest/harness").glob("test_*.py")),
                   *sorted((ROOT / "difftest/harness/fixtures").glob("*.ada"))]
     return {str(path.relative_to(ROOT)): digest(path.read_bytes()) for path in paths}
@@ -450,7 +455,7 @@ def gate_record(cases, evidence, summary):
             "original_build": record.get("original_build") is not None,
             "non_contract_exception_check": record.get("non_contract_exception_check"),
             "equivalence_axioms": record.get("equivalence_axioms", []),
-            **{name: record[name] for name in ("original_axiom_audit", "assertion_policy", "runtime_library_policy",
+            **{name: record[name] for name in ("compatibility_prelude", "original_axiom_audit", "assertion_policy", "runtime_library_policy",
                                              "total_precondition_arms", "precondition_rejection_skipped")
                if name in record}})
     return {"passed": not problems, "head_sha": head, "clean_worktree": bool(batch) and
@@ -712,6 +717,10 @@ def report(args):
             lines.append("  Original-body compilation recorded successfully.")
         if smoke["equivalence_axioms"]:
             lines.append("  Equivalence audits: " + "; ".join(smoke["equivalence_axioms"]) + ".")
+        if smoke.get("compatibility_prelude"):
+            prelude = smoke["compatibility_prelude"]
+            lines.append(f"  Compatibility prelude: `{prelude['path']}`; SHA-256: `{prelude['sha256']}`; "
+                         f"inserted after `{prelude['insert_after']}`.")
         for audit in smoke.get("original_axiom_audit", []):
             if audit["original_sorry_dependencies"]:
                 lines.append(f"  `{audit['theorem']}` inherits `sorryAx` through unchanged original declarations: "

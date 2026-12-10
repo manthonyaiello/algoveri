@@ -362,6 +362,17 @@ Add three files under `difftest/problems/<problem>/` and select it with
    original declarations carrying the admission. The exact original bytes and
    their hash remain in the source provenance. Original implementation and
    correctness placeholders remain outside the judge's evaluation path.
+   For `bubble_sort`, `insertion_sort`, `k_smallest`, `merge_sort` and
+   `quick_sort`, the worker inserts the Lean baseline's
+   `lean_baseline/compatibility.lean` immediately after `import Mathlib`.
+   Its `def List.Sorted := @List.Pairwise` restores the definition used by
+   these originals on Mathlib 4.36.0. The baseline supplies the selection list
+   and byte-preserving insertion helper. The prelude is inside the captured
+   original environment; the protocol and restatement retain the same audit
+   boundary. Its SHA-256 enters the Lean source fingerprint and each action's
+   `compatibility_prelude` metadata, alongside the unchanged original hash and
+   the combined program hash. Portable results and smoke reports retain this
+   provenance. Other problems receive their original bytes directly.
 2. `generator.py`: `generate(seed)` yielding cases with consecutive input
    indices, `smoke_cases()` yielding the controls below,
    `machine_bounds(case, bounds)` returning exclusion details, and
