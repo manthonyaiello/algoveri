@@ -3,7 +3,7 @@
 import copy
 import unittest
 
-from difftest.harness.run import compare
+from difftest.harness.run import compare, compare_baseline, toolchain_lines
 from difftest.harness.worker import adapter, scalar_bounds
 
 
@@ -76,3 +76,33 @@ class TreeTests(unittest.TestCase):
         for invalid in ("", "BOUNDS", "BOUNDS U64 0", "BOUNDS U64 1 0", "BOUNDS U64 0 1 U64 0 1"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 scalar_bounds(invalid)
+
+    def test_committed_baseline_comparison_checks_every_arm(self):
+        """A changed control verdict fails the regression comparison even if the originals agree."""
+        cases = [{"id": "a"}, {"id": "b"}]
+        records = [{"id": name, "pre": True, "post": True} for name in ("a", "b")]
+        arms = {arm: copy.deepcopy(records) for arm in ("lean", "spark", "control")}
+        baseline = {"cases": cases, "verdicts": copy.deepcopy(arms), "head_sha": "before", "sha256": "hash"}
+        result = compare_baseline(cases, arms, baseline, "after")
+        self.assertEqual((result["identical"], result["differing"]), (6, 0))
+        arms["control"][1]["post"] = False
+        result = compare_baseline(cases, arms, baseline, "after")
+        self.assertEqual(result["differing"], 1)
+        self.assertEqual(result["differences"][0]["arm"], "control")
+        baseline["cases"] = cases[:1]
+        with self.assertRaises(ValueError):
+            compare_baseline(cases, arms, baseline, "after")
+
+    def test_report_toolchain_text_comes_from_evidence(self):
+        """Version and flag changes appear in reports without editing a static sentence."""
+        evidence = [{"result": {"lean_version": "observed-lean", "mathlib_version": "observed-mathlib",
+                                "lean_command": ["lean", "--run", "Judge.lean"],
+                                "environment": "lean", "revision": "observed-revision"}},
+                    {"result": {"toolchain": "observed-spark", "sparklib_version": "observed-library",
+                                "compile_flags": ["observed-flag"]}}]
+        text = "\n".join(toolchain_lines(evidence))
+        for value in ("observed-lean", "observed-mathlib", "observed-revision", "observed-spark",
+                      "observed-library", "observed-flag"):
+            self.assertIn(value, text)
+        self.assertNotIn("4.36.0", text)
+        self.assertNotIn("-gnata", text)

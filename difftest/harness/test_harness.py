@@ -225,6 +225,7 @@ class RecoveryTests(unittest.TestCase):
     def test_report_replays_only_committed_evidence(self):
         """Portable JSON alone regenerates both files without scratch state or repository queries."""
         data = json.loads((ROOT / "difftest/results/binary_search/results.json").read_text())
+        data["gate"] = {"passed": False, "failures": ["untrusted cached gate"]}
         data["spec_comparison"] = {"base": "baseline", "compared_head": "checked-head",
             "before_sha256": "before", "after_sha256": "after", "identical": False}
         with tempfile.TemporaryDirectory() as directory:
@@ -244,6 +245,9 @@ class RecoveryTests(unittest.TestCase):
             self.assertNotIn("Witness proofs were skipped", text)
             self.assertIn("identical = `False`", text)
             self.assertIn("Representable inputs rejected by SPARK Pre: **0**", text)
+            self.assertIn("| Driver |", text)
+            self.assertIn("It trusts those records", text)
+            self.assertNotIn("untrusted cached gate", text)
 
     def test_uncaught_control_fails_with_and_without_case_errors(self):
         """An uncaught seeded control always produces a failing gate and preserved evidence."""

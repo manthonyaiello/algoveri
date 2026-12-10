@@ -192,7 +192,8 @@ def lean(problem, cases, smoke=False, process_timeout=280):
         target = Path(directory) / "Judge.lean"
         target.write_bytes(source)
         env = {**os.environ, "DIFFTEST_FAULT_CASE": "smoke-ambient"} if smoke else None
-        run = lean_process(["lean", "--run", "Judge.lean"], directory, cases, process_timeout, env)
+        invocation = ["lean", "--run", "Judge.lean"]
+        run = lean_process(invocation, directory, cases, process_timeout, env)
         output = run.pop("process_stdout")
         axioms = [line for line in output.splitlines() if "depends on axioms" in line
                   or "does not depend on any axioms" in line]
@@ -208,7 +209,7 @@ def lean(problem, cases, smoke=False, process_timeout=280):
             boundary = exception_check(checked(["lean", "--run", "ExceptionCheck.lean"], directory, payload), True)
     if any("sorry" in line for line in restatement.decode().splitlines()):
         raise RuntimeError("restatement contains sorry")
-    return {**run, "lean_version": version, "lean_command": ["lean", "--run", "Judge.lean"],
+    return {**run, "lean_version": version, "lean_command": invocation,
             "non_contract_exception_check": boundary,
             "mathlib_version": os.environ["GRID_MATHLIB_VERSION"],
             "equivalence_axioms": axioms, "original_sha256": digest(original),
@@ -234,19 +235,21 @@ def spark(problem, cases, control, smoke=False):
             + b"\n" + (ROOT / "difftest/problems" / problem / "spark_judge.ada").read_bytes())
         (work / "original.ada").write_bytes(original)
         sparklib = ROOT / "sparklib"
+        compiler_flags = ["-gnat2022", "-gnata", "-gnato"]
+        runtime_flags = ["-gnatec=runtime.adc"]
         (work / "judge.gpr").write_text(
             'with "' + str(sparklib / "sparklib.gpr") + '";\n'
             'project Judge is\n for Source_Dirs use ("src");\n'
             ' for Object_Dir use "obj";\n for Exec_Dir use ".";\n'
             ' package Compiler is\n for Default_Switches ("Ada") use\n'
-            ' ("-gnat2022", "-gnata", "-gnato");\n end Compiler;\nend Judge;\n')
+            ' (' + ', '.join(json.dumps(flag) for flag in compiler_flags) + ');\n end Compiler;\nend Judge;\n')
         (work / "runtime.adc").write_text(
             "pragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n")
         os.environ["SPARKLIB_INSTALLED"] = "False"
         checked(["gnatchop", "-w", "units.ada", "src"], work)
         build_started = time.monotonic()
         build_output = checked(["gprbuild", "-q", "-P", "judge.gpr", "-p", "-j1",
-                                "src/judge.adb", "-cargs", "-gnatec=runtime.adc"], work)
+                                "src/judge.adb", "-cargs", *runtime_flags], work)
         build_seconds = round(time.monotonic() - build_started, 3)
         argv = [str(work / "judge")] + (["control"] if control else [])
         bounds_output = checked(argv, work, "")
@@ -277,7 +280,7 @@ def spark(problem, cases, control, smoke=False):
                      "src/exception_check.adb", "-cargs", "-gnatec=runtime.adc"], work)
             boundary = exception_check(checked([str(work / "exception_check")], work), False)
     return {"verdicts": verdicts, "toolchain": toolchain, "scalar_bounds": bounds,
-            "compile_flags": ["-gnat2022", "-gnata", "-gnato", "-gnatec=runtime.adc"],
+            "compile_flags": compiler_flags + runtime_flags,
             "original_sha256": digest(original), "declaration_sha256": digest(declaration),
             "build_seconds": build_seconds, "build_diagnostics": build_output,
             "original_build": original_build, "sparklib_version": "16.1.0",

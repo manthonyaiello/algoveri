@@ -3,6 +3,14 @@
 import random
 
 
+DESCRIPTION = {
+    "representation": "Lean position i maps to vector index i + 1; the boundary remains zero-based. "
+                      "Lean Int maps to Int32; result Nat maps to Natural. "
+                      "Machine bounds following Verus are exclusions, rather than disagreements.",
+    "control": "The weakened control keeps the precondition and boundary-size clause, dropping both partition clauses.",
+}
+
+
 def smoke_cases():
     """Exercise acceptance, contract rejection, errors, recovery and ambient isolation."""
     return [{"id": "smoke-accept", "input": {"seq": ["0"], "target": "0"},

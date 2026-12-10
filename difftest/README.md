@@ -5,8 +5,8 @@ to assess the same input and candidate output. It compares preconditions as well
 as postconditions. A finite sample can expose a difference; agreement on that
 sample does not establish equivalence between the languages.
 
-The first pilot is `binary_search`. Its original specifications in
-`algoveri_data/` remain unchanged. There are no witness solutions here.
+The pilots are `binary_search` and `bst_insert`. Their original specifications
+in `algoveri_data/` remain unchanged. There are no witness solutions here.
 
 ## Run and resume
 
@@ -43,8 +43,10 @@ carried in the snapshot and `SPARKLIB_INSTALLED=False`. Only environment
 smokes order execution; a report depends on the records it compares.
 
 Re-running the command with the same checkpoint collects pending items and
-reuses finished results. A failed item is retried explicitly, for example
-`--retry lean-2` on the batch command. Multiple `--retry` arguments are allowed.
+reuses finished results. A failed item is retried explicitly with
+`--retry "$failed_item"` on the batch command. Set `failed_item` to an item whose
+latest checkpoint attempt failed or has unfinished cases; the example is
+conditional on such a failure. Multiple `--retry` arguments are allowed.
 A passed item can be retried only when its recorded source inputs have changed.
 `batch --rerun-batch` explicitly submits all fifteen judge shards at the current
 clean head and retains previous complete runs as prior evidence. The gate requires
@@ -57,7 +59,7 @@ only the failed case IDs; report generation merges the repaired decisions with
 the earlier successes and rejects an attempt to replace a successful verdict.
 If the Lean process dies or exceeds its internal timeout, the worker preserves
 every complete, flushed decision and records the remaining IDs as unfinished.
-`--retry lean-2` then submits only those unfinished IDs, keeping both successful
+`--retry "$failed_item"` then submits only those unfinished IDs, keeping both successful
 decisions and finished case-error records. A finished malformed case is not
 re-executed merely because its process later dies.
 Successful records are retained even when a different item fails. Collection
@@ -69,7 +71,8 @@ and current source have identical remaining code.
 
 Each result records the actual snapshot SHA, cleanliness, resolved environment
 revision, source hashes and wall seconds. Steps over ten seconds are logged via
-`cost-row -r algoveri tick-157:gate`, with the item identified in the size field.
+`cost-row -r algoveri tick-157:gate` by default, with the item identified in the
+size field. Pass `--tick 158` for this tick, including its binary-search rerun.
 Raw machine-specific manifests stay in grid state. The report command regenerates
 both committed [results](results/binary_search/results.md) and complete JSON
 evidence; never edit either results file by hand.
@@ -81,6 +84,13 @@ SPARKlib, Lean, Ada, or Git history:
 ```sh
 python3 -m difftest.harness.run report --results difftest/results/binary_search/results.json --output difftest/results/binary_search
 ```
+
+Replay recomputes comparisons and gate checks from supplied records, ignoring
+the cached gate result. It trusts those records: it cannot authenticate their
+provenance, independently check recorded source hashes, or execute the judges.
+Versions and compiler flags in the report come from action evidence; missing
+historical fields are labeled unrecorded. Every attempt table includes whether
+the committed driver submitted it.
 
 Scratch state is needed to collect or resume grid jobs, rather than to reproduce
 the published report. It contains job submission history; public, portable
@@ -116,7 +126,7 @@ explicitly justified nonstandard limit, write the explanation
 to a file and use:
 
 ```sh
-python3 -m difftest.harness.run batch --state "$pilot_state" --sparklib "$sparklib_release" --retry lean-2 --action-deadline 600 --deadline-reason "$retry_reason"
+python3 -m difftest.harness.run batch --state "$pilot_state" --sparklib "$sparklib_release" --retry "$failed_item" --action-deadline 600 --deadline-reason "$retry_reason"
 ```
 
 `--action-deadline` defaults to 300 and must be at least 30 seconds. Any value
@@ -134,6 +144,11 @@ unique `id`, `input_index`, `seed`, an `input` object, `candidate`, `correct`,
 and coverage `tags`. Integer values are decimal strings, preserving unbounded
 Lean values without floating-point conversion. Structured inputs and outputs
 can use JSON objects and arrays.
+
+Problems with several valid outputs add Boolean `expected_post`, rather than
+requiring equality with the single illustrative `correct` candidate. The Lean
+decision checks that oracle. Cases without the field retain the original
+equality check; binary_search's cases are unchanged.
 
 The shared Lean protocol decodes JSON and returns an ID, Boolean `pre`, and
 Boolean or null `post`. A rejected precondition has an unevaluated null
@@ -207,6 +222,57 @@ is changed. This gate runs runtime contract checks and Lean elaboration; private
 witness proofs are outside its scope. The earlier [Lean baseline](lean_baseline/results.md) and
 [classification](classification.md) remain separate evidence.
 
+## Tree-insertion pilot
+
+Use a separate checkpoint, `--problem bst_insert --seed 158 --tick 158` on
+smoke and batch commands, and `--base 3916c65` on the report command. Results go
+to `difftest/results/bst_insert`. The generator draws 80 valid BST inputs:
+sixteen fixtures and 64 random trees with up to sixteen nodes. Fixtures cover
+empty and degenerate trees, present insertion values, zero, U64'Last, negative
+insertion and stored values, and values above U64'Last. Each input gets up to
+three valid output shapes and six wrong-output categories where constructible:
+missing v, a lost element, an extra element, changed ordering with unchanged
+membership, empty output, and duplicate v. Identical candidates are combined,
+preserving their coverage tags. The generated report gives the measured count.
+
+Trees are `null` or `[decimal_string, left, right]`. A recursive finite-set view
+and executable strict-ordering check are proved equivalent to the original
+Set-based contracts. The two contract theorems are audited in every Lean shard;
+standard logical axioms are reported and `sorryAx` is rejected. No original
+implementation or correctness theorem is invoked. The decoder terminates using
+fuel derived from the JSON encoding length, without imposing a separate tree
+depth limit. The shared Lean JSON-lines protocol already supports trees.
+
+The native wire adapter uses preorder `E` and `N` markers, preserving empty
+children, shape and duplicates. Judge-side code builds two independent owned
+trees. A problem-local state package supplies the candidate to the original
+Insert body, which transfers it into the `in out` parameter T. The original
+package declaration is extracted unchanged. The weakened control retains the
+input predicate, nonemptiness and exact value-set equality, dropping output
+ordering. Ordering violations and duplicate values expose that weakening.
+
+The bounds decoder accepts named ranges such as `BOUNDS U64 0 18446744073709551615`
+alongside the existing binary-search format. Every input node, insertion value
+and candidate node is checked against compiler-observed bounds. Dafny's extra
+`v >= 0` clause is reported: negative v satisfies Lean's input predicate but is
+outside SPARK's U64 representation. SPARK's only explicit Pre is Is_Bst(T).
+The insertion view equality implies nonemptiness; the report counts each
+judge's acceptance of empty candidates and all observed predicate differences.
+
+To check compatibility, preserve the committed binary-search results outside
+the checkout before rerunning that pilot. Pass that file to the report command
+with `--baseline-results "$binary_baseline"`. The report retains its hash, cases
+and verdicts, compares every record in all three arms, and fails the gate on a
+difference. This comparison can also be replayed from the exported JSON.
+
+The tree extension changes the unique-output oracle, native scalar-bounds
+decoder, candidate-state adapter, report descriptions, toolchain evidence,
+tick cost attribution and committed-baseline comparison. Sharding, submission,
+collection, per-case exception handling and retry retention keep their existing
+interfaces. The four report/retry review items carried from the first pilot are
+covered by the evidence-derived text, driver column, conditional retry examples
+and explicit replay trust boundary above.
+
 ## Add a problem
 
 Add three files under `difftest/problems/<problem>/` and select it with
@@ -226,11 +292,13 @@ Add three files under `difftest/problems/<problem>/` and select it with
 3. `spark_judge.ada`: the original package's candidate-returning body plus a
    `Judge` procedure, including a weakened control selected by argument
    `control`. Emit `BOUNDS <Int32 first> <Int32 last> <Natural first> <Natural last>`
-   on startup, then `VERDICT <id> <pre> <post>` or
+   on startup for legacy binary-search scalars, or named triples
+   `BOUNDS <type> <first> <last> ...`, then `VERDICT <id> <pre> <post>` or
    `VERDICT <id> error <exception-name>` for its single case. Use `Judge_IO.Failure`
    to attribute exceptions to the tested declaration.
 
 The shared runner discovers those names, derives shards from generated input
-indices, and performs comparison and report generation. The pilot's scalar
-bounds protocol supports Int32 and Natural scalars; a problem requiring
-different representation types must extend that protocol explicitly.
+indices, and performs comparison and report generation. An optional `DESCRIPTION`
+dictionary in the generator records representation and control descriptions for
+portable reports. Scalar ranges are supplied by the native judge, and adapters
+identify every field that uses them.

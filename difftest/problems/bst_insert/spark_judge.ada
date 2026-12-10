@@ -1,9 +1,9 @@
 with Bst_Insert;
 package Candidate_State is
+   --  Share the constructed candidate with the tested procedure.
    Candidate : Bst_Insert.Tree := null;
    --  Owned candidate transferred by the contract judge body.
 end Candidate_State;
---  Share the constructed candidate with the tested procedure.
 
 with Candidate_State;
 with Judge_IO;
