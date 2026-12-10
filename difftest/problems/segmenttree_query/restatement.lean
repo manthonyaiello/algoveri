@@ -21,17 +21,20 @@ theorem segment_equiv (t : Node) : segment t = true ↔ is_segment_tree t := by
   obtain ⟨v, lo, hi, l, r⟩ := t
   cases l with
   | none =>
-      cases r <;> rw [segment, is_segment_tree] <;>
-        simp [Node.low, Node.high, Node.val, Node.left, Node.right]
+      cases r <;> simp only [segment] <;> rw [is_segment_tree] <;>
+        simp [Node.low, Node.high, Node.val, Node.left, Node.right, and_assoc]
   | some a =>
       cases r with
       | none =>
-          rw [segment, is_segment_tree]
+          simp only [segment]
+          rw [is_segment_tree]
           simp [Node.low, Node.high, Node.val, Node.left, Node.right]
       | some b =>
-          rw [segment, is_segment_tree]
+          simp only [segment]
+          rw [is_segment_tree]
           simp only [Bool.and_eq_true, decide_eq_true_eq,
             Node.low, Node.high, Node.val, Node.left, Node.right]
+          simp only [Bool.and_eq_true, decide_eq_true_eq]
           rw [segment_equiv a, segment_equiv b]
           tauto
 termination_by sizeOf t
