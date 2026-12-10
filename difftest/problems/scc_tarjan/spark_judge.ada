@@ -2,7 +2,7 @@ with Scc_Tarjan;
 package Candidate_State is
    Candidate : Scc_Tarjan.Vertex_Lists.Vector;
    --  Component candidate returned through the original function contract.
-   Path : Scc_Tarjan.Paths.Sequence;
+   Path : Scc_Tarjan.Paths.Sequence with Ghost;
    --  Finite connecting path returned through the original witness contract.
 end Candidate_State;
 --  Share finite candidates with the original SCC declarations.

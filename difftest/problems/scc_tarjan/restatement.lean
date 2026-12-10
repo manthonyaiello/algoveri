@@ -29,11 +29,11 @@ instance closedDecidable (g : SCCGraph) (a : Finset Nat) : Decidable (closed g a
   infer_instance
 
 /-- Include endpoints so that singleton paths outside the graph retain their meaning. -/
-def universe (g : SCCGraph) (s t : Nat) : Finset Nat := Finset.range g.size ∪ {s, t}
+def endpoints (g : SCCGraph) (s t : Nat) : Finset Nat := Finset.range g.size ∪ {s, t}
 
 /-- Reachability means membership in every closed subset containing the source. -/
 def reach (g : SCCGraph) (s t : Nat) : Prop :=
-  ∀ a ∈ (universe g s t).powerset, s ∈ a → closed g a → t ∈ a
+  ∀ a ∈ (endpoints g s t).powerset, s ∈ a → closed g a → t ∈ a
 
 /-- Enumerate a finite powerset to decide reachability. -/
 instance reachDecidable (g : SCCGraph) (s t : Nat) : Decidable (reach g s t) := by
@@ -89,10 +89,10 @@ theorem reach_equiv (g : SCCGraph) (s t : Nat) (hw : g.well_formed) :
   constructor
   · intro hf
     classical
-    let a := (universe g s t).filter (g.has_path s)
-    have ha : a ∈ (universe g s t).powerset :=
+    let a := (endpoints g s t).filter (g.has_path s)
+    have ha : a ∈ (endpoints g s t).powerset :=
       Finset.mem_powerset.mpr (Finset.filter_subset _ _)
-    have hs : s ∈ a := Finset.mem_filter.mpr ⟨by simp [universe], path_self g s⟩
+    have hs : s ∈ a := Finset.mem_filter.mpr ⟨by simp [endpoints], path_self g s⟩
     have hc : closed g a := by
       intro u hu hub v hv
       have hr := (Finset.mem_filter.mp hu).2
@@ -146,7 +146,21 @@ theorem post_equiv (g : SCCGraph) (cs : List (List Nat)) (h : find_sccs_precond 
     SCCGraph.is_partition, SCCGraph.is_strongly_connected,
     SCCGraph.is_maximal_scc_structure, coverage, reach_equiv g _ _ h.1,
     cross_equiv g _ _ h.1]
-  aesop
+  constructor
+  · rintro ⟨⟨hn, hc, hd⟩, hs, hm⟩
+    refine ⟨⟨hn, hc, ?_⟩, ?_, ?_⟩
+    · exact fun c d hcm hdm hne u hu => hd c hcm d hdm hne u hu
+    · intro c hcm
+      obtain ⟨hne, hv, hp⟩ := hs c hcm
+      exact ⟨hne, hv, fun u v hu hv => hp u hu v hv⟩
+    · exact fun c d hcm hdm hne => hm c hcm d hdm hne
+  · rintro ⟨⟨hn, hc, hd⟩, hs, hm⟩
+    refine ⟨⟨hn, hc, ?_⟩, ?_, ?_⟩
+    · exact fun c hcm d hdm hne u hu => hd c d hcm hdm hne u hu
+    · intro c hcm
+      obtain ⟨hne, hv, hp⟩ := hs c hcm
+      exact ⟨hne, hv, fun u hu v hv => hp u v hu hv⟩
+    · exact fun c hcm d hdm hne => hm c d hcm hdm hne
 
 #print axioms pre_equiv
 #print axioms post_equiv
