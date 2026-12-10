@@ -8,7 +8,10 @@ import random
 DESCRIPTION = {
     "representation": "Vertices and start map from Lean Nat to Usize; weights and "
                       "present distances map from Lean Int to I64. Adjacencies retain "
-                      "duplicate entries. Null denotes an absent result or distance.",
+                      "duplicate entries. Null denotes an absent result or distance. "
+                      "Attaining paths and negative cycles use at most n+1 vertices; "
+                      "lower-bound checks include every walk of at most n+2 vertices. "
+                      "The Lean equivalence proof justifies both finite budgets.",
     "control": "The weakened control retains the original input predicate and result "
                "length, dropping the path and negative-cycle contracts.",
 }

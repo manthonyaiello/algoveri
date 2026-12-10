@@ -14,6 +14,7 @@ package body Bellman_Ford is
       Judge_IO.Entered := True;
       return Candidate_State.Candidate;
    end Shortest_Paths;
+   --  Return the candidate so the original contract judges its result length.
 
    function Find_Path
      (Graph : Weighted_Graph; P : Paths.Sequence; Remaining : Natural;
@@ -57,12 +58,14 @@ package body Bellman_Ford is
          Integers.To_Big_Integer
            (Distances.Element (Candidate_State.Candidate.Dists, Natural (V) + 1).Distance));
    end Witness_Path;
+   --  Supply a finite attaining path to the original witness contract.
 
    procedure Lemma_No_Shorter
      (Graph : Weighted_Graph; Start : Usize; P : Paths.Sequence) is
    begin
       null;
    end Lemma_No_Shorter;
+   --  Evaluate the original lemma contract on the supplied path.
 
    function Witness_Negative_Cycle
      (Graph : Weighted_Graph; Start : Usize) return Paths.Sequence is
@@ -81,6 +84,7 @@ package body Bellman_Ford is
       end loop;
       return Paths.Empty_Sequence;
    end Witness_Negative_Cycle;
+   --  Supply a finite negative cycle to the original witness contract.
 end Bellman_Ford;
 
 with Ada.Command_Line;
