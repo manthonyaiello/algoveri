@@ -179,6 +179,29 @@ class SmokeTests(unittest.TestCase):
                 for name in ("results.json", "results.md"):
                     self.assertEqual((source / name).read_bytes(), (output / name).read_bytes())
 
+    def test_report_distinguishes_adapter_declarations_from_each_smoke_arm(self):
+        """A Lean-only declaration cannot imply that the SPARK smoke skipped its Pre control."""
+        for declared in ({"lean"}, {"spark"}, {"lean", "spark"}):
+            self.module.TOTAL_PRECONDITION_ARMS = declared
+            data = json.loads((ROOT / "difftest/results/binary_search/results.json").read_text())
+            for item in data["evidence"]:
+                if item["item"] in {"smoke-lean", "smoke-spark"}:
+                    item["result"].update(self.smoke(item["arm"]))
+            with self.subTest(declared=declared), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                source = output / "results.json"
+                source.write_text(json.dumps(data))
+                self.assertEqual(report(Namespace(results=source, output=output)), 0)
+                text = (output / "results.md").read_text().split("## Smoke results\n", 1)[1]
+                sections = text.split("\n- smoke-")[1:]
+                for section in sections:
+                    arm = section.split(":", 1)[0]
+                    section = section.split("\n## ", 1)[0]
+                    self.assertIn("Problem adapter declares total preconditions for: " +
+                                  ", ".join(sorted(declared)), section)
+                    self.assertEqual("Precondition-rejection smoke skipped for this arm" in section, arm in declared)
+                    self.assertEqual("retains the precondition-rejection smoke" in section, arm not in declared)
+
 
 if __name__ == "__main__":
     unittest.main()

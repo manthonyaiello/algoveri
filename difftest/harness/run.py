@@ -676,9 +676,12 @@ def report(args):
                   f"{smoke['pre_rejected']} Pre rejections; {smoke['post_rejected']} Post rejections; "
                   f"{len(smoke['error_ids'])} error controls ({', '.join(smoke['error_ids'])})."]
         if smoke.get("total_precondition_arms"):
-            lines.append("  Declared total precondition arms: " + ", ".join(smoke["total_precondition_arms"]) + ".")
+            lines.append("  Problem adapter declares total preconditions for: " + ", ".join(smoke["total_precondition_arms"]) + ".")
         if smoke.get("precondition_rejection_skipped"):
             lines.append("  Precondition-rejection smoke skipped for this arm: its precondition is declared total.")
+        elif smoke.get("total_precondition_arms"):
+            lines.append("  This " + smoke["item"].removeprefix("smoke-") +
+                         " arm retains the precondition-rejection smoke.")
         if smoke["original_build"]:
             lines.append("  Original-body compilation recorded successfully.")
         if smoke["equivalence_axioms"]:
