@@ -1,9 +1,10 @@
 with Bipartite_Check;
 package Candidate_State is
+   --  Share the decoded candidate with the contract-only body.
+
    Candidate : Bipartite_Check.Optional_Coloring;
    --  Optional coloring returned by the tested function.
 end Candidate_State;
---  Share the decoded candidate with the contract-only body.
 
 with Candidate_State;
 with Judge_IO;
