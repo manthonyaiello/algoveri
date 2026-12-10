@@ -50,8 +50,8 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": initial, "candidate": correct}]
 
 
-def generate(seed=199, include_pre_near_misses=False):
-    """Yield deterministic valid inputs, optionally extending each precondition boundary."""
+def generate(seed=199, include_pre_near_misses=True):
+    """Yield seeded buffers and candidates across abstract and physical preconditions."""
     low, high = -(2**31), 2**31 - 1
     fixtures = [(1, [0], 0), (1, [low], 0), (1, [high], 0),
                 (2, [1, 2], 1), (3, [1, 2, 3], 2), (4, [9, 9, 9], 3),
@@ -72,6 +72,7 @@ def generate(seed=199, include_pre_near_misses=False):
         inputs.extend([(buffer(0, []), "pre-capacity-positive"),
                        (buffer(2, [1, 2, 3], 1), "pre-length-capacity"),
                        (buffer(3, [], 2), "pre-nonempty")])
+    inputs.append((buffer(3, [1, 2], 3), "pre-head-capacity"))
     for index, (initial, origin) in enumerate(inputs):
         capacity, head = int(initial["capacity"]), int(initial["head"])
         view = initial["view"]
@@ -108,7 +109,9 @@ def generate(seed=199, include_pre_near_misses=False):
             expected = accepted(initial, result)
             yield {"schema": 1, "problem": "ringbuffer_dequeue", "id": f"i{index:03d}-c{number}",
                    "input_index": index, "seed": seed, "input": copy.deepcopy(initial),
-                   "candidate": result, "correct": correct, "expected_post": expected,
+                   "candidate": result, "correct": correct,
+                   "expected_pre": valid(initial) and bool(initial["view"]),
+                   "expected_post": expected,
                    "tags": [origin, *tags, "correct" if expected else "wrong"]}
 
 
