@@ -31,8 +31,9 @@ theorem values_membership (t : Node) (s : List Int) :
       cases r with
       | none => simp
       | some c => exact values_membership c
+    rw [values.eq_def, view.eq_def]
     cases l <;> cases m <;> cases r <;>
-      simp_all [values, view, Node.left, Node.mid, Node.right, Node.val, Node.is_end,
+      simp_all [Node.left, Node.mid, Node.right, Node.val, Node.is_end,
         Finset.mem_image, Set.mem_image]
 termination_by sizeOf t
 decreasing_by all_goals simp_all; omega
@@ -86,7 +87,7 @@ theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
       cases r with
       | none => simp
       | some c => simp only [Option.mem_some_iff]; intro d hd; subst d; exact valid_equiv c
-    rw [valid, well_formed]
+    rw [valid.eq_def, well_formed.eq_def]
     cases l <;> cases m <;> cases r <;>
       simp_all only [Node.left, Node.mid, Node.right, Node.val,
         Bool.and_eq_true, decide_eq_true_eq, values_membership,
@@ -141,7 +142,7 @@ theorem pre_equiv (t : Option Node) (key : List Int) : pre t key ↔ delete_prec
 theorem post_equiv (t : Option Node) (key : List Int) (result : Option Node)
     (h : delete_precond t key) : post t key result ↔ delete_postcond t key result h := by
   simp only [post, delete_postcond, optionalValid_equiv]
-  congr 1
+  refine and_congr Iff.rfl ?_
   constructor
   · intro hv
     apply Set.ext
