@@ -16,17 +16,17 @@ theorem values_membership (t : Node) (s : List Int) :
     s ∈ values t ↔ s ∈ view t := by
   cases t with
   | mk v e l m r =>
-    have hl : ∀ s, s ∈ (match l with | none => (∅ : Finset (List Int)) | some c => values c) ↔
+    have hl : ∀ (s : List Int), s ∈ (match l with | none => (∅ : Finset (List Int)) | some c => values c) ↔
         s ∈ (match l with | none => (∅ : Set (List Int)) | some c => view c) := by
       cases l with
       | none => simp
       | some c => exact values_membership c
-    have hm : ∀ s, s ∈ (match m with | none => (∅ : Finset (List Int)) | some c => values c) ↔
+    have hm : ∀ (s : List Int), s ∈ (match m with | none => (∅ : Finset (List Int)) | some c => values c) ↔
         s ∈ (match m with | none => (∅ : Set (List Int)) | some c => view c) := by
       cases m with
       | none => simp
       | some c => exact values_membership c
-    have hr : ∀ s, s ∈ (match r with | none => (∅ : Finset (List Int)) | some c => values c) ↔
+    have hr : ∀ (s : List Int), s ∈ (match r with | none => (∅ : Finset (List Int)) | some c => values c) ↔
         s ∈ (match r with | none => (∅ : Set (List Int)) | some c => view c) := by
       cases r with
       | none => simp
@@ -37,6 +37,24 @@ theorem values_membership (t : Node) (s : List Int) :
 termination_by sizeOf t
 decreasing_by all_goals simp_all; omega
 
+/-- Decide strict comparison with the first character, rejecting an empty key. -/
+def headLess (s : List Int) (v : Int) : Bool :=
+  match s with | [] => false | h :: _ => decide (h < v)
+
+/-- First-character comparison agrees with the original list match. -/
+theorem headLess_equiv (s : List Int) (v : Int) : headLess s v = true ↔
+    (match s with | [] => False | h :: _ => h < v) := by
+  cases s <;> simp [headLess]
+
+/-- Decide reverse comparison with the first character, rejecting an empty key. -/
+def headGreater (s : List Int) (v : Int) : Bool :=
+  match s with | [] => false | h :: _ => decide (h > v)
+
+/-- Reverse first-character comparison agrees with the original list match. -/
+theorem headGreater_equiv (s : List Int) (v : Int) : headGreater s v = true ↔
+    (match s with | [] => False | h :: _ => h > v) := by
+  cases s <;> simp [headGreater]
+
 /-- Decide byte ranges, recursive pruning, and ordering of represented first characters. -/
 def valid : Node → Bool
   | .mk v e l m r =>
@@ -44,11 +62,11 @@ def valid : Node → Bool
     (match l with
      | none => true
      | some c => valid c && !is_empty_node c &&
-         decide (∀ s ∈ values c, match s with | [] => False | h :: _ => h < v)) &&
+         decide (∀ s ∈ values c, headLess s v = true)) &&
     (match r with
      | none => true
      | some c => valid c && !is_empty_node c &&
-         decide (∀ s ∈ values c, match s with | [] => False | h :: _ => h > v)) &&
+         decide (∀ s ∈ values c, headGreater s v = true)) &&
     (match m with | none => true | some c => valid c && !is_empty_node c)
 termination_by t => sizeOf t
 
@@ -68,9 +86,12 @@ theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
       cases r with
       | none => simp
       | some c => simp only [Option.mem_some_iff]; intro d hd; subst d; exact valid_equiv c
+    rw [valid, well_formed]
     cases l <;> cases m <;> cases r <;>
-      simp_all [valid, well_formed, Node.left, Node.mid, Node.right, Node.val,
-        Bool.and_eq_true, values_membership, and_assoc]
+      simp_all only [Node.left, Node.mid, Node.right, Node.val,
+        Bool.and_eq_true, decide_eq_true_eq, values_membership,
+        headLess_equiv, headGreater_equiv, Option.mem_some_iff,
+        forall_eq, and_assoc, Bool.true_eq, true_and, and_true]
 termination_by sizeOf t
 decreasing_by all_goals simp_all; omega
 
@@ -86,7 +107,7 @@ def optionalValues : Option Node → Finset (List Int)
 
 /-- Optional finite validity agrees with the original optional predicate. -/
 theorem optionalValid_equiv (t : Option Node) : optionalValid t = true ↔
-    (match t with | none => True | some c => well_formed c ∧ !is_empty_node c) := by
+    (match t with | some c => well_formed c ∧ !is_empty_node c | none => True) := by
   cases t <;> simp [optionalValid, valid_equiv]
 
 /-- Optional key membership agrees with the original wrapper. -/
