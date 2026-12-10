@@ -75,7 +75,7 @@ def pre_near_misses():
     yield tree, [129], "descendant-head-order"
 
 
-def generate(seed=222, include_pre_near_misses=False):
+def generate(seed=222, include_pre_near_misses=True):
     """Yield deterministic Boolean pairs, with optional precondition boundary cases."""
     fixtures = [([], []), ([], [0]), ([[0]], [0]), ([[255]], [255]),
                 ([[0]], []), ([[128]], [127]), ([[128]], [129]),
@@ -113,6 +113,7 @@ def generate(seed=222, include_pre_near_misses=False):
             yield {"schema": 1, "problem": "ternarysearchtree_search", "seed": seed,
                    "id": f"i{index:03d}-c{number}", "input_index": index,
                    "input": {"tree": tree, "key": list(map(str, key))},
+                   "expected_pre": valid(tree) and all(0 <= value < 256 for value in key),
                    "candidate": candidate, "correct": correct, "expected_post": number == 0,
                    "tags": [tag, "correct" if number == 0 else "flipped-membership"]}
 
