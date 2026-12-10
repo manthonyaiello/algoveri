@@ -13,13 +13,11 @@ def keys (t : Node) : Finset (List Int) :=
 
 /-- Finite key enumeration equals membership in the original set view. -/
 theorem keys_membership (t : Node) (s : List Int) : s ∈ keys t ↔ s ∈ view t := by
-  cases t with
-  | mk v b l m r =>
+  induction t using Node.rec with
+  | mk v b l m r ihl ihm ihr =>
     rw [keys.eq_def, view]
     cases l <;> cases m <;> cases r <;> cases b <;>
-      simp [Node.left, Node.mid, Node.right, Node.val, Node.is_end,
-        keys_membership, or_assoc]
-termination_by sizeOf t
+      simp_all [Node.left, Node.mid, Node.right, Node.val, Node.is_end, or_assoc]
 
 /-- Require a nonempty key whose first character satisfies the given relation. -/
 def headBound (relation : Int → Int → Prop) (v : Int) (s : List Int) : Prop :=
@@ -29,6 +27,14 @@ def headBound (relation : Int → Int → Prop) (v : Int) (s : List Int) : Prop 
 instance headBoundDecidable (relation : Int → Int → Prop) [DecidableRel relation]
     (v : Int) (s : List Int) : Decidable (headBound relation v s) := by
   cases s <;> unfold headBound <;> infer_instance
+
+/-- Reflect the bounded head test into the original set quantifier. -/
+theorem head_decide_equiv (t : Node) (relation : Int → Int → Prop)
+    [DecidableRel relation] (v : Int) :
+    decide (∀ s ∈ keys t, headBound relation v s) = true ↔
+      ∀ s ∈ view t, headBound relation v s := by
+  rw [decide_eq_true_eq]
+  simp only [keys_membership]
 
 /-- Decide recursive validity and pruning with finite child-key checks. -/
 def valid (t : Node) : Bool :=
@@ -47,14 +53,12 @@ def valid (t : Node) : Bool :=
 
 /-- Finite validity agrees with the original quantified recursive predicate. -/
 theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
-  cases t with
-  | mk v b l m r =>
+  induction t using Node.rec with
+  | mk v b l m r ihl ihm ihr =>
     rw [valid.eq_def, well_formed]
     cases l <;> cases m <;> cases r <;>
-      simp only [Node.left, Node.mid, Node.right, Node.val, Bool.and_eq_true,
-        decide_eq_true_eq, Bool.not_eq_true, valid_equiv,
-        keys_membership, headBound, and_assoc, true_and, and_true]
-termination_by sizeOf t
+      simp_all [Node.left, Node.mid, Node.right, Node.val, head_decide_equiv,
+        headBound, and_assoc]
 
 /-- Decide root validity, pruning and the byte range of every key element. -/
 def pre (t : Option Node) (key : List Int) : Prop :=
