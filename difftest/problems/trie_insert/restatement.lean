@@ -51,7 +51,10 @@ theorem values_unfold (t : Node) : values t =
   · congr 1
     funext p acc
     cases hc : p.val.2 <;> simp only [hc]
-  · exact List.foldr_attach
+  · exact @List.foldr_attach (Nat × Option Node) (Finset (List Int))
+      (enumerate t.children) (fun p acc => match p.2 with
+        | some child => acc ∪ (values child).image (fun s => (p.1 : Int) :: s)
+        | none => acc) ∅
 
 /-- Finite unions and images agree with their set counterparts along a child list. -/
 theorem fold_view (l : List (Nat × Option Node))

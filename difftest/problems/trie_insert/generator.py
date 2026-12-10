@@ -8,7 +8,8 @@ import random
 DESCRIPTION = {
     "representation": "Lean keys are lists of Int; SPARK uses unbounded sequences of Byte "
                       "(Verus u8). Byte limits and the fixed 256-child array shape are "
-                      "listed as representation bounds. Tries preserve every child and terminal flag.",
+                      "listed as representation bounds. Child_Count records the fixed array length. "
+                      "Tries preserve every child and terminal flag.",
     "control": "The weakened control keeps the original input predicate and output "
                "nonemptiness and validity, dropping exact key-set equality.",
 }
