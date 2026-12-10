@@ -300,7 +300,13 @@ an incorrect representable boundary accepted by `Weak` and rejected by Lean.
 The native regression fixtures execute a formal-vector append/lookup and a
 functional-sequence construction/lookup from checked ghost preconditions.
 They also execute original Pre/Post rejection through a library ghost function
-whose own Post and Contract_Cases raise if evaluated, and time a
+whose tagged Post and Contract_Cases raise if evaluated, and instantiate a
+library generic with untagged Post and Contract_Cases traps in the original
+source project. An original ghost's own postcondition rejects an input that
+otherwise accepts. Overlay tests cover Refined_Post, nested Contract_Cases,
+lowercase aspect names and preservation of strings, comments and ghost levels.
+The runtime copy of `spark__exec.ads` retains its exact source hash.
+The fixtures also time a
 1,000,001-element formal-vector construction in a checked ghost predicate.
 The large-container regression requires every native case to finish within
 ten seconds, inside the thirty-second process limit, and emits its timings.

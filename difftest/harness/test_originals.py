@@ -85,10 +85,18 @@ class AxiomAuditTests(unittest.TestCase):
                 'function F return Boolean with Ghost => SPARKlib_Full,\n'
                 'Pre => (SPARKlib_Full => True),\n'
                 'Post => ( -- label\n SPARKlib_Full => False),\n'
-                'Contract_Cases => (SPARKlib_Full => (others => False));\n')
+                'Refined_Post => (SPARKlib_Full => (F and then (G or else H))),\n'
+                'post => (sparklib_full => (F and then G)),\n'
+                'Contract_Cases => (SPARKlib_Full =>\n'
+                '  ((F and then (G or else H)) => (P and then (Q or else R)),\n'
+                '   others => (P or else (Q and then R))));\n')
         expected = text.replace(' SPARKlib_Full => False),', ' Difftest_Library_Post => False),')
         expected = expected.replace('Contract_Cases => (SPARKlib_Full',
                                     'Contract_Cases => (Difftest_Library_Post')
+        expected = expected.replace('Refined_Post => (SPARKlib_Full',
+                                    'Refined_Post => (Difftest_Library_Post')
+        expected = expected.replace('post => (sparklib_full',
+                                    'post => (Difftest_Library_Post')
         self.assertEqual(worker.library_output_levels(text), expected)
 
     def test_missing_or_duplicate_audits_fail(self):
@@ -167,7 +175,7 @@ class GhostOriginalTests(unittest.TestCase):
     """Compile Ada 2022 originals and execute checked model ghosts with ignored loops."""
 
     def native_fixture(self, filename="ghost_spec.ada", model=None, probe=False, million=False,
-                       ghost_post=False):
+                       ghost_post=False, generic_probe=False, expected_verdicts=None):
         """Execute native contract controls with a selected original and ghost model."""
         fixture_root = worker.ROOT
         with tempfile.TemporaryDirectory() as directory:
@@ -181,23 +189,36 @@ class GhostOriginalTests(unittest.TestCase):
                                 root / "difftest/harness" / name)
             fixtures = fixture_root / "difftest/harness/fixtures"
             original = (fixtures / filename).read_text()
-            if probe:
-                (root / "sparklib/src/full/spark-contract_probe.ads").write_text(
-                    "package SPARK.Contract_Probe with SPARK_Mode is\n"
+            if probe or generic_probe:
+                probe_name = "Generic_Contract_Probe" if generic_probe else "Contract_Probe"
+                scalar = "Scalar" if generic_probe else "Integer"
+                post = "Trap" if generic_probe else "(SPARKlib_Full => Trap)"
+                cases = "(others => Trap)" if generic_probe else "(SPARKlib_Full => (others => Trap))"
+                (root / "sparklib/src/full" / ("spark-" + probe_name.lower() + ".ads")).write_text(
+                    ("generic\n   type Scalar is range <>;\n"
+                     "   --  Supply the instance's signed scalar type.\n" if generic_probe else "")
+                    + f"package SPARK.{probe_name} with SPARK_Mode is\n"
                     "   function Trap return Boolean is (raise Program_Error)\n"
                     "     with Ghost => SPARKlib_Full;\n"
                     "   --  Raise if a library output contract is evaluated.\n"
-                    "   function Value (X : Integer) return Integer is (X)\n"
+                    f"   function Value (X : {scalar}) return {scalar} is (X)\n"
                     "     with Ghost => SPARKlib_Full,\n"
-                    "       Post => (SPARKlib_Full => Trap),\n"
-                    "       Contract_Cases => (SPARKlib_Full => (others => Trap));\n"
+                    f"       Post => {post},\n"
+                    f"       Contract_Cases => {cases};\n"
                     "   --  Return the scalar with observable output-contract traps.\n"
-                    "end SPARK.Contract_Probe;\n")
-                original = "with SPARK.Contract_Probe;\n" + original.replace(
-                    "return Integer is (X)", "return Integer is (SPARK.Contract_Probe.Value (X))")
+                    f"end SPARK.{probe_name};\n")
+                original = f"with SPARK.{probe_name};\n" + original
+                value = "SPARK.Contract_Probe.Value (X)"
+                if generic_probe:
+                    original = original.replace("   function Model",
+                        "   package Probe is new SPARK.Generic_Contract_Probe (Integer);\n"
+                        "   --  Instantiate the library generic in the original source project.\n"
+                        "   function Model", 1)
+                    value = "Probe.Value (X)"
+                original = original.replace("return Integer is (X)", f"return Integer is ({value})")
             if ghost_post:
                 original = original.replace("with Ghost => SPARKlib_Full;",
-                    "with Ghost => SPARKlib_Full, Post => X /= 2;", 1)
+                    "with Ghost => SPARKlib_Full, Post => X /= 0;", 1)
             if million:
                 original = original.replace("Vectors.Vector (1)", "Vectors.Vector (1_000_001)")
                 original = original.replace("Vectors.Append (V, X);", "Vectors.Append (V, X, 1_000_001);")
@@ -243,7 +264,13 @@ class GhostOriginalTests(unittest.TestCase):
                 self.assertEqual(source_hash, worker.digest((root / name).read_bytes()))
             if probe:
                 self.assertIn("sparklib/src/full/spark-contract_probe.ads", library["source_sha256"])
-            self.assertEqual([(v["pre"], v["post"]) for v in result["verdicts"]],
+            if generic_probe:
+                name = "sparklib/src/full/spark-generic_contract_probe.ads"
+                self.assertEqual(library["source_sha256"][name], library["runtime_source_sha256"][name])
+            verdicts = [(v["pre"], v["post"]) for v in result["verdicts"]]
+            if ghost_post:
+                print("ORIGINAL_GHOST_POST_VERDICTS " + json.dumps(verdicts))
+            self.assertEqual(verdicts, expected_verdicts if expected_verdicts is not None else
                              [(True, True), (False, None), (True, False)])
             self.assertIsNotNone(result["original_build"])
             for call in invoke.call_args_list:
@@ -268,8 +295,13 @@ class GhostOriginalTests(unittest.TestCase):
         self.native_fixture(probe=True)
 
     def test_original_ghost_postcondition_stays_checked(self):
-        """An original Full ghost's failing Post rejects while library output traps stay dormant."""
-        self.native_fixture(probe=True, ghost_post=True)
+        """An original Full ghost's Post flips an otherwise accepted input into rejection."""
+        self.native_fixture(probe=True, ghost_post=True,
+                            expected_verdicts=[(True, False), (False, None), (True, False)])
+
+    def test_untagged_generic_library_output_contracts_are_not_evaluated(self):
+        """An original-project generic instance ignores untagged library Post and Contract_Cases traps."""
+        self.native_fixture(generic_probe=True)
 
     def test_million_element_container_in_checked_ghost(self):
         """A million-element construction and original ghost rejection fit within ten seconds."""
