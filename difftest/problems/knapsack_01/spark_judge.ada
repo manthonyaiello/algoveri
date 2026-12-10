@@ -6,10 +6,20 @@ end Candidate_State;
 
 with Knapsack_01; use Knapsack_01;
 with SPARK.Containers.Formal.Unbounded_Vectors;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
 package Selection_States with Ghost is
    use type Selections.Sequence;
+   type State is record
+      Weight : Big_Integer;
+      --  Mathematical total weight of the selected prefix.
+      Value : Big_Integer;
+      --  Mathematical total value of the selected prefix.
+      Selected : Selections.Sequence;
+      --  Boolean representative of this attainable pair.
+   end record;
+   --  Cached sums paired with their representative selection.
    package Lists is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Positive, Element_Type => Selections.Sequence);
+     (Index_Type => Positive, Element_Type => State);
    --  One representative selection per attainable weight/value pair.
 
    function Representatives (Weights, Values : Vectors.Vector) return Lists.Vector;
@@ -25,32 +35,39 @@ package body Selection_States is
       States : Lists.Vector;
       --  Representatives for the prefix already traversed.
    begin
-      Lists.Append (States, Selections.Empty_Sequence);
+      Lists.Append (States, State'(Weight => 0, Value => 0, Selected => Selections.Empty_Sequence));
       for I in 1 .. Vectors.Last_Index (Weights) loop
          declare
             Next_States : Lists.Vector;
             --  Distinct pairs for the prefix extended by one item.
 
-            procedure Include (Selected : Selections.Sequence);
+            procedure Include (Item : State);
             --  Retain a selection unless its weight/value pair is already represented.
 
-            procedure Include (Selected : Selections.Sequence) is
+            procedure Include (Item : State) is
             begin
                for J in 1 .. Lists.Last_Index (Next_States) loop
-                  if Total_Weight (Lists.Element (Next_States, J), Weights)
-                       = Total_Weight (Selected, Weights)
-                    and then Total_Value (Lists.Element (Next_States, J), Values)
-                       = Total_Value (Selected, Values)
+                  if Lists.Element (Next_States, J).Weight = Item.Weight
+                    and then Lists.Element (Next_States, J).Value = Item.Value
                   then
                      return;
                   end if;
                end loop;
-               Lists.Append (Next_States, Selected);
+               Lists.Append (Next_States, Item);
             end Include;
          begin
             for J in 1 .. Lists.Last_Index (States) loop
-               Include (Selections.Add (Lists.Element (States, J), False));
-               Include (Selections.Add (Lists.Element (States, J), True));
+               declare
+                  Previous : constant State := Lists.Element (States, J);
+                  --  Pair and representative before considering this item.
+               begin
+                  Include (State'(Weight => Previous.Weight, Value => Previous.Value,
+                    Selected => Selections.Add (Previous.Selected, False)));
+                  Include (State'
+                    (Weight => Previous.Weight + Value_Numbers.To_Big_Integer (Vectors.Element (Weights, I)),
+                     Value => Previous.Value + Value_Numbers.To_Big_Integer (Vectors.Element (Values, I)),
+                     Selected => Selections.Add (Previous.Selected, True)));
+               end;
             end loop;
             States := Next_States;
          end;
@@ -63,7 +80,7 @@ package body Selection_States is
       --  Complete attainable pairs at the full input length.
    begin
       for I in 1 .. Lists.Last_Index (States) loop
-         Lemma_Upper_Bound (Weights, Values, Capacity, Lists.Element (States, I));
+         Lemma_Upper_Bound (Weights, Values, Capacity, Lists.Element (States, I).Selected);
       end loop;
    end Check_Upper;
 end Selection_States;
@@ -87,7 +104,7 @@ package body Knapsack_01 is
    begin
       for I in 1 .. Selection_States.Lists.Last_Index (States) loop
          declare
-            Selected : constant Selections.Sequence := Selection_States.Lists.Element (States, I);
+            Selected : constant Selections.Sequence := Selection_States.Lists.Element (States, I).Selected;
             --  Candidate witness checked by the unchanged existential contract.
          begin
             if Is_Valid_Strategy (Selected, Weights, Capacity)
@@ -98,7 +115,7 @@ package body Knapsack_01 is
             end if;
          end;
       end loop;
-      return Selection_States.Lists.Element (States, 1);
+      return Selection_States.Lists.Element (States, 1).Selected;
    end Witness_Selection;
    --  Supply a matching witness when present, otherwise let the original Post reject it.
 
