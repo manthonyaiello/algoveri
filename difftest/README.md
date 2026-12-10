@@ -80,6 +80,10 @@ A grid collection error reporting a permanently lost operation is recorded as
 transport failures stay pending for collection. Earlier attempts and their
 available measurements remain in the report, including unknown historical
 deadline measurements for operations whose results could not be collected.
+A lost operation with unknown timing does not block the gate after its item
+has a passing retry at the same clean head. The failed attempt and unknown
+measurement remain visible. An unresolved loss, other missing current-head
+measurements, and every measured deadline miss still fail the gate.
 `batch --rerun-batch` explicitly submits all fifteen judge shards at the current
 clean head and retains previous complete runs as prior evidence. The gate requires
 the full batch, both smokes and unit tests to record that same clean execution

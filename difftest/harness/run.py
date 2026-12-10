@@ -391,6 +391,10 @@ def gate_record(cases, evidence, summary):
     attempt_deadlines = []
     for item in evidence:
         record = item.get("result", {})
+        replacement = latest[item["item"]].get("result", {})
+        recovered_lost = (record.get("status") == "operation_lost" and head is not None
+                          and record.get("head_sha") == head and replacement.get("head_sha") == head
+                          and replacement.get("status") == "pass" and replacement.get("clean_worktree") is True)
         wall, limit = record.get("action_wall_seconds"), record.get("action_deadline_seconds")
         known = isinstance(wall, (int, float)) and isinstance(limit, (int, float))
         missed = record.get("reapi_status_code") == 4 or (
@@ -399,13 +403,14 @@ def gate_record(cases, evidence, summary):
             "head_sha": record.get("head_sha"), "wall_seconds": wall, "deadline_seconds": limit,
             "designed_deadline_seconds": 300, "missed_designed_deadline": bool(missed),
             "measurement_known": known, "current_head": record.get("head_sha") == head,
-            "driver": item.get("driver") or "legacy/unrecorded", "deadline_reason": item.get("deadline_reason")})
+            "driver": item.get("driver") or "legacy/unrecorded", "deadline_reason": item.get("deadline_reason"),
+            **({"recovered_operation_lost": True} if recovered_lost else {})})
     current_misses = [record for record in attempt_deadlines if record["current_head"] and record["missed_designed_deadline"]]
     historical_misses = [record for record in attempt_deadlines if not record["current_head"] and record["missed_designed_deadline"]]
     if current_misses:
         problems.append("a current-head attempt missed the designed 300-second deadline")
     for record in attempt_deadlines:
-        if record["current_head"] and not record["measurement_known"]:
+        if record["current_head"] and not record["measurement_known"] and not record.get("recovered_operation_lost"):
             problems.append("missing attempt deadline measurement: " + record["item"])
         if record["current_head"] and record["deadline_seconds"] != 300 and (
             record["driver"] != "difftest.harness.run" or not record["deadline_reason"]
@@ -712,6 +717,9 @@ def report(args):
     for attempt in gate["attempt_deadlines"]:
         lines.append(f"| {attempt['item']} | {attempt['attempt']} | {attempt['head_sha']} | {attempt['driver']} | {attempt['wall_seconds']} | "
                      f"{attempt['deadline_seconds']} | {attempt['missed_designed_deadline']} |")
+    if any(attempt.get("recovered_operation_lost") for attempt in gate["attempt_deadlines"]):
+        lines += ["", "Lost operations retried successfully at this head retain their failed status and unknown "
+                  "timings. These unknown measurements do not fail the gate; measured deadline misses still do."]
     lines += ["", "## Prior-run verdict comparison", ""]
     for comparison in comparisons:
         lines += [f"Prior `{comparison['prior_head']}` versus current `{comparison['current_head']}`: "
