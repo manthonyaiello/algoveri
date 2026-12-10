@@ -34,6 +34,23 @@ judge contains a runtime fault hook. The SPARK smoke also compiles the
 unchanged original body. A successful smoke is required before a batch.
 If SPARKlib containers cannot build, stop and report that failure.
 
+A problem's `generator.py` may declare a set `TOTAL_PRECONDITION_ARMS` containing
+any of `"lean"`, `"spark"` and `"control"`. For example,
+`TOTAL_PRECONDITION_ARMS = {"lean"}` declares only Lean's input predicate total;
+the SPARK and control arms still require a genuine precondition rejection.
+Use this only when the arm's contract precondition is true for every input in
+its domain. Machine bounds and malformed inputs remain separate checks.
+The worker validates the declaration and omits `smoke-pre` only for a declared
+arm. An adapter may omit that fixture when all its arms declare total
+preconditions. Acceptance, postcondition rejection, malformed-input recovery,
+ambient isolation and both environments' separate exception checks stay mandatory.
+The two environment smokes exercise Lean and original SPARK; a control-arm smoke
+uses the same rules when invoked explicitly through the worker.
+Action results record `total_precondition_arms` when the set is nonempty;
+a skipped smoke also records `precondition_rejection_skipped: true`.
+The JSON and Markdown smoke summaries retain this evidence. An absent or empty
+declaration preserves the existing smoke requirements and result fields.
+
 The batch queues five disjoint shards of sixteen inputs for each of Lean,
 original SPARK and weakened SPARK, plus a unit-test action: sixteen actions
 with one vCPU each and a 300-second deadline each. All arms are submitted

@@ -415,7 +415,9 @@ def gate_record(cases, evidence, summary):
             "post_rejected": sum(value.get("pre") is True and value.get("post") is False for value in records),
             "original_build": record.get("original_build") is not None,
             "non_contract_exception_check": record.get("non_contract_exception_check"),
-            "equivalence_axioms": record.get("equivalence_axioms", [])})
+            "equivalence_axioms": record.get("equivalence_axioms", []),
+            **{name: record[name] for name in ("total_precondition_arms", "precondition_rejection_skipped")
+               if name in record}})
     return {"passed": not problems, "head_sha": head, "clean_worktree": bool(batch) and
             all(record.get("clean_worktree") is True for record in batch),
             "environments": environments, "shards": deadlines, "failures": problems, "smokes": smokes,
@@ -655,6 +657,10 @@ def report(args):
         lines += [f"- {smoke['item']}: {len(smoke['case_ids'])} records; {smoke['accepted']} accepted; "
                   f"{smoke['pre_rejected']} Pre rejections; {smoke['post_rejected']} Post rejections; "
                   f"{len(smoke['error_ids'])} error controls ({', '.join(smoke['error_ids'])})."]
+        if smoke.get("total_precondition_arms"):
+            lines.append("  Declared total precondition arms: " + ", ".join(smoke["total_precondition_arms"]) + ".")
+        if smoke.get("precondition_rejection_skipped"):
+            lines.append("  Precondition-rejection smoke skipped for this arm: its precondition is declared total.")
         if smoke["original_build"]:
             lines.append("  Original-body compilation recorded successfully.")
         if smoke["equivalence_axioms"]:
