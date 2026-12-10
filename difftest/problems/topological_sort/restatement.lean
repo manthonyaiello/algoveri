@@ -114,7 +114,7 @@ theorem cycle_equiv (g : TopoGraph) (hw : g.well_formed) :
       subst w
       refine ⟨u.val :: v :: tail, ?_, by simp, ?_⟩
       · apply (path_chain g _).mpr
-        exact ⟨by simp, by simpa using And.intro (And.intro u.isLt hv) hc⟩
+        exact ⟨by simp, List.isChain_cons_cons.mpr ⟨⟨u.isLt, hv⟩, hc⟩⟩
       · simpa using hlast.symm
   · rintro ⟨p, hp, hlen, hend⟩
     obtain ⟨hn, hc⟩ := (path_chain g p).mp hp
