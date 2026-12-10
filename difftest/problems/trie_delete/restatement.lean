@@ -2,6 +2,9 @@
 
 namespace DiffTest
 
+#print Node.mk.sizeOf_spec
+#print instSizeOfNode
+
 /-- Every member contributes strictly less size than its containing list. -/
 theorem member_size {α : Type} [SizeOf α] (a : α) (xs : List α) (h : a ∈ xs) :
     sizeOf a < sizeOf xs := by
@@ -20,7 +23,8 @@ theorem child_size (t child : Node) (h : some child ∈ t.children) :
   | mk b cs =>
     have hm := member_size (some child) cs h
     change 1 + sizeOf child < sizeOf cs at hm
-    change sizeOf child < 1 + sizeOf b + sizeOf cs
+    simp only [Node.mk.sizeOf_spec]
+    trace_state
     omega
 
 /-- An enumerated slot's child belongs to the original child list. -/
@@ -38,7 +42,7 @@ def wf (t : Node) : Bool :=
 termination_by sizeOf t
 decreasing_by
   apply child_size
-  simpa_all using c.property
+  simpa only [Node.children, hc] using c.property
 
 /-- The recursive decision retains the original pruning predicate. -/
 theorem wf_equiv (t : Node) : wf t = true ↔ well_formed t := by
@@ -79,14 +83,7 @@ theorem keys_equiv (t : Node) : (↑(keys t) : Set (List Int)) = view t := by
   simp only [Finset.coe_union]
   congr 1
   · split <;> simp
-  · have step (ic : {x // x ∈ enumerate t.children}) :
-        (fun acc : Finset (List Int) => match ic.val.2 with
-          | some child => acc ∪ (keys child).image (fun suffix => (ic.val.1 : Int) :: suffix)
-          | none => acc) =
-        (fun acc => match ic.val.2 with
-          | some child => acc ∪ (keys child).image (fun suffix => (ic.val.1 : Int) :: suffix)
-          | none => acc) := rfl
-    have h (ic : Nat × Option Node) (hm : ic ∈ enumerate t.children) :
+  · have h (ic : Nat × Option Node) (hm : ic ∈ enumerate t.children) :
         (↑(match ic.2 with
           | some child => (keys child).image (fun suffix => (ic.1 : Int) :: suffix)
           | none => ∅) : Set (List Int)) =
@@ -97,6 +94,7 @@ theorem keys_equiv (t : Node) : (↑(keys t) : Set (List Int)) = view t := by
       | none => simp
       | some child => simp only [Finset.coe_image, keys_equiv child]
     generalize he : enumerate t.children = cs at *
+    clear he
     induction cs with
     | nil => simp
     | cons ic rest ih =>
