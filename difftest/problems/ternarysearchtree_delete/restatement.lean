@@ -32,9 +32,9 @@ theorem values_membership (t : Node) (s : List Int) :
       | none => simp
       | some c => exact values_membership c
     rw [values.eq_def, view.eq_def]
-    cases l <;> cases m <;> cases r <;>
+    cases l <;> cases m <;> cases r <;> cases e <;>
       simp_all [Node.left, Node.mid, Node.right, Node.val, Node.is_end,
-        Finset.mem_image, Set.mem_image]
+        Finset.mem_image, Set.mem_image, or_assoc]
 termination_by sizeOf t
 decreasing_by all_goals simp_all; omega
 
@@ -58,7 +58,7 @@ theorem headGreater_equiv (s : List Int) (v : Int) : headGreater s v = true ↔
 
 /-- Decide byte ranges, recursive pruning, and ordering of represented first characters. -/
 def valid : Node → Bool
-  | .mk v e l m r =>
+  | .mk v _e l m r =>
     decide (0 ≤ v ∧ v < 256) &&
     (match l with
      | none => true
@@ -92,7 +92,7 @@ theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
       simp_all only [Node.left, Node.mid, Node.right, Node.val,
         Bool.and_eq_true, decide_eq_true_eq, values_membership,
         headLess_equiv, headGreater_equiv, Option.mem_some_iff,
-        forall_eq, and_assoc, Bool.true_eq, true_and, and_true]
+        and_assoc, true_and, and_true]
 termination_by sizeOf t
 decreasing_by all_goals simp_all; omega
 
@@ -148,13 +148,13 @@ theorem post_equiv (t : Option Node) (key : List Int) (result : Option Node)
     apply Set.ext
     intro s
     have hs := Finset.ext_iff.mp hv s
-    simpa only [Finset.mem_erase, optionalValues_membership, Set.mem_diff,
+    simpa only [Finset.mem_erase, optionalValues_membership, Set.mem_sdiff,
       Set.mem_singleton_iff, and_comm] using hs
   · intro hv
     apply Finset.ext
     intro s
     have hs := Set.ext_iff.mp hv s
-    simpa only [Finset.mem_erase, optionalValues_membership, Set.mem_diff,
+    simpa only [Finset.mem_erase, optionalValues_membership, Set.mem_sdiff,
       Set.mem_singleton_iff, and_comm] using hs
 
 #print axioms pre_equiv
