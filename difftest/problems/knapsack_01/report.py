@@ -14,9 +14,15 @@ import sys
 
 def control_headline(evidence):
     """Count the compared predicates independently from the driver's case records."""
-    counts = Counter(record["predicate"] for record in evidence["control_disagreements"])
-    if set(counts) - {"pre", "post"}:
-        raise ValueError("unknown control predicate")
+    counts = Counter()
+    for record in evidence["control_disagreements"]:
+        lean, control = record["lean"], record["control"]
+        if lean["pre"] != control["pre"]:
+            counts["pre"] += 1
+        elif lean["pre"] and lean["post"] != control["post"]:
+            counts["post"] += 1
+        else:
+            raise ValueError("control record has no predicate disagreement")
     return (f"weakened-control Pre disagreements: **{counts['pre']}**; "
             f"weakened-control Post disagreements: **{counts['post']}**")
 
