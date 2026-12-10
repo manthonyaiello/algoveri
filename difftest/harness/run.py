@@ -113,7 +113,7 @@ def library_payload(path):
     return base64.b64encode(buffer.getvalue()).decode()
 
 
-def submit(args, arm, shard, smoke, payload, case_ids=None):
+def submit(args, arm, shard, smoke, payload, case_ids=None, no_cache=False):
     """Submit an unpinned detached action, reserving exactly one CPU."""
     argv = ["python3", "-m", "difftest.harness.run", "worker", "--problem", args.problem,
             "--arm", arm, "--shard", str(shard), "--seed", str(args.seed),
@@ -126,8 +126,11 @@ def submit(args, arm, shard, smoke, payload, case_ids=None):
         argv = ["sh", "-c", 'set -eu; printf %s "$@" | base64 -d | tar -xz; '
                 'exec ' + shlex.join(argv),
                 "payload", *[payload[i:i + 60000] for i in range(0, len(payload), 60000)]]
-    result = command(["grid", "job", "run", "--tools", TOOLS[arm], "--up-to", "1",
-                      "--timeout", str(args.action_deadline), "--detach", "--", *argv])
+    grid_args = ["grid", "job", "run", "--tools", TOOLS[arm], "--up-to", "1",
+                 "--timeout", str(args.action_deadline), "--detach"]
+    if no_cache:
+        grid_args.append("--no-cache")
+    result = command([*grid_args, "--", *argv])
     match = re.search(r"^job-[a-f0-9-]+$", result.stdout, re.MULTILINE)
     if result.returncode or not match:
         raise RuntimeError("submission failed; prior jobs retained: " + result.stderr.strip())
@@ -152,7 +155,10 @@ def collect(job):
                 "reapi_status_code": record.get("status_code"),
                 "exit_code": record.get("exit_code")}
     if not record.get("collected"):
-        portable.update(status="uncollected", cause=result.stderr)
+        lost = result.returncode == 125 and "operation is gone" in result.stderr
+        portable.update(status="operation_lost" if lost else "uncollected", cause=result.stderr)
+        if lost:
+            portable["collection_exit_code"] = result.returncode
     elif result.returncode or record.get("exit_code") or record.get("status_code"):
         portable.update(status="action_error", stdout=result.stdout, stderr=result.stderr)
     else:
@@ -239,7 +245,8 @@ def run(args):
                 if attempts[-1].get("result", {}).get("status") == "pass" and not sources_match(attempts[-1], args.problem):
                     raise ValueError("source inputs changed; explicitly retry " + key)
                 continue
-            job = submit(args, arm, shard, smoke, payload, retry_ids)
+            job = submit(args, arm, shard, smoke, payload, retry_ids,
+                         no_cache=smoke and key in args.retry)
             submitted += 1
             attempts.append({"job_id": job, "arm": arm, "shard": shard, "smoke": smoke,
                              "submission": head, "selector": TOOLS[arm],

@@ -5,10 +5,11 @@ import copy
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from difftest.harness.run import gate_record, run
+from difftest.harness.run import collect, gate_record, run, submit
 
 
 class SmokeRetryTests(unittest.TestCase):
@@ -36,10 +37,24 @@ class SmokeRetryTests(unittest.TestCase):
         with patch("difftest.harness.run.provenance", return_value={"head_sha": "after", "clean_worktree": True}), \
              patch("difftest.harness.run.sources", return_value={"source": "unchanged"}), \
              patch("difftest.harness.run.library_payload", return_value="payload"), \
-             patch("difftest.harness.run.submit", side_effect=lambda args, arm, *rest: arm) as submit, \
+             patch("difftest.harness.run.submit", side_effect=lambda args, arm, *rest, **options: arm) as submit, \
              patch("difftest.harness.run.collect", side_effect=collected):
             status = run(args)
         return status, submit.call_count
+
+    def test_lost_operation_is_explicitly_retryable_without_losing_attempts(self):
+        """A permanently missing operation can be resubmitted while its evidence remains visible."""
+        self.jobs["smoke-lean"][-1]["result"].update(status="operation_lost", action_wall_seconds=None)
+        original = copy.deepcopy(self.jobs)
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory) / "state.json"
+            state.write_text(json.dumps({"problem": "binary_search", "seed": 157, "jobs": self.jobs, "steps": []}))
+            self.assertEqual(self.drive(state, "smoke", ["smoke-lean", "smoke-spark"]), (0, 2))
+            jobs = json.loads(state.read_text())["jobs"]
+        for key, attempts in jobs.items():
+            self.assertEqual(len(attempts), 2)
+            self.assertEqual(attempts[0], original[key][0])
+            self.assertEqual(attempts[-1]["result"]["status"], "pass")
 
     def test_passed_smokes_rerun_at_later_head_and_keep_attempts(self):
         """Unchanged-source smokes can rerun after a rebase and satisfy the later-head gate."""
@@ -72,6 +87,42 @@ class SmokeRetryTests(unittest.TestCase):
             with patch("difftest.harness.run.submit", side_effect=AssertionError("unexpected submission")):
                 with self.assertRaisesRegex(ValueError, "retry requires"):
                     self.drive(state, "batch", ["lean-0"])
+
+
+class CollectionTests(unittest.TestCase):
+    """Distinguish permanently lost operations from recoverable collection failures."""
+
+    def test_only_grid_lost_operation_errors_are_terminal(self):
+        """Transport errors stay pending while the CLI's lost-operation error permits resubmission."""
+        for code, cause, status in ((125, "operation is gone", "operation_lost"),
+                                    (125, "connection interrupted", "uncollected"),
+                                    (1, "operation is gone", "uncollected")):
+            with self.subTest(code=code, cause=cause), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                manifest = root / ".grid/jobs/job-test/manifest.json"
+                manifest.parent.mkdir(parents=True)
+                manifest.write_text(json.dumps({"sha": "head", "dirty": False, "collected": False,
+                    "environment": "lean", "environment_revision": "1.0.0", "timeout": 300}))
+                with patch("difftest.harness.run.ROOT", root), \
+                     patch("difftest.harness.run.command", return_value=SimpleNamespace(
+                         returncode=code, stderr=cause, stdout="")):
+                    result = collect("job-test")
+                self.assertEqual(result["status"], status)
+                self.assertEqual(result["cause"], cause)
+                self.assertEqual(result.get("collection_exit_code"), 125 if status == "operation_lost" else None)
+
+    def test_explicit_smoke_retry_can_bypass_action_cache(self):
+        """A requested fresh smoke action retains the designed CPU and deadline settings."""
+        args = Namespace(problem="binary_search", seed=157, action_deadline=300)
+        for no_cache in (False, True):
+            with self.subTest(no_cache=no_cache), \
+                 patch("difftest.harness.run.command", return_value=SimpleNamespace(
+                     returncode=0, stdout="job-abcdef\n", stderr="")) as command:
+                self.assertEqual(submit(args, "lean", 0, True, None, no_cache=no_cache), "job-abcdef")
+                argv = command.call_args.args[0]
+                self.assertEqual("--no-cache" in argv, no_cache)
+                self.assertEqual(argv[argv.index("--up-to") + 1], "1")
+                self.assertEqual(argv[argv.index("--timeout") + 1], "300")
 
 
 if __name__ == "__main__":

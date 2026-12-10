@@ -74,6 +74,12 @@ inputs have changed. Passed smokes can be rerun at the current clean head with
 judge-only fix. Both current-head smokes are required by the gate, even when
 their source inputs match an earlier head. Every attempt stays in the checkpoint
 and exported evidence.
+Explicit smoke retries bypass the action cache to request a fresh execution.
+A grid collection error reporting a permanently lost operation is recorded as
+`operation_lost` and can be resubmitted with `--retry`; ordinary collection
+transport failures stay pending for collection. Earlier attempts and their
+available measurements remain in the report, including unknown historical
+deadline measurements for operations whose results could not be collected.
 `batch --rerun-batch` explicitly submits all fifteen judge shards at the current
 clean head and retains previous complete runs as prior evidence. The gate requires
 the full batch, both smokes and unit tests to record that same clean execution
