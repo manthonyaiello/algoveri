@@ -1,6 +1,7 @@
 """Generate deterministic Unicode LCS cases and frame the native contract judge."""
 
 import random
+from itertools import groupby
 
 
 DESCRIPTION = {
@@ -111,11 +112,17 @@ def machine_bounds(case, bounds):
     return exclusions
 
 
+def wire_vector(values):
+    """Encode consecutive equal scalars as value-count runs."""
+    runs = [(value, sum(1 for _ in group)) for value, group in groupby(values)]
+    return [str(len(runs)), *(part for value, count in runs for part in (value, str(count)))]
+
+
 def encode_spark(cases):
-    """Frame one candidate and both Unicode scalar lists for each native invocation."""
+    """Frame each candidate and two run-encoded Unicode scalar vectors."""
     lines = []
     for case in cases:
         value = case.get("spark_input", case["input"])
-        lines.extend([case["id"], case["candidate"], str(len(value["s"])),
-                      *value["s"], str(len(value["t"])), *value["t"]])
+        lines.extend([case["id"], case["candidate"],
+                      *wire_vector(value["s"]), *wire_vector(value["t"])])
     return "\n".join(lines) + ("\n" if lines else "")

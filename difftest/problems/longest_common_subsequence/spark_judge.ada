@@ -19,6 +19,7 @@ end Longest_Common_Subsequence;
 with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Text_IO;
+with SPARK.Containers;
 with Longest_Common_Subsequence; use Longest_Common_Subsequence;
 with Candidate_State;
 with Judge_IO;
@@ -26,16 +27,24 @@ procedure Judge is
    use type Usize;
 
    function Read_Vector return Vectors.Vector;
-   --  Decode a length-prefixed sequence of Unicode scalars.
+   --  Decode value-count runs using checked bulk vector appends.
 
    function Read_Vector return Vectors.Vector is
-      Size : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
-      --  Number of scalar values in this sequence.
+      Runs : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+      --  Number of consecutive equal-value groups in this sequence.
       Value : Vectors.Vector;
       --  One-based sequence passed to the original contract.
    begin
-      for I in 1 .. Size loop
-         Vectors.Append (Value, Scalar'Value (Ada.Text_IO.Get_Line));
+      for I in 1 .. Runs loop
+         declare
+            Item : constant Scalar := Scalar'Value (Ada.Text_IO.Get_Line);
+            --  Repeated Unicode scalar value.
+            Count : constant SPARK.Containers.Count_Type :=
+              SPARK.Containers.Count_Type'Value (Ada.Text_IO.Get_Line);
+            --  Number of occurrences in this run.
+         begin
+            Vectors.Append (Value, Item, Count);
+         end;
       end loop;
       return Value;
    end Read_Vector;

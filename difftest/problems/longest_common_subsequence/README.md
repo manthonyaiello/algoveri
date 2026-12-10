@@ -31,6 +31,10 @@ retains both input length bounds and only requires that the returned length
 is at most the shorter input length. Incorrect lengths within that interval
 expose the missing equality.
 
+The native wire encodes each vector as a count of consecutive equal-value runs,
+then a scalar and occurrence count for each run. The judge builds each run with
+SPARKlib's checked bulk `Append`, preserving element order and multiplicity.
+
 Lean Char and SPARK Scalar both exclude surrogates and range from 0 through
 0x10FFFF. Encoding probes put -1, 0xD800, 0xDFFF, 0x110000 and 2^32 into each
 SPARK input list separately. Each probe records its raw list in `spark_input`
