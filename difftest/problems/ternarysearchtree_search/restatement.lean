@@ -16,8 +16,9 @@ theorem keys_membership (t : Node) (s : List Int) : s ∈ keys t ↔ s ∈ view 
   cases t with
   | mk v b l m r =>
     rw [keys.eq_def, view]
-    cases l <;> cases m <;> cases r <;>
-      simp [Node.left, Node.mid, Node.right, Node.val, Node.is_end, keys_membership]
+    cases l <;> cases m <;> cases r <;> cases b <;>
+      simp [Node.left, Node.mid, Node.right, Node.val, Node.is_end,
+        keys_membership, or_assoc]
 termination_by sizeOf t
 
 /-- Require a nonempty key whose first character satisfies the given relation. -/
@@ -50,8 +51,9 @@ theorem valid_equiv (t : Node) : valid t = true ↔ well_formed t := by
   | mk v b l m r =>
     rw [valid.eq_def, well_formed]
     cases l <;> cases m <;> cases r <;>
-      simp [Node.left, Node.mid, Node.right, Node.val, valid_equiv,
-        keys_membership, headBound, and_assoc]
+      simp only [Node.left, Node.mid, Node.right, Node.val, Bool.and_eq_true,
+        decide_eq_true_eq, Bool.not_eq_true, valid_equiv,
+        keys_membership, headBound, and_assoc, true_and, and_true]
 termination_by sizeOf t
 
 /-- Decide root validity, pruning and the byte range of every key element. -/
