@@ -20,7 +20,7 @@ theorem valid_equiv : (t : Node) → (valid t = true ↔ is_segment_tree t)
     rw [is_segment_tree]
     cases l with
     | none =>
-      cases r <;> simp [valid, Node.low, Node.high, Node.val, Node.left, Node.right]
+      cases r <;> simp [valid, Node.low, Node.high, Node.val, Node.left, Node.right, and_assoc]
     | some left =>
       cases r with
       | none => simp [valid, Node.low, Node.high, Node.val, Node.left, Node.right]
