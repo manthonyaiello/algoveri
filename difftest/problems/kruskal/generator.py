@@ -11,7 +11,11 @@ DESCRIPTION = {
     "Vector lengths map to Index'Base. Directed adjacency and undirected selected-edge "
     "connectivity are preserved. Lean's pair-based simplicity permits repeated identical "
     "adjacency pairs; SPARK's target uniqueness rejects them. The unchanged Lean "
-    "well_formed definition is at lines 14-19, SPARK Well_Formed at lines 82-93. "
+    "well_formed definition is at lines 13-18, SPARK Well_Formed at lines 74-82. "
+    "Verus lines 27-32 and Dafny lines 28-34 also require distinct targets at "
+    "distinct indices. The counterexample i007-c00 has adjacency "
+    "[[(1,1),(1,1)],[(0,1)]] and candidate [(0,1,1)]: Lean accepts its Pre "
+    "and Post while SPARK rejects Pre. All disagreements share this input. "
     "Tree cases execute Kruskal_MST and Lemma_Optimal against every enumerated "
     "spanning-tree competitor, including repeated triples. Graph-path and tree-path "
     "cases test the corresponding Skolem witness contract against its original "
@@ -148,7 +152,7 @@ def generate(seed=235):
                    (graph([[], []]), "pre-connected"),
                    (graph([[(0, -100001)]]), "pre-weight-low"),
                    (graph([[(0, 100001)]]), "pre-weight-high"),
-                   (graph([[]] * 100001), "pre-size"),
+                   (graph([[((u + 1) % 100001, 0)] for u in range(100001)]), "pre-size"),
                    (graph([[(2**64, 0)]]), "machine-target"),
                    (graph([[(0, -(2**63)-1)]]), "machine-weight-low"),
                    (graph([[(0, 2**63)]]), "machine-weight-high")])
