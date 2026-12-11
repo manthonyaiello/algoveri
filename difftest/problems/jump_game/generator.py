@@ -10,7 +10,10 @@ DESCRIPTION = {
     "at accepted lengths at most eight; Boolean candidates have no machine exclusions. "
     "Precondition near-misses independently violate nonemptiness (empty vector), "
     "length (10001 zero elements), and the element bound (10001). "
-    "Their postconditions are skipped by both judges.",
+    "Their postconditions are skipped by both judges. The SPARK adapter checks "
+    "true candidates through an enumerated witness and false candidates through "
+    "every valid increasing path. The Boolean result is varied; witness-path "
+    "fields are selected from that enumeration rather than independently mutated.",
     "control": "The weakened control keeps Can_Jump's original Pre but omits "
     "the Witness_Path and Lemma_Reachable contract checks.",
 }

@@ -5,6 +5,7 @@ package Candidate_State is
    Path_Value : Jump_Game.Paths.Sequence with Ghost;
    --  Enumerated witness returned by the judge-side body.
 end Candidate_State;
+--  Share the candidate and finite path certificate with the judge-side bodies.
 
 with Candidate_State;
 with Judge_IO;
@@ -14,16 +15,19 @@ package body Jump_Game is
       Judge_IO.Entered := True;
       return Candidate_State.Value;
    end Can_Jump;
+   --  Return the candidate after the original input contract is checked.
 
    function Witness_Path (Nums : Vectors.Vector) return Paths.Sequence is
    begin
       return Candidate_State.Path_Value;
    end Witness_Path;
+   --  Return the enumerated certificate for the original witness postcondition.
 
    procedure Lemma_Reachable (Nums : Vectors.Vector; Path : Paths.Sequence) is
    begin
       null;
    end Lemma_Reachable;
+   --  Subject each valid path to the original reachability postcondition.
 end Jump_Game;
 
 with Ada.Command_Line;
