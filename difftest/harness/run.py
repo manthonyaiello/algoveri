@@ -86,15 +86,16 @@ def save(path, state):
     temporary.replace(path)
 
 
-def cost(record, step, seconds, size):
+def cost(record, step, seconds, size, tick=157):
     """Write measured steps over ten seconds through the cost ledger command."""
     if seconds is None or seconds < 10 or record.get("cost_logged"):
         return
-    result = command(["cost-row", "-r", "algoveri", "tick-157:gate", size + "; " + step, str(seconds)])
+    ledger_step = f"tick-{tick}:gate"
+    result = command(["cost-row", "-r", "algoveri", ledger_step, size + "; " + step, str(seconds)])
     if result.returncode:
         raise RuntimeError("cost-row failed: " + result.stderr.strip())
     record["cost_logged"] = True
-    record["cost_step"] = "tick-157:gate"
+    record["cost_step"] = ledger_step
 
 
 def library_payload(path):
@@ -191,6 +192,7 @@ def run(args):
     started = time.monotonic()
     state = json.loads(args.state.read_text()) if args.state.exists() else {
         "schema": 1, "problem": args.problem, "seed": args.seed, "jobs": {}, "steps": []}
+    state.setdefault("tick", getattr(args, "tick", 157))
     if (state["problem"], state["seed"]) != (args.problem, args.seed):
         raise ValueError("checkpoint problem or seed differs")
     head = provenance()
@@ -199,9 +201,9 @@ def run(args):
     for key, attempts in state["jobs"].items():
         for attempt in attempts:
             result = attempt.get("result", {})
-            cost(result, key, result.get("action_wall_seconds"), "1 action")
+            cost(result, key, result.get("action_wall_seconds"), "1 action", state["tick"])
     for step in state["steps"]:
-        cost(step, step["phase"], step["wall_seconds"], "1 orchestration")
+        cost(step, step["phase"], step["wall_seconds"], "1 orchestration", state["tick"])
     save(args.state, state)
     if args.phase == "smoke":
         items = [("lean", 0, True), ("spark", 0, True)]
@@ -270,7 +272,7 @@ def run(args):
                     or str(result.get("revision")).split(".")[0] != major
                 ):
                     result.update(status="environment_error")
-                cost(result, key, result.get("action_wall_seconds"), "1 action")
+                cost(result, key, result.get("action_wall_seconds"), "1 action", state["tick"])
                 save(args.state, state)
         statuses = {key: state["jobs"][key][-1].get("result", {}).get("status") for key in keys}
         for key in keys:
@@ -285,7 +287,7 @@ def run(args):
                 "submitted_actions": submitted}
         state["steps"].append(step)
         save(args.state, state)
-        cost(step, args.phase, step["wall_seconds"], f"{submitted} actions; {len(keys)} items")
+        cost(step, args.phase, step["wall_seconds"], f"{submitted} actions; {len(keys)} items", state["tick"])
         save(args.state, state)
 
 
@@ -307,7 +309,8 @@ def compare(cases, arms):
             continue
         if reference["pre"] is not True:
             raise ValueError("generator produced an input outside the Lean precondition")
-        if reference["post"] != (case["candidate"] == case["correct"]):
+        expected_post = case.get("expected_post", case["candidate"] == case["correct"])
+        if type(expected_post) is not bool or reference["post"] != expected_post:
             raise ValueError("generator's oracle disagrees with Lean: " + case_id)
         for arm, destination in (("spark", disagreements), ("control", controls)):
             other = indexed[arm][case_id]
@@ -372,7 +375,7 @@ def gate_record(cases, evidence, summary):
             "head_sha": record.get("head_sha"), "wall_seconds": wall, "deadline_seconds": limit,
             "designed_deadline_seconds": 300, "missed_designed_deadline": bool(missed),
             "measurement_known": known, "current_head": record.get("head_sha") == head,
-            "driver": item.get("driver", "legacy/unrecorded"), "deadline_reason": item.get("deadline_reason")})
+            "driver": item.get("driver") or "legacy/unrecorded", "deadline_reason": item.get("deadline_reason")})
     current_misses = [record for record in attempt_deadlines if record["current_head"] and record["missed_designed_deadline"]]
     historical_misses = [record for record in attempt_deadlines if not record["current_head"] and record["missed_designed_deadline"]]
     if current_misses:
@@ -458,19 +461,69 @@ def compare_runs(cases, arms, evidence, current_head):
     return comparisons
 
 
+def compare_baseline(cases, arms, baseline, current_head):
+    """Compare all current verdicts with a retained committed population and verdict set."""
+    if baseline["cases"] != cases or set(baseline["verdicts"]) != set(arms):
+        raise ValueError("baseline population or arms differ")
+    evidence = [{"arm": arm, "shard": 0, "smoke": False,
+                 "result": {"status": "pass", "head_sha": baseline["head_sha"], "verdicts": records}}
+                for arm, records in baseline["verdicts"].items()]
+    for records in baseline["verdicts"].values():
+        verify_ids(cases, records)
+    comparisons = compare_runs(cases, arms, evidence, current_head)
+    if len(comparisons) != 1:
+        raise ValueError("baseline must precede the execution head")
+    return {**comparisons[0], "committed_baseline_sha256": baseline["sha256"]}
+
+
+def toolchain_lines(evidence):
+    """Render only versions, invocations and compiler flags present in recorded attempts."""
+    lines = set()
+    for item in evidence:
+        result = item.get("result", {})
+        environment = f"{result.get('environment', 'unrecorded')}@{result.get('revision', 'unrecorded')}"
+        if result.get("lean_version"):
+            invocation = " ".join(result.get("lean_command", [])) or "unrecorded invocation"
+            lines.add(f"Lean: {result['lean_version']}; Mathlib {result.get('mathlib_version', 'unrecorded')}; "
+                      f"`{invocation}`; resolved `{environment}`.")
+        if result.get("toolchain"):
+            flags = " ".join(result.get("compile_flags", [])) or "unrecorded flags"
+            lines.add(f"SPARK: {result['toolchain']}; SPARKlib {result.get('sparklib_version', 'unrecorded')}; "
+                      f"`{flags}`; resolved `{environment}`.")
+    return sorted(lines) or ["Tool versions and compile flags are unrecorded in the supplied evidence."]
+
+
+def tree_observations(cases, arms):
+    """Measure null-output and negative-value decisions without treating type bounds as Pre failures."""
+    if not cases or cases[0].get("problem") != "bst_insert":
+        return {}
+    indexed = {arm: {v["id"]: v for v in records} for arm, records in arms.items()}
+    empty = [c for c in cases if c["candidate"] is None]
+    negative = [c for c in cases if int(c["input"]["v"]) < 0]
+    return {"empty_candidates": len(empty),
+            "empty_accepted_by_lean": sum(indexed["lean"][c["id"]].get("post") is True for c in empty),
+            "empty_accepted_by_spark": sum(indexed["spark"][c["id"]].get("post") is True for c in empty),
+            "negative_v_inputs": len({c["input_index"] for c in negative}),
+            "negative_v_cases": len(negative),
+            "negative_v_lean_pre_accepted": sum(indexed["lean"][c["id"]].get("pre") is True for c in negative),
+            "negative_v_spark_excluded": sum(bool(indexed["spark"][c["id"]].get("bounds")) for c in negative)}
+
+
 def report(args):
     """Regenerate complete portable results and the human-readable evidence report."""
     if args.results:
         data = json.loads(args.results.read_text())
         cases, arms, evidence = data["cases"], data["verdicts"], data["evidence"]
-        state = {"problem": data["problem"], "seed": data["seed"], "steps": data["steps"]}
+        state = {"problem": data["problem"], "seed": data["seed"], "steps": data["steps"],
+                 "tick": data.get("tick", 157)}
         jobs = {}
     else:
         state = json.loads(args.state.read_text())
         cases = list(adapter(state["problem"]).generate(state["seed"]))
         arms = {arm: [] for arm in ("lean", "spark", "control")}
         evidence = []
-        data = {"retained_evidence": []}
+        data = {"retained_evidence": [],
+                "problem_description": getattr(adapter(state["problem"]), "DESCRIPTION", {})}
         jobs = state["jobs"]
     for key, attempts in jobs.items():
         for number, attempt in enumerate(attempts, 1):
@@ -522,9 +575,24 @@ def report(args):
             "identical": before.stdout.encode() == after}
     gate = gate_record(cases, evidence, summary)
     comparisons = compare_runs(cases, arms, evidence, gate["head_sha"])
+    baseline_path = getattr(args, "baseline_results", None)
+    if baseline_path and not args.results:
+        raw = baseline_path.read_bytes()
+        prior = json.loads(raw)
+        if prior["problem"] != state["problem"]:
+            raise ValueError("baseline problem differs")
+        data["baseline"] = {"sha256": digest(raw), "head_sha": prior["gate"]["head_sha"],
+                            "cases": prior["cases"], "verdicts": prior["verdicts"]}
+    if data.get("baseline"):
+        comparison = compare_baseline(cases, arms, data["baseline"], gate["head_sha"])
+        comparisons.append(comparison)
+        if comparison["differing"]:
+            gate["failures"].append("verdicts differ from the committed baseline")
+            gate["passed"] = False
     output = {**data, "schema": 4, "problem": state["problem"], "seed": state["seed"],
               "cases": cases, "verdicts": arms, **summary, "evidence": evidence,
-              "steps": state["steps"], "gate": gate, "run_comparisons": comparisons}
+              "steps": state["steps"], "tick": state.get("tick", 157), "gate": gate,
+              "run_comparisons": comparisons, "tree_observations": tree_observations(cases, arms)}
     args.output.mkdir(parents=True, exist_ok=True)
     save(args.output / "results.json", output)
     lines = ["# " + state["problem"].replace("_", " ").capitalize() + " differential testing", "",
@@ -543,12 +611,11 @@ def report(args):
              "Resolved batch environments: " + ", ".join(f"`{name}`" for name in gate["environments"]) + ".", "",
              "Complete cases, separate pre/post verdicts, every disagreement and every scalar "
              "bound exclusion are in [results.json](results.json). This file is generated by the report command.", "",
-             "Lean/Mathlib 4.36.0 runs through `lean --run` on `lean@1`. "
-             "SPARK uses `fsf@5` and SPARKlib 16.1.0, with `-gnat2022 -gnata -gnato`.",
-             "Lean position i maps to vector index i + 1; the boundary remains zero-based. "
-             "Lean Int maps to Int32; result Nat maps to Natural. "
-             "Machine bounds following Verus are exclusions, rather than disagreements.", "",
-             "The weakened control keeps the precondition and boundary-size clause, dropping both partition clauses.", "",
+             *toolchain_lines(evidence), "",
+             output.get("problem_description", {}).get("representation", "Representation description unrecorded."), "",
+             output.get("problem_description", {}).get("control", "Control description unrecorded."), "",
+             "JSON-only replay recomputes comparisons and gate checks from supplied records. "
+             "It trusts those records; it does not authenticate provenance or execute the judges.", "",
              "## Gate evidence", "", "| Item | Result | Head | Clean | Environment | Wall seconds |",
              "|---|---|---|---|---|---:|"]
     for item in evidence:
@@ -566,7 +633,7 @@ def report(args):
     lines += ["", "## Seeded control example", "", "```json", json.dumps(first, indent=2), "```",
               "", "## Timing and scope", "",
               "Each action and orchestration step records wall seconds in results.json; "
-              "steps over ten seconds have `tick-157:gate` ledger rows, with the item name in the size field. "
+              f"steps over ten seconds have `tick-{output['tick']}:gate` ledger rows, with the item name in the size field. "
               "The smoke evidence below lists the recorded contract decisions and error controls. "
               "The [earlier Lean baseline](../../lean_baseline/results.md) is a separate run. "
               "Finite test cases establish the reported observations, rather than universal equivalence of the two languages."]
@@ -599,10 +666,10 @@ def report(args):
               "|---|---:|---:|---|"]
     for shard in gate["shards"]:
         lines.append(f"| {shard['item']} | {shard['wall_seconds']} | {shard['deadline_seconds']} | {shard['within_deadline']} |")
-    lines += ["", "## Every action attempt", "", "| Item | Attempt | Head | Wall seconds | Actual deadline | Missed designed 300 s |",
-              "|---|---:|---|---:|---:|---|"]
+    lines += ["", "## Every action attempt", "", "| Item | Attempt | Head | Driver | Wall seconds | Actual deadline | Missed designed 300 s |",
+              "|---|---:|---|---|---:|---:|---|"]
     for attempt in gate["attempt_deadlines"]:
-        lines.append(f"| {attempt['item']} | {attempt['attempt']} | {attempt['head_sha']} | {attempt['wall_seconds']} | "
+        lines.append(f"| {attempt['item']} | {attempt['attempt']} | {attempt['head_sha']} | {attempt['driver']} | {attempt['wall_seconds']} | "
                      f"{attempt['deadline_seconds']} | {attempt['missed_designed_deadline']} |")
     lines += ["", "## Prior-run verdict comparison", ""]
     for comparison in comparisons:
@@ -614,6 +681,18 @@ def report(args):
             lines += ["", "```json", json.dumps(comparison["differences"], indent=2), "```"]
     if gate["failures"]:
         lines += ["", "## Gate failures", ""] + ["- " + problem for problem in gate["failures"]]
+    observations = output["tree_observations"]
+    if observations:
+        lines += ["", "## Tree contract observations", "",
+                  "Dafny additionally requires v >= 0. In SPARK, v and stored values use U64; "
+                  "the original Pre is Is_Bst(T). Negative values are representation exclusions.",
+                  f"Negative-v inputs: {observations['negative_v_inputs']}; cases: {observations['negative_v_cases']}; "
+                  f"Lean Pre accepted: {observations['negative_v_lean_pre_accepted']}; "
+                  f"SPARK excluded by bounds: {observations['negative_v_spark_excluded']}.",
+                  "The insertion view equality requires v to belong to the result view, implying a nonempty result. "
+                  f"Empty candidates: {observations['empty_candidates']}; accepted by Lean: "
+                  f"{observations['empty_accepted_by_lean']}; accepted by SPARK: {observations['empty_accepted_by_spark']}. "
+                  "The population's full pre/post comparisons above report any separation."]
     (args.output / "results.md").write_text("\n".join(lines) + "\n")
     print(json.dumps({key: len(summary[key]) for key in
                       ("disagreements", "control_disagreements", "machine_bounds")}))
@@ -626,10 +705,12 @@ def main():
     parser.add_argument("phase", choices=["smoke", "batch", "tests", "report", "worker"])
     parser.add_argument("--problem", default="binary_search")
     parser.add_argument("--seed", type=int, default=157)
+    parser.add_argument("--tick", type=int, default=157, help="Issue number for cost ledger attribution")
     parser.add_argument("--state", type=Path)
     parser.add_argument("--sparklib", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--results", type=Path, help="Regenerate reports solely from portable committed evidence")
+    parser.add_argument("--baseline-results", type=Path, help="Retain and compare committed cases and all arm verdicts")
     parser.add_argument("--reuse-reason", type=Path, help="Document why changed failure handling preserves successful batch results")
     parser.add_argument("--base", default="78e16e9ee9076021e863ff41bac1de30ca2e39c8")
     parser.add_argument("--arm", choices=list(TOOLS))
