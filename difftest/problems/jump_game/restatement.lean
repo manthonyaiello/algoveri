@@ -45,7 +45,7 @@ theorem path_ordered (path nums : List Nat) (h : is_valid_jump_path path nums) :
 /-- Every bounded increasing list occurs in the corresponding consecutive range. -/
 theorem bounded_sublist (n a : Nat) (path : List Nat)
     (ho : path.Pairwise (· < ·))
-    (hb : ∀ x ∈ path, a ≤ x ∧ x < a + n) : path <+ List.range' a n := by
+    (hb : ∀ x ∈ path, a ≤ x ∧ x < a + n) : path.Sublist (List.range' a n) := by
   induction n generalizing a path with
   | zero =>
     cases path with
@@ -84,7 +84,7 @@ theorem path_enumerated (path nums : List Nat) (h : is_valid_jump_path path nums
     have hv : path[i] < nums.length := by
       rw [List.getElem_eq_getD 0]
       exact h.2.2.2.1 i hi
-    exact ⟨Nat.zero_le _, hv⟩
+    simpa only [Nat.zero_add] using And.intro (Nat.zero_le path[i]) hv
   simpa [List.range_eq_range'] using bounded_sublist nums.length 0 path (path_ordered path nums h) hb
 
 /-- Decide reachability by enumerating all increasing paths. -/
