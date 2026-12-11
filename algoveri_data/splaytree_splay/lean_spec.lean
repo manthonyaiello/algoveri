@@ -23,9 +23,7 @@ def is_bst (t : SplayTree) : Prop :=
     is_bst r
 termination_by sizeOf t
 decreasing_by
-  all_goals
-    simp_all
-    omega
+  all_goals simp_all
 
 def val (t : SplayTree) : Option Int :=
   match t with | node v _ _ => some v | empty => none
