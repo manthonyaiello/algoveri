@@ -1,0 +1,140 @@
+"""Generate weighted graphs and candidate distance vectors deterministically."""
+
+import json
+import random
+
+
+DESCRIPTION = {
+    "representation": "Vertices map from Lean Nat to Usize, weights and distances from Int to I64; "
+                      "adjacency and result lengths use Natural. Repeated adjacency pairs retain multiplicity.",
+    "control": "The weakened variant retains the original input predicate and output length, "
+               "omitting path attainment, minimality and unreachability checks.",
+}
+
+
+def accepted(graph, start):
+    """Evaluate the original finite input clauses independently of Lean."""
+    return (start < len(graph) <= 100000
+            and all(0 <= v < len(graph) and 0 <= w <= 100000 for row in graph for v, w in row)
+            and all(all(v != x or w == z for v, w in row for x, z in row) for row in graph))
+
+
+def distances(graph, start):
+    """Compute shortest distances using bounded relaxation on nonnegative graphs."""
+    result = [None] * len(graph)
+    result[start] = 0
+    for _ in graph:
+        for u, row in enumerate(graph):
+            if result[u] is not None:
+                for v, w in row:
+                    value = result[u] + w
+                    if result[v] is None or value < result[v]:
+                        result[v] = value
+    return [None if d is None else str(d) for d in result]
+
+
+def encoded_input(graph, start):
+    """Preserve adjacency order and repeated pairs in decimal-string JSON."""
+    return {"graph": [[[str(v), str(w)] for v, w in row] for row in graph], "start": str(start)}
+
+
+def smoke_cases():
+    """Exercise both predicate failures, malformed distances and recovery."""
+    valid = encoded_input([[], []], 0)
+    correct = ["0", None]
+    return [{"id": "smoke-accept", "input": valid, "candidate": correct},
+            {"id": "smoke-post", "input": valid, "candidate": ["1", None]},
+            {"id": "smoke-pre", "input": encoded_input([[]], 1), "candidate": ["0"]},
+            {"id": "smoke-malformed", "input": valid, "candidate": ["invalid", None]},
+            {"id": "smoke-after-malformed", "input": valid, "candidate": correct},
+            {"id": "smoke-ambient", "input": valid, "candidate": correct}]
+
+
+def generate(seed=232):
+    """Yield eighty graph inputs with contract-directed candidate mutations."""
+    fixtures = [([[]], 0, "singleton"), ([[], []], 0, "unreachable"),
+                ([[(1, 1)], []], 0, "edge"), ([[(1, 0)], [(0, 0)]], 0, "zero-cycle"),
+                ([[(1, 1), (2, 1)], [(2, 0)], []], 0, "equal-paths"),
+                ([[(1, 1), (2, 1)], [(2, 1)], []], 0, "longer-attained-path"),
+                ([[(0, 100000)]], 0, "weight-upper-bound"),
+                ([[(1, 1), (1, 1)], []], 0, "identical-duplicate"),
+                ([[(1, 0), (1, 1)], []], 0, "conflicting-duplicate"),
+                ([[(1, 0)]], 0, "target-out-of-range"),
+                ([[]], 1, "start-out-of-range"), ([], 0, "empty"),
+                ([[(0, -1)]], 0, "negative-weight"),
+                ([[(0, 100001)]], 0, "weight-too-large"),
+                ([[(0, -(2**63) - 1)]], 0, "weight-below-I64"),
+                ([[(2**64, 0)]], 0, "target-above-Usize"),
+                ([[]] * 100001, 0, "size-too-large"),
+                ([[]], 2**64, "start-above-Usize"),
+                ([[(0, 2**63)]], 0, "weight-above-I64")]
+    rng = random.Random(seed)
+    inputs = list(fixtures)
+    for _ in range(80 - len(fixtures)):
+        size = rng.randrange(1, 4)
+        graph = [[(v, rng.randrange(2)) for v in range(size) if rng.random() < 0.35]
+                 for _ in range(size)]
+        inputs.append((graph, rng.randrange(size), "generated"))
+    for index, (graph, start, tag) in enumerate(inputs):
+        pre = accepted(graph, start)
+        correct = distances(graph, start) if pre else []
+        candidates = [(correct, "correct")]
+        if pre:
+            candidates.extend([(correct[:-1], "length-short"), (correct + [None], "length-long")])
+            for v, value in enumerate(correct):
+                wrong = list(correct)
+                wrong[v] = None if value is not None else "0"
+                candidates.append((wrong, "attainment-or-unreachable"))
+                if value is not None:
+                    for delta in (-1, 1):
+                        wrong = list(correct)
+                        wrong[v] = str(int(value) + delta)
+                        candidates.append((wrong, "distance-neighbor"))
+            for value in (-(2**63) - 1, 2**63):
+                wrong = list(correct)
+                wrong[start] = str(value)
+                candidates.append((wrong, "distance-outside-I64"))
+        unique = {}
+        for candidate, kind in candidates:
+            unique.setdefault(json.dumps(candidate), (candidate, []))[1].append(kind)
+        for number, (candidate, tags) in enumerate(unique.values()):
+            yield {"schema": 1, "problem": "dijkstra", "id": f"i{index:03d}-c{number}",
+                   "input_index": index, "seed": seed, "input": encoded_input(graph, start),
+                   "candidate": candidate, "correct": correct, "expected_pre": pre,
+                   "expected_post": candidate == correct, "tags": [tag, *tags]}
+
+
+def machine_bounds(case, bounds):
+    """List out-of-range vertices, weights, distances and container lengths."""
+    data = case["input"]
+    fields = [("input.start", int(data["start"]), "Usize"),
+              ("input.graph.length", len(data["graph"]), "Natural"),
+              ("candidate.length", len(case["candidate"]), "Natural")]
+    for u, row in enumerate(data["graph"]):
+        fields.append((f"input.graph[{u}].length", len(row), "Natural"))
+        for i, (v, w) in enumerate(row):
+            fields.extend([(f"input.graph[{u}][{i}][0]", int(v), "Usize"),
+                           (f"input.graph[{u}][{i}][1]", int(w), "I64")])
+    fields.extend((f"candidate[{i}]", int(d), "I64")
+                  for i, d in enumerate(case["candidate"]) if d is not None)
+    return [{"field": field, "value": str(value), "type": kind,
+             "first": str(bounds[kind][0]), "last": str(bounds[kind][1])}
+            for field, value, kind in fields if not bounds[kind][0] <= value <= bounds[kind][1]]
+
+
+def encode_spark(cases):
+    """Frame graph rows and optional distance candidates for one-case native processes."""
+    lines = []
+    for case in cases:
+        data = case["input"]
+        lines.extend([case["id"], data["start"], str(len(data["graph"]))])
+        for row in data["graph"]:
+            lines.append(str(len(row)))
+            for v, w in row:
+                lines.extend([v, w])
+        lines.append(str(len(case["candidate"])))
+        for d in case["candidate"]:
+            lines.append("N" if d is None else "S")
+            if d is not None:
+                lines.append(d)
+    return "\n".join(lines) + ("\n" if lines else "")
