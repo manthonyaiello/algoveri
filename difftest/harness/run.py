@@ -113,7 +113,7 @@ def library_payload(path):
     return base64.b64encode(buffer.getvalue()).decode()
 
 
-def submit(args, arm, shard, smoke, payload, case_ids=None):
+def submit(args, arm, shard, smoke, payload, case_ids=None, no_cache=False):
     """Submit an unpinned detached action, reserving exactly one CPU."""
     argv = ["python3", "-m", "difftest.harness.run", "worker", "--problem", args.problem,
             "--arm", arm, "--shard", str(shard), "--seed", str(args.seed),
@@ -126,8 +126,11 @@ def submit(args, arm, shard, smoke, payload, case_ids=None):
         argv = ["sh", "-c", 'set -eu; printf %s "$@" | base64 -d | tar -xz; '
                 'exec ' + shlex.join(argv),
                 "payload", *[payload[i:i + 60000] for i in range(0, len(payload), 60000)]]
-    result = command(["grid", "job", "run", "--tools", TOOLS[arm], "--up-to", "1",
-                      "--timeout", str(args.action_deadline), "--detach", "--", *argv])
+    grid_args = ["grid", "job", "run", "--tools", TOOLS[arm], "--up-to", "1",
+                 "--timeout", str(args.action_deadline), "--detach"]
+    if no_cache:
+        grid_args.append("--no-cache")
+    result = command([*grid_args, "--", *argv])
     match = re.search(r"^job-[a-f0-9-]+$", result.stdout, re.MULTILINE)
     if result.returncode or not match:
         raise RuntimeError("submission failed; prior jobs retained: " + result.stderr.strip())
@@ -152,7 +155,10 @@ def collect(job):
                 "reapi_status_code": record.get("status_code"),
                 "exit_code": record.get("exit_code")}
     if not record.get("collected"):
-        portable.update(status="uncollected", cause=result.stderr)
+        lost = result.returncode == 125 and "operation is gone" in result.stderr
+        portable.update(status="operation_lost" if lost else "uncollected", cause=result.stderr)
+        if lost:
+            portable["collection_exit_code"] = result.returncode
     elif result.returncode or record.get("exit_code") or record.get("status_code"):
         portable.update(status="action_error", stdout=result.stdout, stderr=result.stderr)
     else:
@@ -227,19 +233,22 @@ def run(args):
             keys.append(key)
             attempts = state["jobs"].setdefault(key, [])
             retry_ids = None
+            lost_retry = False
             full_rerun = args.phase == "batch" and args.rerun_batch and arm != "tests"
             if key in args.retry or (full_rerun and attempts):
                 status = attempts[-1].get("result", {}).get("status") if attempts else None
+                lost_retry = status == "operation_lost"
                 changed = attempts and attempts[-1].get("sources") != sources(args.problem, arm)
-                if status in {None, "uncollected"} or (status == "pass" and not changed and not full_rerun):
-                    raise ValueError("retry requires failure or changed source inputs: " + key)
+                if status in {None, "uncollected"} or (status == "pass" and not changed and not full_rerun and not smoke):
+                    raise ValueError("retry requires failure, changed source inputs or a smoke item: " + key)
                 if not full_rerun:
                     retry_ids = retry_cases(attempts, status)
             elif attempts:
                 if attempts[-1].get("result", {}).get("status") == "pass" and not sources_match(attempts[-1], args.problem):
                     raise ValueError("source inputs changed; explicitly retry " + key)
                 continue
-            job = submit(args, arm, shard, smoke, payload, retry_ids)
+            job = submit(args, arm, shard, smoke, payload, retry_ids,
+                         no_cache=lost_retry or (smoke and key in args.retry))
             submitted += 1
             attempts.append({"job_id": job, "arm": arm, "shard": shard, "smoke": smoke,
                              "submission": head, "selector": TOOLS[arm],
@@ -298,6 +307,7 @@ def compare(cases, arms):
     indexed = {arm: {v["id"]: v for v in records} for arm, records in arms.items()}
     disagreements, controls, bounds, errors = [], [], [], []
     tested_inputs, rejected_inputs = set(), set()
+    lean_rejected_inputs, lean_rejected_cases = set(), 0
     for case in cases:
         case_id = case["id"]
         for arm in arms:
@@ -307,11 +317,16 @@ def compare(cases, arms):
         reference = indexed["lean"][case_id]
         if reference.get("error"):
             continue
-        if reference["pre"] is not True:
-            raise ValueError("generator produced an input outside the Lean precondition")
-        expected_post = case.get("expected_post", case["candidate"] == case["correct"])
-        if type(expected_post) is not bool or reference["post"] != expected_post:
-            raise ValueError("generator's oracle disagrees with Lean: " + case_id)
+        expected_pre = case.get("expected_pre", True)
+        if type(expected_pre) is not bool or reference["pre"] != expected_pre:
+            raise ValueError("generator's precondition oracle disagrees with Lean: " + case_id)
+        if reference["pre"]:
+            expected_post = case["expected_post"] if "expected_post" in case else case["candidate"] == case["correct"]
+            if type(expected_post) is not bool or reference["post"] != expected_post:
+                raise ValueError("generator's oracle disagrees with Lean: " + case_id)
+        else:
+            lean_rejected_inputs.add(case.get("input_index", case_id))
+            lean_rejected_cases += 1
         for arm, destination in (("spark", disagreements), ("control", controls)):
             other = indexed[arm][case_id]
             if other.get("error"):
@@ -320,12 +335,14 @@ def compare(cases, arms):
                 if arm == "spark":
                     bounds.append({"id": case_id, "bounds": other["bounds"]})
                 continue
-            if arm == "spark":
+            if arm == "spark" and reference["pre"]:
                 input_id = case.get("input_index", case_id)
                 tested_inputs.add(input_id)
                 if other["pre"] is False:
                     rejected_inputs.add(input_id)
-            if reference["pre"] != other["pre"] or reference["post"] != other["post"]:
+            if reference["pre"] != other["pre"]:
+                destination.append({"id": case_id, "predicate": "pre", "lean": reference, arm: other})
+            elif reference["pre"] and reference["post"] != other["post"]:
                 destination.append({"id": case_id, "lean": reference, arm: other})
     caught = any(record["lean"]["pre"] and record["control"]["pre"]
                  and record["lean"]["post"] is False and record["control"]["post"] is True
@@ -333,7 +350,9 @@ def compare(cases, arms):
     return {"disagreements": disagreements, "control_disagreements": controls,
             "machine_bounds": bounds, "control_caught": caught, "case_errors": errors,
             "representable_inputs_tested": len(tested_inputs),
-            "representable_inputs_rejected_by_spark_pre": len(rejected_inputs)}
+            "representable_inputs_rejected_by_spark_pre": len(rejected_inputs),
+            **({"lean_pre_rejected_inputs": len(lean_rejected_inputs),
+                "lean_pre_rejected_cases": lean_rejected_cases} if lean_rejected_cases else {})}
 
 
 def portable(value):
@@ -364,9 +383,20 @@ def gate_record(cases, evidence, summary):
     if len(batch) != len(keys) or len(heads) != 1 or not heads[0]:
         problems.append("full batch did not run at one head")
     head = heads[0] if len(heads) == 1 else None
+    total_arms = {arm for record in batch for arm in record.get("total_precondition_arms", [])}
+    for key in keys:
+        if key.rsplit("-", 1)[0] in total_arms:
+            records = merged_records([item for item in evidence if item["item"] == key])
+            rejected = [record["id"] for record in records if record.get("pre") is False]
+            if rejected:
+                problems.append("declared total precondition rejected batch cases in " + key + ": " + ", ".join(rejected))
     attempt_deadlines = []
     for item in evidence:
         record = item.get("result", {})
+        replacement = latest[item["item"]].get("result", {})
+        recovered_lost = (record.get("status") == "operation_lost" and head is not None
+                          and record.get("head_sha") == head and replacement.get("head_sha") == head
+                          and replacement.get("status") == "pass" and replacement.get("clean_worktree") is True)
         wall, limit = record.get("action_wall_seconds"), record.get("action_deadline_seconds")
         known = isinstance(wall, (int, float)) and isinstance(limit, (int, float))
         missed = record.get("reapi_status_code") == 4 or (
@@ -375,13 +405,14 @@ def gate_record(cases, evidence, summary):
             "head_sha": record.get("head_sha"), "wall_seconds": wall, "deadline_seconds": limit,
             "designed_deadline_seconds": 300, "missed_designed_deadline": bool(missed),
             "measurement_known": known, "current_head": record.get("head_sha") == head,
-            "driver": item.get("driver") or "legacy/unrecorded", "deadline_reason": item.get("deadline_reason")})
+            "driver": item.get("driver") or "legacy/unrecorded", "deadline_reason": item.get("deadline_reason"),
+            **({"recovered_operation_lost": True} if recovered_lost else {})})
     current_misses = [record for record in attempt_deadlines if record["current_head"] and record["missed_designed_deadline"]]
     historical_misses = [record for record in attempt_deadlines if not record["current_head"] and record["missed_designed_deadline"]]
     if current_misses:
         problems.append("a current-head attempt missed the designed 300-second deadline")
     for record in attempt_deadlines:
-        if record["current_head"] and not record["measurement_known"]:
+        if record["current_head"] and not record["measurement_known"] and not record.get("recovered_operation_lost"):
             problems.append("missing attempt deadline measurement: " + record["item"])
         if record["current_head"] and record["deadline_seconds"] != 300 and (
             record["driver"] != "difftest.harness.run" or not record["deadline_reason"]
@@ -415,7 +446,9 @@ def gate_record(cases, evidence, summary):
             "post_rejected": sum(value.get("pre") is True and value.get("post") is False for value in records),
             "original_build": record.get("original_build") is not None,
             "non_contract_exception_check": record.get("non_contract_exception_check"),
-            "equivalence_axioms": record.get("equivalence_axioms", [])})
+            "equivalence_axioms": record.get("equivalence_axioms", []),
+            **{name: record[name] for name in ("total_precondition_arms", "precondition_rejection_skipped")
+               if name in record}})
     return {"passed": not problems, "head_sha": head, "clean_worktree": bool(batch) and
             all(record.get("clean_worktree") is True for record in batch),
             "environments": environments, "shards": deadlines, "failures": problems, "smokes": smokes,
@@ -560,6 +593,8 @@ def report(args):
             if result["original_sha256"] != digest(original.read_bytes()):
                 raise ValueError("original spec hash differs: " + key)
     summary = compare(cases, arms)
+    for name in ("lean_pre_rejected_inputs", "lean_pre_rejected_cases"):
+        data.pop(name, None)
     if not any(item["item"] == "tests" and item.get("result", {}).get("status") == "pass" for item in evidence):
         raise ValueError("unit tests missing")
     for records in arms.values():
@@ -595,13 +630,20 @@ def report(args):
               "run_comparisons": comparisons, "tree_observations": tree_observations(cases, arms)}
     args.output.mkdir(parents=True, exist_ok=True)
     save(args.output / "results.json", output)
+    precondition_lines = []
+    if summary.get("lean_pre_rejected_cases"):
+        precondition_lines = [f"Lean Pre rejected: **{summary['lean_pre_rejected_inputs']}** distinct inputs; "
+                              f"**{summary['lean_pre_rejected_cases']}** candidate cases. "
+                              "Only preconditions are compared for these cases.", ""]
+    pre_scope = " Lean-accepted" if summary.get("lean_pre_rejected_cases") else ""
     lines = ["# " + state["problem"].replace("_", " ").capitalize() + " differential testing", "",
              f"Seed: `{state['seed']}`; inputs: {len({c['input_index'] for c in cases})}; candidate cases: {len(cases)}.",
+             *precondition_lines,
              f"Original disagreements: **{len(summary['disagreements'])}**; "
              f"weakened-control disagreements: **{len(summary['control_disagreements'])}**; "
              f"machine-bound cases: **{len(summary['machine_bounds'])}**.", "",
-             f"Representable inputs rejected by SPARK Pre: **{summary['representable_inputs_rejected_by_spark_pre']}** "
-             f"of **{summary['representable_inputs_tested']}** tested representable inputs. "
+             f"Representable{pre_scope} inputs rejected by SPARK Pre: **{summary['representable_inputs_rejected_by_spark_pre']}** "
+             f"of **{summary['representable_inputs_tested']}** tested representable{pre_scope} inputs. "
              f"Case errors: **{len(summary['case_errors'])}**.", "",
              f"Designed 300-second deadline misses across all attempts: "
              f"**{len(gate['current_deadline_misses'])} current**, **{len(gate['historical_deadline_misses'])} historical**. "
@@ -655,6 +697,13 @@ def report(args):
         lines += [f"- {smoke['item']}: {len(smoke['case_ids'])} records; {smoke['accepted']} accepted; "
                   f"{smoke['pre_rejected']} Pre rejections; {smoke['post_rejected']} Post rejections; "
                   f"{len(smoke['error_ids'])} error controls ({', '.join(smoke['error_ids'])})."]
+        if smoke.get("total_precondition_arms"):
+            lines.append("  Problem adapter declares total preconditions for: " + ", ".join(smoke["total_precondition_arms"]) + ".")
+        if smoke.get("precondition_rejection_skipped"):
+            lines.append("  Precondition-rejection smoke skipped for this arm: its precondition is declared total.")
+        elif smoke.get("total_precondition_arms"):
+            lines.append("  This " + smoke["item"].removeprefix("smoke-") +
+                         " arm retains the precondition-rejection smoke.")
         if smoke["original_build"]:
             lines.append("  Original-body compilation recorded successfully.")
         if smoke["equivalence_axioms"]:
@@ -671,6 +720,9 @@ def report(args):
     for attempt in gate["attempt_deadlines"]:
         lines.append(f"| {attempt['item']} | {attempt['attempt']} | {attempt['head_sha']} | {attempt['driver']} | {attempt['wall_seconds']} | "
                      f"{attempt['deadline_seconds']} | {attempt['missed_designed_deadline']} |")
+    if any(attempt.get("recovered_operation_lost") for attempt in gate["attempt_deadlines"]):
+        lines += ["", "Lost operations retried successfully at this head retain their failed status and unknown "
+                  "timings. These unknown measurements do not fail the gate; measured deadline misses still do."]
     lines += ["", "## Prior-run verdict comparison", ""]
     for comparison in comparisons:
         lines += [f"Prior `{comparison['prior_head']}` versus current `{comparison['current_head']}`: "

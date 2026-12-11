@@ -34,6 +34,27 @@ judge contains a runtime fault hook. The SPARK smoke also compiles the
 unchanged original body. A successful smoke is required before a batch.
 If SPARKlib containers cannot build, stop and report that failure.
 
+A problem's `generator.py` may declare a set `TOTAL_PRECONDITION_ARMS` containing
+any of `"lean"`, `"spark"` and `"control"`. For example,
+`TOTAL_PRECONDITION_ARMS = {"lean"}` declares only Lean's input predicate total;
+the SPARK and control arms still require a genuine precondition rejection.
+Use this only when the arm's contract precondition is true for every input in
+its domain. Machine bounds and malformed inputs remain separate checks.
+The worker validates the declaration and omits `smoke-pre` only for a declared
+arm. An adapter may omit that fixture when all its arms declare total
+preconditions. Acceptance, postcondition rejection, malformed-input recovery,
+ambient isolation and both environments' separate exception checks stay mandatory.
+The two environment smokes exercise Lean and original SPARK; a control-arm smoke
+uses the same rules when invoked explicitly through the worker.
+The driver enforces declarations for all three arms against their batch verdicts:
+any `pre: false` from an arm declared total fails the gate, including a control
+verdict. Control declarations therefore assert batch totality; they do not add
+a control smoke to the driver's two environment smokes.
+Action results record `total_precondition_arms` when the set is nonempty;
+a skipped smoke also records `precondition_rejection_skipped: true`.
+The JSON and Markdown smoke summaries retain this evidence. An absent or empty
+declaration preserves the existing smoke requirements and result fields.
+
 The batch queues five disjoint shards of sixteen inputs for each of Lean,
 original SPARK and weakened SPARK, plus a unit-test action: sixteen actions
 with one vCPU each and a 300-second deadline each. All arms are submitted
@@ -47,7 +68,24 @@ reuses finished results. A failed item is retried explicitly with
 `--retry "$failed_item"` on the batch command. Set `failed_item` to an item whose
 latest checkpoint attempt failed or has unfinished cases; the example is
 conditional on such a failure. Multiple `--retry` arguments are allowed.
-A passed item can be retried only when its recorded source inputs have changed.
+A passed batch or unit-test item can be retried only when its recorded source
+inputs have changed. Passed smokes can be rerun at the current clean head with
+`smoke --retry smoke-lean --retry smoke-spark`, including after a rebase or a
+judge-only fix. Both current-head smokes are required by the gate, even when
+their source inputs match an earlier head. Every attempt stays in the checkpoint
+and exported evidence.
+Explicit smoke retries bypass the action cache to request a fresh execution.
+Every lost-operation retry also bypasses it, including batch judge and unit-test
+items, so an unavailable cached operation cannot be selected again.
+A grid collection error reporting a permanently lost operation is recorded as
+`operation_lost` and can be resubmitted with `--retry`; ordinary collection
+transport failures stay pending for collection. Earlier attempts and their
+available measurements remain in the report, including unknown historical
+deadline measurements for operations whose results could not be collected.
+A lost operation with unknown timing does not block the gate after its item
+has a passing retry at the same clean head. The failed attempt and unknown
+measurement remain visible. An unresolved loss, other missing current-head
+measurements, and every measured deadline miss still fail the gate.
 `batch --rerun-batch` explicitly submits all fifteen judge shards at the current
 clean head and retains previous complete runs as prior evidence. The gate requires
 the full batch, both smokes and unit tests to record that same clean execution
@@ -144,6 +182,24 @@ unique `id`, `input_index`, `seed`, an `input` object, `candidate`, `correct`,
 and coverage `tags`. Integer values are decimal strings, preserving unbounded
 Lean values without floating-point conversion. Structured inputs and outputs
 can use JSON objects and arrays.
+
+A case may add Boolean `expected_pre`, defaulting to `true`. Use `false` for
+inputs expected to fail Lean's precondition. The worker still obtains each arm's
+decisions; comparison validates Lean against this oracle, skips the postcondition
+oracle when Lean rejects, and compares only preconditions for that case. A SPARK
+arm accepting such an input is reported as a disagreement with `predicate: "pre"`,
+regardless of its postcondition decision. Rejections by both arms agree.
+Precondition disagreements in either direction carry this predicate label;
+postconditions are compared only when both arms accept the input. Precondition
+differences alone cannot satisfy the seeded wrong-output control.
+The SPARK Pre rejection count and its tested-input denominator include only
+representable inputs accepted by Lean. Matching rejection of a Lean-invalid
+near-miss contributes solely to the separate Lean-rejected counts.
+When Lean rejects cases, results add `lean_pre_rejected_inputs` (distinct
+`input_index` values) and `lean_pre_rejected_cases` (candidate cases), with the
+same counts in Markdown. These fields are omitted when both counts are zero,
+preserving the existing pilot report format. Bounds and case errors remain
+separate from predicate disagreements.
 
 Problems with several valid outputs add Boolean `expected_post`, rather than
 requiring equality with the single illustrative `correct` candidate. The Lean
@@ -283,12 +339,25 @@ Add three files under `difftest/problems/<problem>/` and select it with
    `DiffTest.runJudge`. An original predicate that takes a precondition proof
    is related under that proof. The judge must avoid original sorry-bearing code.
 2. `generator.py`: `generate(seed)` yielding cases with consecutive input
-   indices, `smoke_cases()` yielding IDs `smoke-accept`, `smoke-post`, and
-   `smoke-pre`, error and recovery controls, `machine_bounds(case, bounds)` returning exclusion details, and
-   `encode_spark(cases)` producing the Ada driver's wire format. Smoke verdicts
-   must respectively be `(true,true)`, `(true,false)`, and `(false,null)`;
-   `smoke-malformed` is an error followed by accepted `smoke-after-malformed`.
+   indices, `smoke_cases()` yielding the controls below,
+   `machine_bounds(case, bounds)` returning exclusion details, and
+   `encode_spark(cases)` producing the Ada driver's wire format.
+   `smoke-accept` must return `(true,true)` and `smoke-post` `(true,false)`.
+   Each arm requires `smoke-pre` returning `(false,null)` unless it appears in
+   the optional set `TOTAL_PRECONDITION_ARMS`. The worker omits that case for
+   declared arms; it may be absent from the adapter when both environment-smoke
+   arms declare totality. The gate checks totality against every arm's batch
+   verdicts, including control, and rejects any contrary Pre decision.
+   `smoke-malformed` is an error followed by accepted `smoke-after-malformed`;
    `smoke-ambient` is an additional accepted case for the ambient-variable probe.
+   Both environments' separate exception checks remain required. Rerun passed
+   smokes at the current clean head with
+   `smoke --retry smoke-lean --retry smoke-spark`; all attempts are retained.
+   Cases may specify Boolean `expected_pre` (default `true`). Set it to `false`
+   for near-miss inputs: Lean must reject, its Post oracle is skipped, and a
+   SPARK acceptance is reported as a Pre disagreement. For accepted inputs,
+   `expected_post` or the candidate's equality to `correct` supplies the Post
+   oracle. Lean-rejected inputs and candidate cases are counted separately.
 3. `spark_judge.ada`: the original package's candidate-returning body plus a
    `Judge` procedure, including a weakened control selected by argument
    `control`. Emit `BOUNDS <Int32 first> <Int32 last> <Natural first> <Natural last>`

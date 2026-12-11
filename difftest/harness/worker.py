@@ -30,6 +30,14 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def total_precondition_arms(module):
+    """Validate the adapter's opt-in set of arms with total input predicates."""
+    arms = getattr(module, "TOTAL_PRECONDITION_ARMS", frozenset())
+    if not isinstance(arms, (set, frozenset)) or not arms <= {"lean", "spark", "control"}:
+        raise ValueError("TOTAL_PRECONDITION_ARMS must be a set of lean, spark or control")
+    return arms
+
+
 def checked(argv, directory, payload=None, timeout=240, env=None):
     """Capture a bounded subprocess and preserve diagnostics on failure."""
     result = subprocess.run(argv, cwd=directory, input=payload, text=True,
@@ -291,8 +299,11 @@ def execute(problem, arm, shard, seed, smoke=False, case_ids=None, process_timeo
     """Run one environment smoke or one deterministic shard, returning portable evidence."""
     started = time.monotonic()
     module = adapter(problem)
+    total_arms = total_precondition_arms(module)
     cases = module.smoke_cases() if smoke else [case for case in module.generate(seed)
                                                if case["input_index"] // 16 == shard]
+    if smoke and arm in total_arms:
+        cases = [case for case in cases if case["id"] != "smoke-pre"]
     if case_ids:
         cases = [case for case in cases if case["id"] in case_ids]
         if {case["id"] for case in cases} != set(case_ids):
@@ -302,14 +313,21 @@ def execute(problem, arm, shard, seed, smoke=False, case_ids=None, process_timeo
     else:
         result = spark(problem, cases, arm == "control", smoke)
     if smoke:
+        verify_ids(cases, result["verdicts"])
         actual = {v["id"]: (v["pre"], v["post"]) for v in result["verdicts"] if not v.get("error")}
         errors = {v["id"] for v in result["verdicts"] if v.get("error")}
-        if actual != {"smoke-accept": (True, True), "smoke-post": (True, False),
-                      "smoke-pre": (False, None), "smoke-after-malformed": (True, True),
-                      "smoke-ambient": (True, True)} or errors != {"smoke-malformed"}:
+        expected = {"smoke-accept": (True, True), "smoke-post": (True, False),
+                    "smoke-after-malformed": (True, True), "smoke-ambient": (True, True)}
+        if arm not in total_arms:
+            expected["smoke-pre"] = (False, None)
+        if actual != expected or errors != {"smoke-malformed"}:
             raise RuntimeError("environment smoke failed its contract controls")
         if (result.get("non_contract_exception_check") or {}).get("passed") is not True:
             raise RuntimeError("non-contract exception check was not executed")
+        if arm in total_arms:
+            result["precondition_rejection_skipped"] = True
+    if total_arms:
+        result["total_precondition_arms"] = sorted(total_arms)
     if result.get("unfinished_case_ids"):
         status = "process_incomplete"
     elif result.get("protocol_errors"):
