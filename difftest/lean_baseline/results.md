@@ -78,7 +78,7 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 | segmenttree_modify | sorry_only | 1.569 | 1.645 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | segmenttree_query | sorry_only | 1.48 | 1.563 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | sieve_method | warnings | 2.203 | 2.337 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| splaytree_splay | warnings | 2.48 | 2.604 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
+| splaytree_splay | warnings | 1.32 | 1.442 | 831d19d92dbd68e6b790947b331126c2dab7eb1d | True |
 | stack_pop | warnings | 1.327 | 1.414 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | stack_push | warnings | 2.109 | 2.271 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | string_search_naive | sorry_only | 1.34 | 1.425 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
@@ -91,8 +91,8 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 | trie_delete | sorry_only | 2.296 | 2.452 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | trie_insert | sorry_only | 2.215 | 2.341 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | trie_search | sorry_only | 1.458 | 1.545 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| unionfind_find | warnings | 1.32 | 1.494 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| unionfind_linkroots | warnings | 2.617 | 2.749 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
+| unionfind_find | warnings | 1.343 | 1.517 | f0e8162317f1d233ab4db73b108f16024c7197a1 | True |
+| unionfind_linkroots | warnings | 1.432 | 1.506 | f0e8162317f1d233ab4db73b108f16024c7197a1 | True |
 
 ## Run wall times
 
@@ -103,6 +103,11 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 - batch: 79.684 s; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; submitted 77; collected 77; cost logged: True.
 - batch: 7.283 s; head `4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a`; clean `True`; submitted 5; collected 5; cost logged: under ten seconds.
 - tests: 1.109 s; head `4d9dfe3478c734cbc02a82a09ecf6fd87b8b8e4a`; clean `True`; submitted 1; collected 1; cost logged: under ten seconds.
+- source-refresh-submit: 3.896 s; head `f0e8162317f1d233ab4db73b108f16024c7197a1`; clean `True`; submitted 3; collected 0; cost logged: under ten seconds.
+- batch: 0.405 s; head `f0e8162317f1d233ab4db73b108f16024c7197a1`; clean `True`; submitted 0; collected 3; cost logged: under ten seconds.
+- source-refresh-submit: 1.385 s; head `2200ca6893f6ab44afa98967a015aa740aa09511`; clean `True`; submitted 1; collected 0; cost logged: under ten seconds.
+- source-refresh-submit: 1.89 s; head `831d19d92dbd68e6b790947b331126c2dab7eb1d`; clean `True`; submitted 1; collected 0; cost logged: under ten seconds.
+- batch: 0.628 s; head `831d19d92dbd68e6b790947b331126c2dab7eb1d`; clean `True`; submitted 0; collected 1; cost logged: under ten seconds.
 
 ## Regression checks
 
@@ -1054,6 +1059,62 @@ algoveri_data/splaytree_splay/lean_spec.lean:44:4: warning: declaration uses `so
 algoveri_data/splaytree_splay/lean_spec.lean:65:8: warning: declaration uses `sorry`
 ```
 
+## splaytree_splay: attempt 2
+
+Job `job-f9e128a4-0d05-43a9-b75b-73df9ba0a4eb`; status `elaboration_error`; head `f0e8162317f1d233ab4db73b108f16024c7197a1`; clean `True`; wall 1.405 s; action 1.478 s.
+Prelude: none.
+
+```text
+algoveri_data/splaytree_splay/lean_spec.lean:28:4: error: No goals to be solved
+algoveri_data/splaytree_splay/lean_spec.lean:38:35: warning: Variable name `v` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _v
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/splaytree_splay/lean_spec.lean:47:4: warning: declaration uses `sorry`
+algoveri_data/splaytree_splay/lean_spec.lean:68:8: warning: declaration uses `sorry`
+```
+
+## splaytree_splay: attempt 3
+
+Job `job-740a28ce-a09f-4c45-8a72-b5a320c967f8`; status `elaboration_error`; head `2200ca6893f6ab44afa98967a015aa740aa09511`; clean `True`; wall 1.308 s; action 1.382 s.
+Prelude: none.
+
+```text
+algoveri_data/splaytree_splay/lean_spec.lean:25:0: error: unsolved goals
+v : ℤ
+l r : SplayTree
+⊢ sizeOf l < 1 + sizeOf v + sizeOf l + sizeOf r
+algoveri_data/splaytree_splay/lean_spec.lean:36:35: warning: Variable name `v` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _v
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/splaytree_splay/lean_spec.lean:45:4: warning: declaration uses `sorry`
+algoveri_data/splaytree_splay/lean_spec.lean:66:8: warning: declaration uses `sorry`
+```
+
+## splaytree_splay: attempt 4
+
+Job `job-08ab4f74-df5b-4a10-9b9e-9055faae7dfd`; status `warnings`; head `831d19d92dbd68e6b790947b331126c2dab7eb1d`; clean `True`; wall 1.32 s; action 1.442 s.
+Prelude: none.
+
+```text
+algoveri_data/splaytree_splay/lean_spec.lean:26:21: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+algoveri_data/splaytree_splay/lean_spec.lean:36:35: warning: Variable name `v` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _v
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/splaytree_splay/lean_spec.lean:45:4: warning: declaration uses `sorry`
+algoveri_data/splaytree_splay/lean_spec.lean:66:8: warning: declaration uses `sorry`
+```
+
 ## stack_pop: attempt 1
 
 Job `job-f893cef5-fb25-4732-b17c-3f6c53391606`; status `warnings`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 1.327 s; action 1.414 s.
@@ -1200,6 +1261,34 @@ Note: This linter can be disabled with `set_option linter.unusedVariables false`
 algoveri_data/unionfind_find/lean_spec.lean:79:8: warning: declaration uses `sorry`
 ```
 
+## unionfind_find: attempt 2
+
+Job `job-19b70387-a9da-4f53-a71c-ca2a7ec03890`; status `warnings`; head `f0e8162317f1d233ab4db73b108f16024c7197a1`; clean `True`; wall 1.343 s; action 1.517 s.
+Prelude: none.
+
+```text
+algoveri_data/unionfind_find/lean_spec.lean:23:5: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_find/lean_spec.lean:29:5: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_find/lean_spec.lean:56:4: warning: declaration uses `sorry`
+algoveri_data/unionfind_find/lean_spec.lean:65:5: warning: Variable name `pre` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _pre
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_find/lean_spec.lean:83:8: warning: declaration uses `sorry`
+```
+
 ## unionfind_linkroots: attempt 1
 
 Job `job-85a88a95-39fb-406a-8641-430a6fa31f14`; status `warnings`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 2.617 s; action 2.749 s.
@@ -1216,4 +1305,26 @@ algoveri_data/unionfind_linkroots/lean_spec.lean:31:4: warning: declaration uses
 algoveri_data/unionfind_linkroots/lean_spec.lean:31:0: warning: declaration uses `sorry`
 algoveri_data/unionfind_linkroots/lean_spec.lean:59:4: warning: declaration uses `sorry`
 algoveri_data/unionfind_linkroots/lean_spec.lean:84:8: warning: declaration uses `sorry`
+```
+
+## unionfind_linkroots: attempt 2
+
+Job `job-ce1afa51-67d8-4e23-bc15-b2b6da6619b2`; status `warnings`; head `f0e8162317f1d233ab4db73b108f16024c7197a1`; clean `True`; wall 1.432 s; action 1.506 s.
+Prelude: none.
+
+```text
+algoveri_data/unionfind_linkroots/lean_spec.lean:25:5: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_linkroots/lean_spec.lean:32:5: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_linkroots/lean_spec.lean:63:4: warning: declaration uses `sorry`
+algoveri_data/unionfind_linkroots/lean_spec.lean:88:8: warning: declaration uses `sorry`
 ```
