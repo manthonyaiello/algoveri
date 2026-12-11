@@ -68,7 +68,7 @@ theorem bounded_sublist (n a : Nat) (path : List Nat)
       · have ht : ∀ y ∈ x :: xs, a + 1 ≤ y ∧ y < (a + 1) + n := by
           intro y hy
           have hyb := hb y hy
-          rcases hy with rfl | hy
+          rcases List.mem_cons.mp hy with rfl | hy
           · omega
           · have hxy := (List.pairwise_cons.mp ho).1 y hy; omega
         simpa [List.range'_succ] using
