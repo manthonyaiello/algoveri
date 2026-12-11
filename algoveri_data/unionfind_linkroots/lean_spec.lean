@@ -39,7 +39,11 @@ def spec_find (uf : UnionFind) (i : Nat) : Nat :=
   else
     i
 termination_by measure uf i
-decreasing_by sorry
+decreasing_by
+  rename_i h_edge
+  dsimp only [p] at h_edge
+  simp only [measure, dite_eq_left h.1, dite_eq_left h_edge.2.1]
+  omega
 
 -- Precondition definitions
 @[reducible, simp]
