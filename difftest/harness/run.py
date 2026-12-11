@@ -732,6 +732,11 @@ def report(args):
             lines.append(f"  Runtime library source: `{library['runtime_source']}`; "
                          f"normal SHA-256: `{library['original_spark_ads_sha256']}`; "
                          f"executable SHA-256: `{library['runtime_spark_ads_sha256']}`.")
+            if library.get("assertion_policy"):
+                lines.append("  Library assertion policy: `" + library["assertion_policy"].strip().replace("\n", " ")
+                             + "`; scope: " + library["policy_scope"] + ".")
+                lines.append(f"  Results JSON records {len(library['source_sha256'])} library source hashes "
+                             "and the executable source selection.")
         if smoke["non_contract_exception_check"]:
             check = smoke["non_contract_exception_check"]
             lines.append(f"  Executed non-contract exception check: `{check['handler']}`; passed = `{check['passed']}`.")

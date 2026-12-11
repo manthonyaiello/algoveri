@@ -273,7 +273,28 @@ depend on the permanently ignored `Static` level. A temporary source
 project selects SPARKlib's supplied `src/spark__exec.ads` testing
 variant, whose `SPARKlib_Full` depends only on `SPARKlib_Logic`. The original
 problem and carried library sources remain unchanged. Results record the
-assertion policy and both normal and executable `spark.ads` hashes. Assertion attribution and whether the body was entered
+assertion policy and both normal and executable `spark.ads` hashes.
+Each source project uses its own `Local_Configuration_Pragmas`: the original,
+candidate body and judge retain checked contracts; only the library project
+adds `Post => Ignore, Contract_Cases => Ignore`. Library preconditions stay
+checked, and `SPARKlib_Full` and `SPARKlib_Logic` ghost functions execute under
+both policies. Since named assertion levels
+take precedence over assertion kinds, temporary library compiler inputs relabel
+SPARKlib-tagged Post, Contract_Cases and Refined_Post assertions with the ignored
+`Difftest_Library_Post` level. Ghost declarations, original problem sources and
+carried dependency sources retain their bytes. The overlay recognizes output
+aspect labels outside comments and strings; it changes only their level labels.
+Library packages containing untagged output aspects also carry the output Ignore
+pragma inside the package in their temporary compiler copies. This retains their
+policy when a generic is instantiated in the original or judge source project.
+This avoids repeatedly checking proved library output contracts
+while constructing large containers. Each SPARK action's `runtime_library_policy`
+records the exact library policy, its project scope, hashes of the carried
+library source files, hashes of their runtime copies, the output-level overlay
+and the executable SPARK source selection. Portable JSON
+retains these fields and the smoke report renders the policy and source count.
+Historical results without these fields retain their recorded policy.
+Assertion attribution and whether the body was entered
 distinguish precondition failures from postcondition failures. Other exceptions
 become case-local errors. A separate harness-only `Weak` procedure retains the original
 precondition and result bound but omits both partition clauses. The gate requires
@@ -281,6 +302,17 @@ an incorrect representable boundary accepted by `Weak` and rejected by Lean.
 
 The native regression fixtures execute a formal-vector append/lookup and a
 functional-sequence construction/lookup from checked ghost preconditions.
+They also execute original Pre/Post rejection through a library ghost function
+whose tagged Post and Contract_Cases raise if evaluated, and instantiate a
+library generic with untagged Post and Contract_Cases traps in the original
+source project. An original ghost's own postcondition rejects an input that
+otherwise accepts. Overlay tests cover Refined_Post, nested Contract_Cases,
+lowercase aspect names and preservation of strings, comments and ghost levels.
+The runtime copy of `spark__exec.ads` retains its exact source hash.
+The fixtures also time a
+1,000,001-element formal-vector construction in a checked ghost predicate.
+The large-container regression requires every native case to finish within
+ten seconds, inside the thirty-second process limit, and emits its timings.
 They also split the unchanged unionfind original with and without Ada 2022
 enabled, demonstrating why the source splitter needs the language switch.
 Portable JSON and smoke summaries retain inherited admissions, the runtime
