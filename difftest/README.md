@@ -253,22 +253,38 @@ The report counts distinct inputs for which SPARK Pre was actually evaluated
 and states how many it rejected, separately from machine-bound exclusions.
 
 The Lean worker appends shared protocol code and the problem's restatement to
-an exact byte copy of the original, then uses `lean --run`. It supplies no new
-prelude. The finite precondition quantifies over `Fin seq.size`; the finite
+an exact byte copy of the original, then uses `lean --run`. A separately
+elaborated audit module captures the boundary and checks proof dependencies;
+it adds no specification assumptions. The finite precondition quantifies over `Fin seq.size`; the finite
 postcondition quantifies over `Fin result` and `Fin seq.size`, with the original
 leading size bound retained. The two equivalence proofs are elaborated on every
-Lean action. Their axiom audit rejects `sorryAx`; the original implementation
+Lean action. Their axiom audit rejects new `sorryAx` dependencies; the original implementation
 and original correctness theorem retain their existing `sorry` declarations
 and are never called by the judge.
 
 The SPARK worker extracts the original package declaration unchanged and
 supplies a body that returns the case's candidate. It compiles with
 `-gnat2022 -gnata -gnato`; the runtime assertion policy ignores loop invariants
-and loop variants. Assertion attribution and whether the body was entered
+and loop variants. Source splitting also uses `-gnat2022`. Both judge and
+unchanged-original compilation use the same runtime configuration, which checks
+`SPARKlib_Full` and `SPARKlib_Logic` so that model ghosts used in
+checked contracts execute. SPARKlib's normal `spark.ads` makes `SPARKlib_Full`
+depend on the permanently ignored `Static` level. A temporary source
+project selects SPARKlib's supplied `src/spark__exec.ads` testing
+variant, whose `SPARKlib_Full` depends only on `SPARKlib_Logic`. The original
+problem and carried library sources remain unchanged. Results record the
+assertion policy and both normal and executable `spark.ads` hashes. Assertion attribution and whether the body was entered
 distinguish precondition failures from postcondition failures. Other exceptions
 become case-local errors. A separate harness-only `Weak` procedure retains the original
 precondition and result bound but omits both partition clauses. The gate requires
 an incorrect representable boundary accepted by `Weak` and rejected by Lean.
+
+The native regression fixtures execute a formal-vector append/lookup and a
+functional-sequence construction/lookup from checked ghost preconditions.
+They also split the unchanged unionfind original with and without Ada 2022
+enabled, demonstrating why the source splitter needs the language switch.
+Portable JSON and smoke summaries retain inherited admissions, the runtime
+policy and library variant hashes; the generated Markdown renders this evidence.
 
 The gate requires both equivalence proofs, complete verdict coverage, all
 original disagreements listed, machine bounds listed separately, the weakened
@@ -294,7 +310,7 @@ preserving their coverage tags. The generated report gives the measured count.
 Trees are `null` or `[decimal_string, left, right]`. A recursive finite-set view
 and executable strict-ordering check are proved equivalent to the original
 Set-based contracts. The two contract theorems are audited in every Lean shard;
-standard logical axioms are reported and `sorryAx` is rejected. No original
+standard logical axioms are reported and new `sorryAx` dependencies are rejected. No original
 implementation or correctness theorem is invoked. The decoder terminates using
 fuel derived from the JSON encoding length, without imposing a separate tree
 depth limit. The shared Lean JSON-lines protocol already supports trees.
@@ -337,7 +353,15 @@ Add three files under `difftest/problems/<problem>/` and select it with
 1. `restatement.lean`: executable finite predicates, two equivalence theorems
    with `#print axioms` audits, JSON decoding, and `main` calling
    `DiffTest.runJudge`. An original predicate that takes a precondition proof
-   is related under that proof. The judge must avoid original sorry-bearing code.
+   is related under that proof. The restatement must contain no `sorry`.
+   The harness captures the original Lean environment before elaborating the
+   protocol and restatement. Its final dependency walk stops at original
+   declarations and rejects any remaining path to `sorryAx`, including admissions
+   produced by tactics. An inherited `sorryAx` is accepted only through this
+   boundary; each theorem's `original_axiom_audit` records its axioms and the
+   original declarations carrying the admission. The exact original bytes and
+   their hash remain in the source provenance. Original implementation and
+   correctness placeholders remain outside the judge's evaluation path.
 2. `generator.py`: `generate(seed)` yielding cases with consecutive input
    indices, `smoke_cases()` yielding the controls below,
    `machine_bounds(case, bounds)` returning exclusion details, and

@@ -13,6 +13,47 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 
+RUNTIME_POLICY = (
+    "pragma Assertion_Level (SPARKlib_Defensive);\n"
+    "pragma Assertion_Level (SPARKlib_Logic);\n"
+    "pragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\n"
+    "pragma Assertion_Policy (SPARKlib_Logic => Check, "
+    "SPARKlib_Full => Check);\n"
+    "pragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n"
+)
+"""Execute contract model ghosts and ignore solver-only loop assertions."""
+
+
+def axiom_audit(output):
+    """Require both trusted audits and retain the original admission dependencies."""
+    prefix = "DIFFTEST_AXIOM_AUDIT "
+    audits = [json.loads(line.removeprefix(prefix)) for line in output.splitlines()
+              if line.startswith(prefix)]
+    if [record["theorem"] for record in audits] != ["DiffTest.pre_equiv", "DiffTest.post_equiv"]:
+        raise RuntimeError("equivalence axiom audit failed: " + output)
+    for record in audits:
+        if "sorryAx" in record["axioms"] and not record["original_sorry_dependencies"]:
+            raise RuntimeError("unattributed sorryAx: " + output)
+    return audits
+
+
+def runtime_library(work, sparklib):
+    """Overlay SPARKlib's assertion levels for executable contract-model testing."""
+    original = (sparklib / "src/full/spark.ads").read_bytes()
+    runtime = (sparklib / "src/spark__exec.ads").read_bytes()
+    (work / "runtime_library.gpr").write_text(
+        'project Runtime_Library is\n'
+        ' for Source_Dirs use (' + json.dumps(str(sparklib / "src")) + ', '
+        + json.dumps(str(sparklib / "src/full")) + ');\n'
+        ' for Object_Dir use "runtime_obj";\n'
+        ' package Naming is\n for Spec ("SPARK") use "spark__exec.ads";\n end Naming;\n'
+        ' package Compiler is\n for Default_Switches ("Ada") use ("-gnat2022");\n'
+        ' end Compiler;\nend Runtime_Library;\n')
+    return {"original_spark_ads_sha256": digest(original),
+            "runtime_spark_ads_sha256": digest(runtime),
+            "runtime_source": "sparklib/src/spark__exec.ads",
+            "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic"}
+
 
 def adapter(problem):
     """Load the three-file problem's Python generation and wire adapter."""
@@ -195,18 +236,29 @@ def lean(problem, cases, smoke=False, process_timeout=280):
     original = (ROOT / "algoveri_data" / problem / "lean_spec.lean").read_bytes()
     protocol = (ROOT / "difftest/harness/protocol.lean").read_bytes()
     restatement = (ROOT / "difftest/problems" / problem / "restatement.lean").read_bytes()
-    source = original + b"\n" + protocol + b"\n" + restatement
+    if b"sorry" in restatement:
+        raise RuntimeError("restatement contains sorry")
+    audit = (ROOT / "difftest/harness/axiom_audit.lean").read_bytes()
+    source = (b"import DiffTestAudit\n" + original
+              + "\nrun_cmd DiffTestAudit.originalEnvironment.set (some (← Lean.getEnv))\n".encode()
+              + protocol + b"\n" + restatement
+              + b"\nrun_cmd DiffTestAudit.check #[``DiffTest.pre_equiv, ``DiffTest.post_equiv]\n")
     with tempfile.TemporaryDirectory() as directory:
+        (Path(directory) / "DiffTestAudit.lean").write_bytes(audit)
+        checked(["lean", "-o", "DiffTestAudit.olean", "DiffTestAudit.lean"], directory)
         target = Path(directory) / "Judge.lean"
         target.write_bytes(source)
-        env = {**os.environ, "DIFFTEST_FAULT_CASE": "smoke-ambient"} if smoke else None
+        env = {**os.environ, "LEAN_PATH": directory + os.pathsep + os.environ.get("LEAN_PATH", "")}
+        if smoke:
+            env["DIFFTEST_FAULT_CASE"] = "smoke-ambient"
         invocation = ["lean", "--run", "Judge.lean"]
         run = lean_process(invocation, directory, cases, process_timeout, env)
         output = run.pop("process_stdout")
         axioms = [line for line in output.splitlines() if "depends on axioms" in line
                   or "does not depend on any axioms" in line]
-        if len(axioms) != 2 or "sorryAx" in output:
-            raise RuntimeError("equivalence axiom audit failed: " + output)
+        if len(axioms) != 2:
+            raise RuntimeError("equivalence axiom audit failed: " + output + run["process_stderr"])
+        original_audits = axiom_audit(output + run["process_stderr"])
         boundary = None
         if smoke:
             fixture = Path(directory) / "ExceptionCheck.lean"
@@ -215,12 +267,11 @@ def lean(problem, cases, smoke=False, process_timeout=280):
             payload = "".join(json.dumps({"id": name}) + "\n" for name in
                               ("check-before", "check-exception", "check-after"))
             boundary = exception_check(checked(["lean", "--run", "ExceptionCheck.lean"], directory, payload), True)
-    if any("sorry" in line for line in restatement.decode().splitlines()):
-        raise RuntimeError("restatement contains sorry")
     return {**run, "lean_version": version, "lean_command": invocation,
             "non_contract_exception_check": boundary,
             "mathlib_version": os.environ["GRID_MATHLIB_VERSION"],
-            "equivalence_axioms": axioms, "original_sha256": digest(original),
+            "equivalence_axioms": axioms, "original_axiom_audit": original_audits,
+            "original_sha256": digest(original),
             "combined_source_sha256": digest(source), "diagnostics": output.split("VERDICT ")[0]}
 
 
@@ -243,18 +294,18 @@ def spark(problem, cases, control, smoke=False):
             + b"\n" + (ROOT / "difftest/problems" / problem / "spark_judge.ada").read_bytes())
         (work / "original.ada").write_bytes(original)
         sparklib = ROOT / "sparklib"
+        library_policy = runtime_library(work, sparklib)
         compiler_flags = ["-gnat2022", "-gnata", "-gnato"]
         runtime_flags = ["-gnatec=runtime.adc"]
         (work / "judge.gpr").write_text(
-            'with "' + str(sparklib / "sparklib.gpr") + '";\n'
+            'with "runtime_library.gpr";\n'
             'project Judge is\n for Source_Dirs use ("src");\n'
             ' for Object_Dir use "obj";\n for Exec_Dir use ".";\n'
             ' package Compiler is\n for Default_Switches ("Ada") use\n'
             ' (' + ', '.join(json.dumps(flag) for flag in compiler_flags) + ');\n end Compiler;\nend Judge;\n')
-        (work / "runtime.adc").write_text(
-            "pragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n")
+        (work / "runtime.adc").write_text(RUNTIME_POLICY)
         os.environ["SPARKLIB_INSTALLED"] = "False"
-        checked(["gnatchop", "-w", "units.ada", "src"], work)
+        checked(["gnatchop", "-gnat2022", "-w", "units.ada", "src"], work)
         build_started = time.monotonic()
         build_output = checked(["gprbuild", "-q", "-P", "judge.gpr", "-p", "-j1",
                                 "src/judge.adb", "-cargs", *runtime_flags], work)
@@ -276,19 +327,21 @@ def spark(problem, cases, control, smoke=False):
         original_build, boundary = None, None
         if smoke:
             (work / "original").mkdir()
-            checked(["gnatchop", "-w", "original.ada", "original"], work)
+            checked(["gnatchop", "-gnat2022", "-w", "original.ada", "original"], work)
             (work / "original.gpr").write_text((work / "judge.gpr").read_text()
                 .replace('("src")', '("original")').replace('"obj"', '"original_obj"')
                 .replace('project Judge is', 'project Original is').replace('end Judge;', 'end Original;'))
             original_build = checked(["gprbuild", "-q", "-P", "original.gpr", "-p", "-j1",
-                                      "-c", "-u", problem + ".adb"], work)
+                                      "-c", "-u", problem + ".adb", "-cargs", *runtime_flags], work)
             (work / "exception_check.ada").write_bytes((ROOT / "difftest/harness/exception_check.ada").read_bytes())
-            checked(["gnatchop", "-w", "exception_check.ada", "src"], work)
+            checked(["gnatchop", "-gnat2022", "-w", "exception_check.ada", "src"], work)
             checked(["gprbuild", "-q", "-P", "judge.gpr", "-p", "-j1",
                      "src/exception_check.adb", "-cargs", "-gnatec=runtime.adc"], work)
             boundary = exception_check(checked([str(work / "exception_check")], work), False)
     return {"verdicts": verdicts, "toolchain": toolchain, "scalar_bounds": bounds,
             "compile_flags": compiler_flags + runtime_flags,
+            "assertion_policy": RUNTIME_POLICY,
+            "runtime_library_policy": library_policy,
             "original_sha256": digest(original), "declaration_sha256": digest(declaration),
             "build_seconds": build_seconds, "build_diagnostics": build_output,
             "original_build": original_build, "sparklib_version": "16.1.0",
