@@ -3,7 +3,7 @@
 Latest results: 77/77 elaborate successfully. sorry_only=37, warnings=40.
 Grid environment selector: `lean@1`; Lean/Mathlib: `v4.36.0`.
 Recorded environment resolutions: `lean` revision `1.0.0`.
-One unpinned action per unchanged original, 1 vCPU, 120 s action limit; Lean limit 90 s.
+One unpinned action per original, 1 vCPU. Historical baseline actions use 120 s action limits; the nine source-refresh actions use the confirmed 300 s limit. The worker Lean limit is 90 s.
 Wall seconds measure Lean elaboration, or the action when the worker cannot return a measurement.
 Action seconds include worker startup and version checks.
 `sorry_only` means only sorry warnings; `warnings` means successful elaboration with other diagnostics.
