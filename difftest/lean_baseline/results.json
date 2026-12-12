@@ -61,23 +61,23 @@
     "ringbuffer_enqueue": "c06b578bd44017cb768e7884badcaacf6cacfbcbc84cd03857fbef7a70ed0ba2",
     "rod_cutting": "d4c751b6ac41f0a7b83748d423dccee6e68d31b6d3b0baf75301414acfc48556",
     "scc_tarjan": "45b6638df7acf20f36222448dc721441211e83baa4b8e063d50baab0b7d96c7b",
-    "segmenttree_build": "521f2f8672c9ec5c1114c0126bebaf4f6f1b9f72553998f330dd925ae7c9be77",
-    "segmenttree_modify": "04e77671ad056dce51dcc09284ce9bf879b987e86e9645a526aea4caa9363b42",
-    "segmenttree_query": "b431253a88ce369eec270623ed324c1fb2e989b4b9b2b73eee4af0cafaaea673",
+    "segmenttree_build": "dc39a880a5c71bb28bb66913999c4559937e107d58316c003cbe0e0ce4fd2d05",
+    "segmenttree_modify": "c97c97aa0fad2fc4549e80c76fcd2c6943c9b18d056e8df7692ddef1f422c539",
+    "segmenttree_query": "0736456ccca83eedb3e3ac5d55b58daddfbff3a6f16bed489ce89e4f9e4c51ab",
     "sieve_method": "82d564e0d482c8cb03e1faddd3014fabd8c55c2d81db0857302acc0f03145eeb",
     "splaytree_splay": "3d78eb5cd92b0b783e26bc3b5eae267019b80844c919144a3688e6a0d8720665",
     "stack_pop": "58fc5190b1c6dd528a2d18b60119c06cce52ba29f3524221bdcb67087aac6d3c",
     "stack_push": "8de0bdf0878f77344bd11348fe4a853a54a21721023f735781ad83c36bb6407a",
     "string_search_naive": "129b6b56a6a837aa2aa4753d7533df7db2d1e3f6f6c6d5d4be2385bcfc3e87d2",
-    "ternarysearchtree_delete": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
-    "ternarysearchtree_insert": "8e91b68edcc7a434d4f5abf7eb71e7e8edef8399cdb45ae541e84a24c55a9e4a",
-    "ternarysearchtree_search": "5c74dd7de078a1599de5678f65c81bea88623149206cc7f25b4c0e988581d4ce",
+    "ternarysearchtree_delete": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+    "ternarysearchtree_insert": "b5ae5653ffe87f5f19e29a6164fa25ee8352c466a16d80b5c711f23529740b47",
+    "ternarysearchtree_search": "665452e69609f9c757a8222446f47ddec479eaa7877a30100f427831e67589c2",
     "topological_sort": "0e5f56922b7920e99bc35e6a2c4a88bcda5700e543e6cade070653638e8d4b0b",
     "trial_division_naive": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
     "trial_division_optimized": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
-    "trie_delete": "99d47f4ec79b31b934e876f454a4d4dfa37d1a6643896a3deb2402ebe25c54e0",
-    "trie_insert": "42c14face0ec18374e0e7592f9cb01f72a5a497af4d8b7d4af2ab861f0ad7e06",
-    "trie_search": "e6f84874b63d82cf2004c408d7027df4a9e6a3e8a54ea4fbbfdbdb3918dc9a35",
+    "trie_delete": "1cdc1b1909a39c74336e00befd256b0ce53080203bf777641d33441ff98e81ad",
+    "trie_insert": "0119353bd6a245f39c848bdd890f72ea03bb48c29e1ba46de16fef6b5e4b8fc9",
+    "trie_search": "eed45adecf0488f184b2c6b359e8b320a845dce50ecd6e104d4b00362dd65b57",
     "unionfind_find": "8d41a08146744f2a360e390b91f504c3a2f7c39ca85afeb2467afd84d0c651c6",
     "unionfind_linkroots": "177b8561f5124c18ecef7f0648011cc03cddc03295128e74db45608c0537ddd3"
   },
@@ -2202,6 +2202,39 @@
           "status": "sorry_only",
           "wall_seconds": 2.304
         }
+      },
+      {
+        "job_id": "job-5400cdb6-c495-4a30-8897-449534b5b171",
+        "submission": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "requested_action_deadline_seconds": 300,
+        "result": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 9.123,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 11.288,
+          "problem": "segmenttree_build",
+          "source_sha256": "dc39a880a5c71bb28bb66913999c4559937e107d58316c003cbe0e0ce4fd2d05",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/segmenttree_build/lean_spec.lean:71:4: warning: declaration uses `sorry`\nalgoveri_data/segmenttree_build/lean_spec.lean:98:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 8.635
+        }
       }
     ],
     "segmenttree_modify": [
@@ -2234,6 +2267,39 @@
           "status": "sorry_only",
           "wall_seconds": 1.569
         }
+      },
+      {
+        "job_id": "job-cd72ddf6-b80d-4696-be5a-f03f3beedcd6",
+        "submission": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "requested_action_deadline_seconds": 300,
+        "result": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 5.793,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 55.799,
+          "problem": "segmenttree_modify",
+          "source_sha256": "c97c97aa0fad2fc4549e80c76fcd2c6943c9b18d056e8df7692ddef1f422c539",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/segmenttree_modify/lean_spec.lean:73:4: warning: declaration uses `sorry`\nalgoveri_data/segmenttree_modify/lean_spec.lean:102:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 5.569
+        }
       }
     ],
     "segmenttree_query": [
@@ -2265,6 +2331,39 @@
           "stderr": "",
           "status": "sorry_only",
           "wall_seconds": 1.48
+        }
+      },
+      {
+        "job_id": "job-e8a19451-1839-4a59-b032-f315ed5e3240",
+        "submission": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "requested_action_deadline_seconds": 300,
+        "result": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 5.167,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 65.299,
+          "problem": "segmenttree_query",
+          "source_sha256": "0736456ccca83eedb3e3ac5d55b58daddfbff3a6f16bed489ce89e4f9e4c51ab",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/segmenttree_query/lean_spec.lean:74:4: warning: declaration uses `sorry`\nalgoveri_data/segmenttree_query/lean_spec.lean:100:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 4.861
         }
       }
     ],
@@ -2554,6 +2653,39 @@
           "status": "sorry_only",
           "wall_seconds": 1.577
         }
+      },
+      {
+        "job_id": "job-813d51cd-8474-4b1a-a2f0-4225aabf30ba",
+        "submission": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "requested_action_deadline_seconds": 300,
+        "result": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 5.858,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 70.338,
+          "problem": "ternarysearchtree_delete",
+          "source_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/ternarysearchtree_delete/lean_spec.lean:88:4: warning: declaration uses `sorry`\nalgoveri_data/ternarysearchtree_delete/lean_spec.lean:115:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 5.656
+        }
       }
     ],
     "ternarysearchtree_insert": [
@@ -2586,6 +2718,39 @@
           "status": "sorry_only",
           "wall_seconds": 1.549
         }
+      },
+      {
+        "job_id": "job-5cc65c22-d2af-4bce-b169-ac6b084e0c35",
+        "submission": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "requested_action_deadline_seconds": 300,
+        "result": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 5.713,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 75.242,
+          "problem": "ternarysearchtree_insert",
+          "source_sha256": "b5ae5653ffe87f5f19e29a6164fa25ee8352c466a16d80b5c711f23529740b47",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/ternarysearchtree_insert/lean_spec.lean:89:4: warning: declaration uses `sorry`\nalgoveri_data/ternarysearchtree_insert/lean_spec.lean:115:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 5.514
+        }
       }
     ],
     "ternarysearchtree_search": [
@@ -2617,6 +2782,39 @@
           "stderr": "",
           "status": "sorry_only",
           "wall_seconds": 2.319
+        }
+      },
+      {
+        "job_id": "job-2d4cb998-7dd6-49e9-aa07-112a83190a7a",
+        "submission": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "requested_action_deadline_seconds": 300,
+        "result": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 5.014,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 84.097,
+          "problem": "ternarysearchtree_search",
+          "source_sha256": "665452e69609f9c757a8222446f47ddec479eaa7877a30100f427831e67589c2",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/ternarysearchtree_search/lean_spec.lean:107:4: warning: declaration uses `sorry`\nalgoveri_data/ternarysearchtree_search/lean_spec.lean:131:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 4.83
         }
       }
     ],
@@ -2746,6 +2944,39 @@
           "status": "sorry_only",
           "wall_seconds": 2.296
         }
+      },
+      {
+        "job_id": "job-ab794aa3-d898-441c-8082-702ba81900e2",
+        "submission": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "requested_action_deadline_seconds": 300,
+        "result": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 4.691,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 93.025,
+          "problem": "trie_delete",
+          "source_sha256": "1cdc1b1909a39c74336e00befd256b0ce53080203bf777641d33441ff98e81ad",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/trie_delete/lean_spec.lean:89:4: warning: declaration uses `sorry`\nalgoveri_data/trie_delete/lean_spec.lean:117:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 4.494
+        }
       }
     ],
     "trie_insert": [
@@ -2778,6 +3009,39 @@
           "status": "sorry_only",
           "wall_seconds": 2.215
         }
+      },
+      {
+        "job_id": "job-e945de4e-e4ba-45a7-bc7d-b1c75f48d689",
+        "submission": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "requested_action_deadline_seconds": 300,
+        "result": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 4.937,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 91.516,
+          "problem": "trie_insert",
+          "source_sha256": "0119353bd6a245f39c848bdd890f72ea03bb48c29e1ba46de16fef6b5e4b8fc9",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/trie_insert/lean_spec.lean:89:4: warning: declaration uses `sorry`\nalgoveri_data/trie_insert/lean_spec.lean:115:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 4.54
+        }
       }
     ],
     "trie_search": [
@@ -2809,6 +3073,39 @@
           "stderr": "",
           "status": "sorry_only",
           "wall_seconds": 1.458
+        }
+      },
+      {
+        "job_id": "job-9a401246-ac9c-4f7d-b717-ec1742dbcf5b",
+        "submission": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "requested_action_deadline_seconds": 300,
+        "result": {
+          "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 4.57,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 95.236,
+          "problem": "trie_search",
+          "source_sha256": "eed45adecf0488f184b2c6b359e8b320a845dce50ecd6e104d4b00362dd65b57",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/trie_search/lean_spec.lean:98:4: warning: declaration uses `sorry`\nalgoveri_data/trie_search/lean_spec.lean:122:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 4.14
         }
       }
     ],
@@ -3034,6 +3331,25 @@
       "wall_seconds": 0.628,
       "new_actions": 0,
       "newly_collected": 1
+    },
+    {
+      "phase": "source-refresh-submit",
+      "wall_seconds": 13.855,
+      "new_actions": 9,
+      "newly_collected": 0,
+      "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+      "clean_worktree": true,
+      "git_status_porcelain": "",
+      "cost_logged": true
+    },
+    {
+      "phase": "batch",
+      "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+      "clean_worktree": true,
+      "git_status_porcelain": "",
+      "wall_seconds": 0.997,
+      "new_actions": 0,
+      "newly_collected": 9
     }
   ],
   "smoke": {
@@ -3601,6 +3917,182 @@
       },
       "changed": [
         "splaytree_splay"
+      ]
+    },
+    {
+      "before": {
+        "ac_automata": "f9c1192174c86dd93b3072d8372195481d2b1a21ced132c9808ffed6d85146ff",
+        "bellman_ford": "4373ce362d82e10d0f79928c1f9e40de6a2bddd12897d6a7e091547a7c689eb6",
+        "bfs": "fc06c4031c12397b153c743350cc225bab7aec653a4a635e357880c0a73b6a16",
+        "binary_search": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "bipartite_check": "daa6b150360675e6a4baef98cbf574e1e9a0d407a58ae4b282ffafe9e81b14af",
+        "bracket_matching": "37fa6ec41a102607902160ed2de0a8a8e440e01a498d177ed47400c2a83e7dfa",
+        "bst_delete": "c84086ce544335b2b2554b7f6d23fa1239204f3c5a4cbfbaa69194c1143df4cb",
+        "bst_insert": "933ee6e938d392522ce1f71ec25f2f0bfefd04051fa2797df3d242d38b63cd03",
+        "bst_search": "c1cc688257974889e89ce67f7b59d35e970c3c917a147b325fe3550133ce066b",
+        "bst_zig": "e8926a7e6e8af4e37b5d6c8dd9e5740dde7623e1b23a02e6ffb91b9851345d86",
+        "bst_zigzag": "99940c58299735f7b42241fa6f9c870a2df68af500d324ce8debf29742b18424",
+        "bst_zigzig": "037f4eab3c6087f824d79812c9dd30fb2e007bfd60e285a4ea60dd7402373bbd",
+        "bubble_sort": "04ebd78f2e3c4ab250baedc675551becc88ba2920b714e94bdf33719f152e617",
+        "coin_change": "ae0e31883b3b90c4afd3f59b44350a82731272910ffca4d29d3ae59064cbd883",
+        "cycle_detection": "262b28cbfe17543f8157de65c4e61324ba0978488f2b387e8b04dab161bc225f",
+        "dfs": "1a13f1f0afc11989cbd59928233c63d46dd2f1067d7e34ad27e6bb57669710c0",
+        "dijkstra": "2c5f812288b7f38488c20b468c317749882b87e3c99c209fbd6500abe7fa256b",
+        "discrete_logarithm": "f28e6e9239c47373a8b28616f930496a0e1fa5d49f98f9879961d69579148cf9",
+        "edmond_karp": "b0806fd9e5395cdc5c320e0750a09f0b4fd24a4976aa2e166a569468a2cea6ca",
+        "fast_exponential": "d22f61e0746004ca59cf022125ea1fcc3564bae748ce13767bf3cba7056f8494",
+        "gcd": "2aca949b1ad0ffe16e6f68b7cb4d9e1f397f0339afa7f218f705b4427f117376",
+        "house_robber": "53b8f423754f05f41aa808861d278de30e5203f8853d1bb2bf97acbbeedd84ba",
+        "insertion_sort": "538549844bfb180c4db06aa0e8f0ced03d681184408a661cee54718efd76fb19",
+        "integer_exponential": "af14960f989df54d7770db00531b9f4c8ec5cd76d9bf6647dbd3200958211590",
+        "jump_game": "99904f16d213f1c2968eaee1496e6977911646ce37f0fc777a6847ed40a4aa41",
+        "k_smallest": "225594783a6a4b02a7fbfb478f39bd590a2302d96f75d3d11c9d83b097afe7b6",
+        "kmp": "3768dcc06dc4504df5548bdd4939637db9e79c897fa4312fbe0057ed56c907d9",
+        "knapsack_01": "f2ac42412ef29fec035b895b49b74cbeb05a7b9b2cfd9bb428a864839f88da79",
+        "knapsack_unbounded": "707620f6b0765c9b317bb35705e0144f2251c3a1cd653c11170a0775dfde43f4",
+        "kruskal": "5d113897367eab13dcafd39f60958ee1b9214a9d84ea9e1722486def30fe9a70",
+        "lca": "a608141a22dcea341332096b73be83b8190ac802a2c59735ffa0afd0d6d47a32",
+        "linear_search": "ccda7338ecfeabfa913632bd1a078797a7a367e68eca466c70c9c919bdd7ac74",
+        "linearsys_gf2": "7d0b993a18b7905bea069bf41d4669a75fb4f84979bbc528748dd4264e002e0b",
+        "llrbt_delete": "ec39c981285f1dbe96d5cdb48d076907a627ca73f5ac96cb68a7a4f28eb92a8b",
+        "llrbt_flipcolor": "0bad2fb1362565ef2cf93489f121c3584e5464d3c50e55bbc0daa7c62657798f",
+        "llrbt_insert": "f10a8963ffa2188b25fde5dd97262970734fcec7cbd2f41ec4df705065efbd83",
+        "llrbt_rotateleft": "71d874237f0d30369ca870b35cf787a8276e6e3fd70a883e21e5503a641925cb",
+        "llrbt_rotateright": "1dc7a614cd5a2bbcf44ac28199dc771993d6d819e48cb77c0775095332fbddf8",
+        "longest_common_subsequence": "fadcc6d5ab7cd2325f50c55e74e20b4dc751856a0ba4cba81e0cf91fd987c6a7",
+        "longest_increasing_subsequence": "2d65fae2def583775c57c84a2cd63ebf72de265e7ba57275e37284a5c280fc2f",
+        "longest_palindrome_substring": "6044c929288ef470bb865b7a6822203340994cc8fbf45c9016ae5d654c577f08",
+        "matrix_multiplication": "e0932fabca087b9262dd618f6d18917028fca1cd23cd4f9fa5f663bb769eb795",
+        "max_matching": "d6695c97be4acfb0a3118e02756f4c81da3886f49718a112ed1a41226c2f1894",
+        "maxheap_popmax": "7a019d9a920cc7a5a9374a9f24b22036954f15f231a9293b3809a2151e551339",
+        "maxheap_push": "c57fe65a093ff5a58a1612366ef4560337bd433e242a9dbd29f7c50ed99eaa1d",
+        "maximum_subarray_sum": "b4056ad3abdb1ea9184411d43c884f2da2369c1d06f676f1f77f0983c46aa25e",
+        "merge_sort": "7affc4763d8a4e39787bb28447523f364e0cd3b5898dcc3d4de0c4daf138da4a",
+        "polymul_karatsuba": "78fb8cc0d383bf4bb81983315278f9ce88b83abef4fb198126e9b4a09be2f923",
+        "polymul_naive": "73e72bc462dfdce82862f0dbc83e5115471ea8555085514e7af7f211efd24827",
+        "prim": "2105e8569106fb9b9e6d434853e95d997de6b2dcaabf8aaf743efe0815fae649",
+        "push_relabel": "b0806fd9e5395cdc5c320e0750a09f0b4fd24a4976aa2e166a569468a2cea6ca",
+        "queue_dequeue": "19ed87f560e2edc2d05dcba395be7425c426b9fd26397b0eaa400634fb979126",
+        "queue_enqueue": "edf4b33c3792afa89fdc8b51ba60d220d3c471b4d521cab6c77c7e827bc680e9",
+        "quick_sort": "e8c8ca674fa3f74eff14d4068f20827f08f148f39d9e3b4e031f62c552650d4c",
+        "ringbuffer_dequeue": "ec9f8d1b08e30f5fd16f71c6de945f9c628e70c20922de46aae9738d06f45352",
+        "ringbuffer_enqueue": "c06b578bd44017cb768e7884badcaacf6cacfbcbc84cd03857fbef7a70ed0ba2",
+        "rod_cutting": "d4c751b6ac41f0a7b83748d423dccee6e68d31b6d3b0baf75301414acfc48556",
+        "scc_tarjan": "45b6638df7acf20f36222448dc721441211e83baa4b8e063d50baab0b7d96c7b",
+        "segmenttree_build": "521f2f8672c9ec5c1114c0126bebaf4f6f1b9f72553998f330dd925ae7c9be77",
+        "segmenttree_modify": "04e77671ad056dce51dcc09284ce9bf879b987e86e9645a526aea4caa9363b42",
+        "segmenttree_query": "b431253a88ce369eec270623ed324c1fb2e989b4b9b2b73eee4af0cafaaea673",
+        "sieve_method": "82d564e0d482c8cb03e1faddd3014fabd8c55c2d81db0857302acc0f03145eeb",
+        "splaytree_splay": "3d78eb5cd92b0b783e26bc3b5eae267019b80844c919144a3688e6a0d8720665",
+        "stack_pop": "58fc5190b1c6dd528a2d18b60119c06cce52ba29f3524221bdcb67087aac6d3c",
+        "stack_push": "8de0bdf0878f77344bd11348fe4a853a54a21721023f735781ad83c36bb6407a",
+        "string_search_naive": "129b6b56a6a837aa2aa4753d7533df7db2d1e3f6f6c6d5d4be2385bcfc3e87d2",
+        "ternarysearchtree_delete": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "ternarysearchtree_insert": "8e91b68edcc7a434d4f5abf7eb71e7e8edef8399cdb45ae541e84a24c55a9e4a",
+        "ternarysearchtree_search": "5c74dd7de078a1599de5678f65c81bea88623149206cc7f25b4c0e988581d4ce",
+        "topological_sort": "0e5f56922b7920e99bc35e6a2c4a88bcda5700e543e6cade070653638e8d4b0b",
+        "trial_division_naive": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
+        "trial_division_optimized": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
+        "trie_delete": "99d47f4ec79b31b934e876f454a4d4dfa37d1a6643896a3deb2402ebe25c54e0",
+        "trie_insert": "42c14face0ec18374e0e7592f9cb01f72a5a497af4d8b7d4af2ab861f0ad7e06",
+        "trie_search": "e6f84874b63d82cf2004c408d7027df4a9e6a3e8a54ea4fbbfdbdb3918dc9a35",
+        "unionfind_find": "8d41a08146744f2a360e390b91f504c3a2f7c39ca85afeb2467afd84d0c651c6",
+        "unionfind_linkroots": "177b8561f5124c18ecef7f0648011cc03cddc03295128e74db45608c0537ddd3"
+      },
+      "after": {
+        "ac_automata": "f9c1192174c86dd93b3072d8372195481d2b1a21ced132c9808ffed6d85146ff",
+        "bellman_ford": "4373ce362d82e10d0f79928c1f9e40de6a2bddd12897d6a7e091547a7c689eb6",
+        "bfs": "fc06c4031c12397b153c743350cc225bab7aec653a4a635e357880c0a73b6a16",
+        "binary_search": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "bipartite_check": "daa6b150360675e6a4baef98cbf574e1e9a0d407a58ae4b282ffafe9e81b14af",
+        "bracket_matching": "37fa6ec41a102607902160ed2de0a8a8e440e01a498d177ed47400c2a83e7dfa",
+        "bst_delete": "c84086ce544335b2b2554b7f6d23fa1239204f3c5a4cbfbaa69194c1143df4cb",
+        "bst_insert": "933ee6e938d392522ce1f71ec25f2f0bfefd04051fa2797df3d242d38b63cd03",
+        "bst_search": "c1cc688257974889e89ce67f7b59d35e970c3c917a147b325fe3550133ce066b",
+        "bst_zig": "e8926a7e6e8af4e37b5d6c8dd9e5740dde7623e1b23a02e6ffb91b9851345d86",
+        "bst_zigzag": "99940c58299735f7b42241fa6f9c870a2df68af500d324ce8debf29742b18424",
+        "bst_zigzig": "037f4eab3c6087f824d79812c9dd30fb2e007bfd60e285a4ea60dd7402373bbd",
+        "bubble_sort": "04ebd78f2e3c4ab250baedc675551becc88ba2920b714e94bdf33719f152e617",
+        "coin_change": "ae0e31883b3b90c4afd3f59b44350a82731272910ffca4d29d3ae59064cbd883",
+        "cycle_detection": "262b28cbfe17543f8157de65c4e61324ba0978488f2b387e8b04dab161bc225f",
+        "dfs": "1a13f1f0afc11989cbd59928233c63d46dd2f1067d7e34ad27e6bb57669710c0",
+        "dijkstra": "2c5f812288b7f38488c20b468c317749882b87e3c99c209fbd6500abe7fa256b",
+        "discrete_logarithm": "f28e6e9239c47373a8b28616f930496a0e1fa5d49f98f9879961d69579148cf9",
+        "edmond_karp": "b0806fd9e5395cdc5c320e0750a09f0b4fd24a4976aa2e166a569468a2cea6ca",
+        "fast_exponential": "d22f61e0746004ca59cf022125ea1fcc3564bae748ce13767bf3cba7056f8494",
+        "gcd": "2aca949b1ad0ffe16e6f68b7cb4d9e1f397f0339afa7f218f705b4427f117376",
+        "house_robber": "53b8f423754f05f41aa808861d278de30e5203f8853d1bb2bf97acbbeedd84ba",
+        "insertion_sort": "538549844bfb180c4db06aa0e8f0ced03d681184408a661cee54718efd76fb19",
+        "integer_exponential": "af14960f989df54d7770db00531b9f4c8ec5cd76d9bf6647dbd3200958211590",
+        "jump_game": "99904f16d213f1c2968eaee1496e6977911646ce37f0fc777a6847ed40a4aa41",
+        "k_smallest": "225594783a6a4b02a7fbfb478f39bd590a2302d96f75d3d11c9d83b097afe7b6",
+        "kmp": "3768dcc06dc4504df5548bdd4939637db9e79c897fa4312fbe0057ed56c907d9",
+        "knapsack_01": "f2ac42412ef29fec035b895b49b74cbeb05a7b9b2cfd9bb428a864839f88da79",
+        "knapsack_unbounded": "707620f6b0765c9b317bb35705e0144f2251c3a1cd653c11170a0775dfde43f4",
+        "kruskal": "5d113897367eab13dcafd39f60958ee1b9214a9d84ea9e1722486def30fe9a70",
+        "lca": "a608141a22dcea341332096b73be83b8190ac802a2c59735ffa0afd0d6d47a32",
+        "linear_search": "ccda7338ecfeabfa913632bd1a078797a7a367e68eca466c70c9c919bdd7ac74",
+        "linearsys_gf2": "7d0b993a18b7905bea069bf41d4669a75fb4f84979bbc528748dd4264e002e0b",
+        "llrbt_delete": "ec39c981285f1dbe96d5cdb48d076907a627ca73f5ac96cb68a7a4f28eb92a8b",
+        "llrbt_flipcolor": "0bad2fb1362565ef2cf93489f121c3584e5464d3c50e55bbc0daa7c62657798f",
+        "llrbt_insert": "f10a8963ffa2188b25fde5dd97262970734fcec7cbd2f41ec4df705065efbd83",
+        "llrbt_rotateleft": "71d874237f0d30369ca870b35cf787a8276e6e3fd70a883e21e5503a641925cb",
+        "llrbt_rotateright": "1dc7a614cd5a2bbcf44ac28199dc771993d6d819e48cb77c0775095332fbddf8",
+        "longest_common_subsequence": "fadcc6d5ab7cd2325f50c55e74e20b4dc751856a0ba4cba81e0cf91fd987c6a7",
+        "longest_increasing_subsequence": "2d65fae2def583775c57c84a2cd63ebf72de265e7ba57275e37284a5c280fc2f",
+        "longest_palindrome_substring": "6044c929288ef470bb865b7a6822203340994cc8fbf45c9016ae5d654c577f08",
+        "matrix_multiplication": "e0932fabca087b9262dd618f6d18917028fca1cd23cd4f9fa5f663bb769eb795",
+        "max_matching": "d6695c97be4acfb0a3118e02756f4c81da3886f49718a112ed1a41226c2f1894",
+        "maxheap_popmax": "7a019d9a920cc7a5a9374a9f24b22036954f15f231a9293b3809a2151e551339",
+        "maxheap_push": "c57fe65a093ff5a58a1612366ef4560337bd433e242a9dbd29f7c50ed99eaa1d",
+        "maximum_subarray_sum": "b4056ad3abdb1ea9184411d43c884f2da2369c1d06f676f1f77f0983c46aa25e",
+        "merge_sort": "7affc4763d8a4e39787bb28447523f364e0cd3b5898dcc3d4de0c4daf138da4a",
+        "polymul_karatsuba": "78fb8cc0d383bf4bb81983315278f9ce88b83abef4fb198126e9b4a09be2f923",
+        "polymul_naive": "73e72bc462dfdce82862f0dbc83e5115471ea8555085514e7af7f211efd24827",
+        "prim": "2105e8569106fb9b9e6d434853e95d997de6b2dcaabf8aaf743efe0815fae649",
+        "push_relabel": "b0806fd9e5395cdc5c320e0750a09f0b4fd24a4976aa2e166a569468a2cea6ca",
+        "queue_dequeue": "19ed87f560e2edc2d05dcba395be7425c426b9fd26397b0eaa400634fb979126",
+        "queue_enqueue": "edf4b33c3792afa89fdc8b51ba60d220d3c471b4d521cab6c77c7e827bc680e9",
+        "quick_sort": "e8c8ca674fa3f74eff14d4068f20827f08f148f39d9e3b4e031f62c552650d4c",
+        "ringbuffer_dequeue": "ec9f8d1b08e30f5fd16f71c6de945f9c628e70c20922de46aae9738d06f45352",
+        "ringbuffer_enqueue": "c06b578bd44017cb768e7884badcaacf6cacfbcbc84cd03857fbef7a70ed0ba2",
+        "rod_cutting": "d4c751b6ac41f0a7b83748d423dccee6e68d31b6d3b0baf75301414acfc48556",
+        "scc_tarjan": "45b6638df7acf20f36222448dc721441211e83baa4b8e063d50baab0b7d96c7b",
+        "segmenttree_build": "dc39a880a5c71bb28bb66913999c4559937e107d58316c003cbe0e0ce4fd2d05",
+        "segmenttree_modify": "c97c97aa0fad2fc4549e80c76fcd2c6943c9b18d056e8df7692ddef1f422c539",
+        "segmenttree_query": "0736456ccca83eedb3e3ac5d55b58daddfbff3a6f16bed489ce89e4f9e4c51ab",
+        "sieve_method": "82d564e0d482c8cb03e1faddd3014fabd8c55c2d81db0857302acc0f03145eeb",
+        "splaytree_splay": "3d78eb5cd92b0b783e26bc3b5eae267019b80844c919144a3688e6a0d8720665",
+        "stack_pop": "58fc5190b1c6dd528a2d18b60119c06cce52ba29f3524221bdcb67087aac6d3c",
+        "stack_push": "8de0bdf0878f77344bd11348fe4a853a54a21721023f735781ad83c36bb6407a",
+        "string_search_naive": "129b6b56a6a837aa2aa4753d7533df7db2d1e3f6f6c6d5d4be2385bcfc3e87d2",
+        "ternarysearchtree_delete": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+        "ternarysearchtree_insert": "b5ae5653ffe87f5f19e29a6164fa25ee8352c466a16d80b5c711f23529740b47",
+        "ternarysearchtree_search": "665452e69609f9c757a8222446f47ddec479eaa7877a30100f427831e67589c2",
+        "topological_sort": "0e5f56922b7920e99bc35e6a2c4a88bcda5700e543e6cade070653638e8d4b0b",
+        "trial_division_naive": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
+        "trial_division_optimized": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
+        "trie_delete": "1cdc1b1909a39c74336e00befd256b0ce53080203bf777641d33441ff98e81ad",
+        "trie_insert": "0119353bd6a245f39c848bdd890f72ea03bb48c29e1ba46de16fef6b5e4b8fc9",
+        "trie_search": "eed45adecf0488f184b2c6b359e8b320a845dce50ecd6e104d4b00362dd65b57",
+        "unionfind_find": "8d41a08146744f2a360e390b91f504c3a2f7c39ca85afeb2467afd84d0c651c6",
+        "unionfind_linkroots": "177b8561f5124c18ecef7f0648011cc03cddc03295128e74db45608c0537ddd3"
+      },
+      "submission": {
+        "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+        "clean_worktree": true,
+        "git_status_porcelain": ""
+      },
+      "changed": [
+        "segmenttree_build",
+        "segmenttree_modify",
+        "segmenttree_query",
+        "ternarysearchtree_delete",
+        "ternarysearchtree_insert",
+        "ternarysearchtree_search",
+        "trie_delete",
+        "trie_insert",
+        "trie_search"
       ]
     }
   ]

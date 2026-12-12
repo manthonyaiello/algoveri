@@ -74,23 +74,23 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 | ringbuffer_enqueue | warnings | 1.292 | 1.376 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | rod_cutting | sorry_only | 1.436 | 1.505 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | scc_tarjan | sorry_only | 2.229 | 2.349 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| segmenttree_build | sorry_only | 2.304 | 2.52 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| segmenttree_modify | sorry_only | 1.569 | 1.645 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| segmenttree_query | sorry_only | 1.48 | 1.563 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
+| segmenttree_build | sorry_only | 8.635 | 9.123 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
+| segmenttree_modify | sorry_only | 5.569 | 5.793 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
+| segmenttree_query | sorry_only | 4.861 | 5.167 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
 | sieve_method | warnings | 2.203 | 2.337 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | splaytree_splay | warnings | 1.32 | 1.442 | 831d19d92dbd68e6b790947b331126c2dab7eb1d | True |
 | stack_pop | warnings | 1.327 | 1.414 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | stack_push | warnings | 2.109 | 2.271 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | string_search_naive | sorry_only | 1.34 | 1.425 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| ternarysearchtree_delete | sorry_only | 1.577 | 1.649 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| ternarysearchtree_insert | sorry_only | 1.549 | 1.623 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| ternarysearchtree_search | sorry_only | 2.319 | 2.437 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
+| ternarysearchtree_delete | sorry_only | 5.656 | 5.858 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
+| ternarysearchtree_insert | sorry_only | 5.514 | 5.713 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
+| ternarysearchtree_search | sorry_only | 4.83 | 5.014 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
 | topological_sort | sorry_only | 2.184 | 2.306 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | trial_division_naive | warnings | 1.334 | 1.417 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | trial_division_optimized | warnings | 1.291 | 1.361 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| trie_delete | sorry_only | 2.296 | 2.452 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| trie_insert | sorry_only | 2.215 | 2.341 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| trie_search | sorry_only | 1.458 | 1.545 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
+| trie_delete | sorry_only | 4.494 | 4.691 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
+| trie_insert | sorry_only | 4.54 | 4.937 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
+| trie_search | sorry_only | 4.14 | 4.57 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
 | unionfind_find | warnings | 1.343 | 1.517 | f0e8162317f1d233ab4db73b108f16024c7197a1 | True |
 | unionfind_linkroots | warnings | 1.432 | 1.506 | f0e8162317f1d233ab4db73b108f16024c7197a1 | True |
 
@@ -108,6 +108,8 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 - source-refresh-submit: 1.385 s; head `2200ca6893f6ab44afa98967a015aa740aa09511`; clean `True`; submitted 1; collected 0; cost logged: under ten seconds.
 - source-refresh-submit: 1.89 s; head `831d19d92dbd68e6b790947b331126c2dab7eb1d`; clean `True`; submitted 1; collected 0; cost logged: under ten seconds.
 - batch: 0.628 s; head `831d19d92dbd68e6b790947b331126c2dab7eb1d`; clean `True`; submitted 0; collected 1; cost logged: under ten seconds.
+- source-refresh-submit: 13.855 s; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; submitted 9; collected 0; cost logged: True.
+- batch: 0.997 s; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; submitted 0; collected 9; cost logged: under ten seconds.
 
 ## Regression checks
 
@@ -164,6 +166,7 @@ OK
 
 - `lean-baseline-smoke-action`: 18.215 s.
 - `lean-baseline-batch`: 79.684 s.
+- `lean-baseline-source-refresh-submit`: 13.855 s.
 - `lean-baseline-action:ac_automata`, attempt 1: 22.836 s.
 - `lean-baseline-action:bracket_matching`, attempt 1: 21.06 s.
 - `lean-baseline-action:bst_insert`, attempt 1: 19.255 s.
@@ -1015,14 +1018,29 @@ Prelude: none.
 Job `job-6375a955-9ca0-4ab9-8347-23a391d4a1c1`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 2.304 s; action 2.52 s.
 Prelude: none.
 
+## segmenttree_build: attempt 2
+
+Job `job-5400cdb6-c495-4a30-8897-449534b5b171`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 8.635 s; action 9.123 s.
+Prelude: none.
+
 ## segmenttree_modify: attempt 1
 
 Job `job-cfc94905-e7f2-4cf3-9b18-079656697ead`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 1.569 s; action 1.645 s.
 Prelude: none.
 
+## segmenttree_modify: attempt 2
+
+Job `job-cd72ddf6-b80d-4696-be5a-f03f3beedcd6`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 5.569 s; action 5.793 s.
+Prelude: none.
+
 ## segmenttree_query: attempt 1
 
 Job `job-16f8426a-7134-4247-bea9-470ba22b9bba`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 1.48 s; action 1.563 s.
+Prelude: none.
+
+## segmenttree_query: attempt 2
+
+Job `job-e8a19451-1839-4a59-b032-f315ed5e3240`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 4.861 s; action 5.167 s.
 Prelude: none.
 
 ## sieve_method: attempt 1
@@ -1163,14 +1181,29 @@ Prelude: none.
 Job `job-ba2ee4da-8df8-4d1c-816b-6162e99a76cf`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 1.577 s; action 1.649 s.
 Prelude: none.
 
+## ternarysearchtree_delete: attempt 2
+
+Job `job-813d51cd-8474-4b1a-a2f0-4225aabf30ba`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 5.656 s; action 5.858 s.
+Prelude: none.
+
 ## ternarysearchtree_insert: attempt 1
 
 Job `job-59bb6699-788f-4d7f-a10d-926caae0e3e5`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 1.549 s; action 1.623 s.
 Prelude: none.
 
+## ternarysearchtree_insert: attempt 2
+
+Job `job-5cc65c22-d2af-4bce-b169-ac6b084e0c35`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 5.514 s; action 5.713 s.
+Prelude: none.
+
 ## ternarysearchtree_search: attempt 1
 
 Job `job-6f1a1fc8-7251-4fd9-9b15-a49c2c7b241d`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 2.319 s; action 2.437 s.
+Prelude: none.
+
+## ternarysearchtree_search: attempt 2
+
+Job `job-2d4cb998-7dd6-49e9-aa07-112a83190a7a`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 4.83 s; action 5.014 s.
 Prelude: none.
 
 ## topological_sort: attempt 1
@@ -1227,14 +1260,29 @@ algoveri_data/trial_division_optimized/lean_spec.lean:30:8: warning: declaration
 Job `job-b0b8ebb9-a7df-4072-894a-8eb0c3398de7`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 2.296 s; action 2.452 s.
 Prelude: none.
 
+## trie_delete: attempt 2
+
+Job `job-ab794aa3-d898-441c-8082-702ba81900e2`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 4.494 s; action 4.691 s.
+Prelude: none.
+
 ## trie_insert: attempt 1
 
 Job `job-ff3f6f4c-975f-4e0d-8045-a3e1c3aa6efa`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 2.215 s; action 2.341 s.
 Prelude: none.
 
+## trie_insert: attempt 2
+
+Job `job-e945de4e-e4ba-45a7-bc7d-b1c75f48d689`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 4.54 s; action 4.937 s.
+Prelude: none.
+
 ## trie_search: attempt 1
 
 Job `job-fe0e0246-3000-435e-b2bb-49bfac6b11e0`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 1.458 s; action 1.545 s.
+Prelude: none.
+
+## trie_search: attempt 2
+
+Job `job-9a401246-ac9c-4f7d-b717-ec1742dbcf5b`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 4.14 s; action 4.57 s.
 Prelude: none.
 
 ## unionfind_find: attempt 1
