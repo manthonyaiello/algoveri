@@ -23,42 +23,50 @@ def right (t : Node) : Option Node :=
 
 end Node
 
+/-- Return the keys represented by the tree. -/
 def view (t : Node) : Set (List Int) :=
-  let l := match t.left with | some child => view child | none => ∅
-  let r := match t.right with | some child => view child | none => ∅
-  let m := match t.mid with | some child => (view child).image (fun s => t.val :: s) | none => ∅
+  let l := match _hleft : t.left with | some child => view child | none => ∅
+  let r := match _hright : t.right with | some child => view child | none => ∅
+  let m := match _hmid : t.mid with | some child => (view child).image (fun s => t.val :: s) | none => ∅
   let current := if t.is_end then {[t.val]} else ∅
   l ∪ r ∪ m ∪ current
 termination_by sizeOf t
-decreasing_by all_goals sorry
+decreasing_by
+  all_goals
+    cases t
+    simp_all [Node.left, Node.right, Node.mid]; omega
 
 def is_empty_node (t : Node) : Bool :=
   !t.is_end ∧ t.left.isNone ∧ t.mid.isNone ∧ t.right.isNone
 
+/-- State the tree ordering and pruning invariants. -/
 def well_formed (t : Node) : Prop :=
   (0 ≤ t.val ∧ t.val < 256) ∧
   -- Check Left
-  (match t.left with 
+  (match _hleft : t.left with
    | some l => 
        well_formed l ∧ 
-       !is_empty_node l ∧ -- CRITICAL: Match Dafny pruning
+       !is_empty_node l ∧
        (∀ s ∈ view l, match s with | [] => False | c::_ => c < t.val) 
    | none => True) ∧
   -- Check Right
-  (match t.right with 
+  (match _hright : t.right with
    | some r => 
        well_formed r ∧ 
-       !is_empty_node r ∧ -- CRITICAL
+       !is_empty_node r ∧
        (∀ s ∈ view r, match s with | [] => False | c::_ => c > t.val) 
    | none => True) ∧
   -- Check Mid
-  (match t.mid with 
+  (match _hmid : t.mid with
    | some m => 
        well_formed m ∧ 
-       !is_empty_node m -- CRITICAL
+       !is_empty_node m
    | none => True)
 termination_by sizeOf t
-decreasing_by all_goals sorry
+decreasing_by
+  all_goals
+    cases t
+    simp_all [Node.left, Node.right, Node.mid]; omega
 
 def is_valid_key (key : List Int) : Prop :=
   ∀ k ∈ key, 0 ≤ k ∧ k < 256
