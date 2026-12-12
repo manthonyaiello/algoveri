@@ -27,12 +27,13 @@ def flatMap {α β} (l : List α) (f : α → List β) : List β :=
   join (l.map f)
 
 -- Using Set theory directly
+/-- Return the keys represented by the tree. -/
 def view (t : Node) : Set (List Int) :=
   let current : Set (List Int) := if t.is_end then {[]} else ∅
   let child_views : Set (List Int) :=
-    let indexed_children := enumerate t.children
-    indexed_children.foldr (fun (idx_child : Nat × Option Node) acc =>
-      match idx_child.2 with
+    let indexed_children := enumerate t.children.attach
+    indexed_children.foldr (fun (idx_child : Nat × { c : Option Node // c ∈ t.children }) acc =>
+      match _hchild : idx_child.2.val with
       | some child =>
         let suffix_set := view child
         let prefixed_set := suffix_set.image (fun suffix => (idx_child.1 : Int) :: suffix)
@@ -41,23 +42,32 @@ def view (t : Node) : Set (List Int) :=
     ) ∅
   current ∪ child_views
 termination_by sizeOf t
-decreasing_by sorry
+decreasing_by
+  have hm : some child ∈ t.children := by
+    simpa only [_hchild] using idx_child.2.property
+  have hs := List.sizeOf_lt_of_mem hm
+  cases t
+  simp_all [Node.children]; omega
 
 def is_empty_node (t : Node) : Bool :=
   !t.is_end ∧ t.children.all Option.isNone
 
 -- Dafny uses an array of size 256. Here we model it as a list of 256 Option Node.
+/-- State the child count and pruning invariants. -/
 def well_formed (t : Node) : Prop :=
   match t with
   | Node.mk _ children =>
     children.length = 256 ∧
-    ∀ c ∈ children, match c with
+    ∀ c ∈ children, match _hc : c with
       | some child => 
           well_formed child ∧ 
-          !is_empty_node child -- CRITICAL: Match Dafny/Verus Pruning requirement
+          !is_empty_node child
       | none => True
 termination_by sizeOf t
-decreasing_by sorry
+decreasing_by
+  have hm : some child ∈ children := by simp_all
+  have hs := List.sizeOf_lt_of_mem hm
+  simp_all; omega
 
 def is_valid_key (key : List Int) : Prop :=
   ∀ k ∈ key, 0 ≤ k ∧ k < 256
