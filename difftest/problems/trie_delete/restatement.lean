@@ -2,6 +2,26 @@
 
 namespace DiffTest
 
+/-- Expand the attached child fold into the ordinary enumerated view. -/
+theorem view_unfold (t : Node) : view t =
+    (if t.is_end then {[]} else ∅) ∪
+      (enumerate t.children).foldr (fun p acc => match p.2 with
+        | some child => acc ∪ (view child).image (fun s => (p.1 : Int) :: s)
+        | none => acc) ∅ := by
+  rw [view.eq_def]
+  have hmap : (enumerate t.children.attach).map (Prod.map id Subtype.val) = enumerate t.children := by
+    simp only [enumerate, List.length_attach]
+    rw [← List.zip_map]
+    simp
+  apply congrArg (fun s : Set (List Int) => (if t.is_end then {[]} else ∅) ∪ s)
+  change (enumerate t.children.attach).foldr _ ∅ = (enumerate t.children).foldr _ ∅
+  conv_rhs => rw [← hmap, List.foldr_map]
+  congr 1
+  funext p acc
+  rcases p with ⟨idx, child⟩
+  dsimp only [Prod.map, id]
+  cases child.val <;> rfl
+
 /-- Every member contributes strictly less size than its containing list. -/
 theorem member_size {α : Type} [SizeOf α] (a : α) (xs : List α) (h : a ∈ xs) :
     sizeOf a < sizeOf xs := by
@@ -75,7 +95,7 @@ decreasing_by
 
 /-- Finite key enumeration has exactly the original set membership. -/
 theorem keys_equiv (t : Node) : (↑(keys t) : Set (List Int)) = view t := by
-  rw [keys, view]
+  rw [keys, view_unfold]
   simp only [Finset.coe_union]
   congr 1
   · split <;> simp
