@@ -59,7 +59,7 @@ The batch queues five disjoint shards of sixteen inputs for each of Lean,
 original SPARK and weakened SPARK, plus a unit-test action: sixteen actions
 with one vCPU each and a 300-second deadline each. All arms are submitted
 before collection. Actions are unpinned on free nodes, with no IOD. Lean uses
-`lean@1` (Lean/Mathlib 4.36.0); SPARK uses `fsf@5` (FSF 16.1.0), with SPARKlib
+`lean@1` (Lean/Mathlib 4.36.0); SPARK uses `fsf@1` (FSF 16.1.0), with SPARKlib
 carried in the snapshot and `SPARKLIB_INSTALLED=False`. Only environment
 smokes order execution; a report depends on the records it compares.
 

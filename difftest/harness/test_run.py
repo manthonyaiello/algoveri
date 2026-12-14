@@ -33,7 +33,7 @@ class SmokeRetryTests(unittest.TestCase):
             """Return the selected environment's successful current-head action evidence."""
             return {**self.result, "head_sha": "after",
                     "environment": "lean" if job in {"lean", "tests"} else "spark-fsf",
-                    "revision": "1.0.0" if job in {"lean", "tests"} else "5.0.0"}
+                    "revision": "1.0.0" if job in {"lean", "tests"} else "1.1.0"}
         with patch("difftest.harness.run.provenance", return_value={"head_sha": "after", "clean_worktree": True}), \
              patch("difftest.harness.run.sources", return_value={"source": "unchanged"}), \
              patch("difftest.harness.run.library_payload", return_value="payload"), \
@@ -139,12 +139,15 @@ class CollectionTests(unittest.TestCase):
     def test_explicit_smoke_retry_can_bypass_action_cache(self):
         """A requested fresh smoke action retains the designed CPU and deadline settings."""
         args = Namespace(problem="binary_search", seed=157, action_deadline=300)
-        for no_cache in (False, True):
-            with self.subTest(no_cache=no_cache), \
+        for arm, selector, no_cache in ((arm, selector, no_cache)
+                                        for arm, selector in (("lean", "lean@1"), ("spark", "fsf@1"), ("control", "fsf@1"))
+                                        for no_cache in (False, True)):
+            with self.subTest(arm=arm, no_cache=no_cache), \
                  patch("difftest.harness.run.command", return_value=SimpleNamespace(
                      returncode=0, stdout="job-abcdef\n", stderr="")) as command:
-                self.assertEqual(submit(args, "lean", 0, True, None, no_cache=no_cache), "job-abcdef")
+                self.assertEqual(submit(args, arm, 0, True, "payload", no_cache=no_cache), "job-abcdef")
                 argv = command.call_args.args[0]
+                self.assertEqual(argv[argv.index("--tools") + 1], selector)
                 self.assertEqual("--no-cache" in argv, no_cache)
                 self.assertEqual(argv[argv.index("--up-to") + 1], "1")
                 self.assertEqual(argv[argv.index("--timeout") + 1], "300")
