@@ -2,6 +2,26 @@
 
 namespace DiffTest
 
+/-- Expand the attached child fold into the ordinary enumerated view. -/
+theorem view_unfold (t : Node) : view t =
+    (if t.is_end then {[]} else ∅) ∪
+      (enumerate t.children).foldr (fun p acc => match p.2 with
+        | some child => acc ∪ (view child).image (fun s => (p.1 : Int) :: s)
+        | none => acc) ∅ := by
+  rw [view.eq_def]
+  have hmap : (enumerate t.children.attach).map (Prod.map id Subtype.val) = enumerate t.children := by
+    simp only [enumerate, List.length_attach]
+    rw [← List.zip_map]
+    simp
+  apply congrArg (fun s : Set (List Int) => (if t.is_end then {[]} else ∅) ∪ s)
+  change (enumerate t.children.attach).foldr _ ∅ = (enumerate t.children).foldr _ ∅
+  conv_rhs => rw [← hmap, List.foldr_map]
+  congr 1
+  funext p acc
+  rcases p with ⟨idx, child⟩
+  dsimp only [Prod.map, id]
+  cases child.val <;> rfl
+
 /-- Check every present child and the pruning invariant. -/
 def validNode (t : Node) : Bool :=
   decide (t.children.length = 256) && t.children.attach.all (fun x =>
@@ -71,10 +91,10 @@ theorem member_equiv (key : List Int) (t : Node) :
     member t key = true ↔ key ∈ view t := by
   induction key generalizing t with
   | nil =>
-    rw [view]
+    rw [view_unfold]
     simp [member, fold_member]
   | cons c cs ih =>
-    rw [view]
+    rw [view_unfold]
     simp only [member, List.any_eq_true, Set.mem_union, fold_member]
     have hempty : (c :: cs) ∉ (if t.is_end then ({[]} : Set (List Int)) else ∅) := by
       split <;> simp

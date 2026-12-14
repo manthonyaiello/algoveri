@@ -23,20 +23,25 @@ def right (t : Node) : Option Node :=
 
 end Node
 
+/-- Return the indexed values represented by the segment tree. -/
 def view (t : Node) : Int → Option Int :=
   fun k =>
     if k < t.low ∨ k ≥ t.high then none
     else
-      match t.left, t.right with
+      match _hl : t.left, _hr : t.right with
       | some l, some r =>
           if k < l.high then view l k else view r k
       | _, _ => some t.val
 termination_by sizeOf t
-decreasing_by all_goals sorry
+decreasing_by
+  all_goals
+    cases t
+    simp_all [Node.left, Node.right]; omega
 
+/-- State the segment bounds and aggregate invariant. -/
 def is_segment_tree (t : Node) : Prop :=
   0 ≤ t.low ∧ t.low < t.high ∧ 0 ≤ t.val ∧
-  match t.left, t.right with
+  match _hl : t.left, _hr : t.right with
   | some l, some r =>
       let mid := (t.low + t.high) / 2
       l.low = t.low ∧ l.high = mid ∧
@@ -47,7 +52,10 @@ def is_segment_tree (t : Node) : Prop :=
       t.high = t.low + 1
   | _, _ => False
 termination_by sizeOf t
-decreasing_by all_goals sorry
+decreasing_by
+  all_goals
+    cases t
+    simp_all [Node.left, Node.right]; omega
 
 -- Precondition definitions
 @[reducible, simp]
