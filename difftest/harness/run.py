@@ -17,7 +17,7 @@ from .worker import ROOT, adapter, digest, execute, verify_ids
 from difftest.lean_baseline.check import COMPATIBILITY_PROBLEMS, PRELUDE
 
 
-TOOLS = {"lean": "lean@1", "spark": "fsf@5", "control": "fsf@5", "tests": "lean@1"}
+TOOLS = {"lean": "lean@1", "spark": "fsf@1", "control": "fsf@1", "tests": "lean@1"}
 
 
 def command(argv):
