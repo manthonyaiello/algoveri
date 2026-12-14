@@ -3,7 +3,7 @@
 Latest results: 77/77 elaborate successfully. sorry_only=37, warnings=40.
 Grid environment selector: `lean@1`; Lean/Mathlib: `v4.36.0`.
 Recorded environment resolutions: `lean` revision `1.0.0`.
-One unpinned action per original, 1 vCPU. Historical baseline actions use 120 s action limits; the nine source-refresh actions use the confirmed 300 s limit. The worker Lean limit is 90 s.
+One unpinned action per original, 1 vCPU. Historical baseline actions use 120 s action limits; source-refresh actions use the confirmed 300 s limit. The worker Lean limit is 90 s.
 Wall seconds measure Lean elaboration, or the action when the worker cannot return a measurement.
 Action seconds include worker startup and version checks.
 `sorry_only` means only sorry warnings; `warnings` means successful elaboration with other diagnostics.
@@ -84,7 +84,7 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 | string_search_naive | sorry_only | 1.34 | 1.425 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | ternarysearchtree_delete | sorry_only | 5.656 | 5.858 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
 | ternarysearchtree_insert | sorry_only | 5.514 | 5.713 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
-| ternarysearchtree_search | sorry_only | 4.83 | 5.014 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
+| ternarysearchtree_search | sorry_only | 19.17 | 19.502 | f5aba2005b3fe738e70e747f16e48a501e4d049e | True |
 | topological_sort | sorry_only | 2.184 | 2.306 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | trial_division_naive | warnings | 1.334 | 1.417 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | trial_division_optimized | warnings | 1.291 | 1.361 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
@@ -110,6 +110,8 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 - batch: 0.628 s; head `831d19d92dbd68e6b790947b331126c2dab7eb1d`; clean `True`; submitted 0; collected 1; cost logged: under ten seconds.
 - source-refresh-submit: 13.855 s; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; submitted 9; collected 0; cost logged: True.
 - batch: 0.997 s; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; submitted 0; collected 9; cost logged: under ten seconds.
+- source-refresh-submit: 1.017 s; head `f5aba2005b3fe738e70e747f16e48a501e4d049e`; clean `True`; submitted 1; collected 0; cost logged: under ten seconds.
+- batch: 48.856 s; head `f5aba2005b3fe738e70e747f16e48a501e4d049e`; clean `True`; submitted 0; collected 1; cost logged: True.
 
 ## Regression checks
 
@@ -167,10 +169,12 @@ OK
 - `lean-baseline-smoke-action`: 18.215 s.
 - `lean-baseline-batch`: 79.684 s.
 - `lean-baseline-source-refresh-submit`: 13.855 s.
+- `lean-baseline-batch`: 48.856 s.
 - `lean-baseline-action:ac_automata`, attempt 1: 22.836 s.
 - `lean-baseline-action:bracket_matching`, attempt 1: 21.06 s.
 - `lean-baseline-action:bst_insert`, attempt 1: 19.255 s.
 - `lean-baseline-action:bst_search`, attempt 1: 18.26 s.
+- `lean-baseline-action:ternarysearchtree_search`, attempt 3: 19.17 s.
 
 ## ac_automata: attempt 1
 
@@ -1204,6 +1208,11 @@ Prelude: none.
 ## ternarysearchtree_search: attempt 2
 
 Job `job-2d4cb998-7dd6-49e9-aa07-112a83190a7a`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 4.83 s; action 5.014 s.
+Prelude: none.
+
+## ternarysearchtree_search: attempt 3
+
+Job `job-25dbf4ba-d5d6-4f3c-8199-0a83b0dcad9e`; status `sorry_only`; head `f5aba2005b3fe738e70e747f16e48a501e4d049e`; clean `True`; wall 19.17 s; action 19.502 s.
 Prelude: none.
 
 ## topological_sort: attempt 1

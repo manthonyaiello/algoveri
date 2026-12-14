@@ -91646,15 +91646,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "control-0",
-      "job_id": "job-efc0dc4b-0fb2-41b6-9a93-cfcf04c2f4a0",
+      "job_id": "job-2db3456f-03aa-4448-9895-fb3bac13328f",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 0.9,
+        "action_wall_seconds": 1.185,
         "arm": "control",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.725,
+        "build_seconds": 0.958,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -91665,14 +91665,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "682ad8bee5648102faeea9198e49a7c2a5d1811cdfc3ffc92cc2d960c2726c4f",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -92860,9 +92860,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.818
+        "wall_seconds": 1.072
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 0,
       "smoke": false,
       "sources": {
@@ -92875,7 +92875,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -92887,15 +92887,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "control-1",
-      "job_id": "job-92d113ca-15e1-4a76-9925-8238209f779a",
+      "job_id": "job-cee65f48-a2b8-44f9-acde-efe909ef58d8",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 0.94,
+        "action_wall_seconds": 1.737,
         "arm": "control",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.742,
+        "build_seconds": 1.364,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -92906,14 +92906,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "1b41ae7bc36fbd0cce82d4a7c196388d49648761e60c4a16b91b354ec77f591c",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -94276,9 +94276,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.856
+        "wall_seconds": 1.585
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 1,
       "smoke": false,
       "sources": {
@@ -94291,7 +94291,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -94303,15 +94303,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "control-2",
-      "job_id": "job-9d42672b-748c-4654-9d6a-1064d2b4bf5f",
+      "job_id": "job-5af94024-b327-48aa-9f55-494ea77f82b8",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 0.981,
+        "action_wall_seconds": 1.302,
         "arm": "control",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.773,
+        "build_seconds": 0.969,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -94322,14 +94322,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "cdf19be844a22fba3f2323011398a00e7680b4670456fcf5c76b3afd4314477c",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -95687,9 +95687,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.892
+        "wall_seconds": 1.181
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 2,
       "smoke": false,
       "sources": {
@@ -95702,7 +95702,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -95714,15 +95714,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "control-3",
-      "job_id": "job-c0115f33-db90-4e74-bee0-baecd20fbb1c",
+      "job_id": "job-80597e3f-73fa-4d60-97af-8a40857875db",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 1.064,
+        "action_wall_seconds": 1.652,
         "arm": "control",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.821,
+        "build_seconds": 1.036,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -95733,14 +95733,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "75b3e7726d6d6df6db9209065b1059f83618463c28a7dda3058dbcbc311d09c6",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -97158,9 +97158,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.97
+        "wall_seconds": 1.512
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 3,
       "smoke": false,
       "sources": {
@@ -97173,7 +97173,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -97185,15 +97185,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "control-4",
-      "job_id": "job-55c5d4fe-3c41-4b57-92cc-8eb16b5af11d",
+      "job_id": "job-2d101485-e4ab-478d-a930-fe31fac32623",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 0.934,
+        "action_wall_seconds": 1.34,
         "arm": "control",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.762,
+        "build_seconds": 1.084,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -97204,14 +97204,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "13d94fbfd8e3195960e5e6ae4083cbe41f13255ad8d12705f150dcfa2e43f5cc",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -98809,9 +98809,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.845
+        "wall_seconds": 1.193
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 4,
       "smoke": false,
       "sources": {
@@ -98824,7 +98824,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -98836,15 +98836,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "control-5",
-      "job_id": "job-a934f192-390e-4b05-b724-0ea6afbafa61",
+      "job_id": "job-cc8113f7-67f5-4d25-a751-b4df1f2bb297",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 0.952,
+        "action_wall_seconds": 1.374,
         "arm": "control",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.775,
+        "build_seconds": 1.078,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -98855,14 +98855,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "b1004a350a20a03aa0572124d6ecbe0608e4af8ce0d7c3447c05535d5846db90",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -99419,9 +99419,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.858
+        "wall_seconds": 1.234
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 5,
       "smoke": false,
       "sources": {
@@ -99434,7 +99434,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -99446,23 +99446,23 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "lean-0",
-      "job_id": "job-ed233e32-cb26-4151-baab-0e44d2df2fe9",
+      "job_id": "job-12ea0c35-aebb-451a-a57b-3bc520526d5f",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 2.951,
+        "action_wall_seconds": 6.608,
         "arm": "lean",
         "cached_result": false,
         "clean_worktree": true,
-        "combined_source_sha256": "0bcf195a91ecb7d8369772134c3a226520e111260dfe509e125b74e6ad4a91e8",
-        "diagnostics": "Judge.lean:27:4: warning: declaration uses `sorry`\nJudge.lean:27:0: warning: declaration uses `sorry`\nJudge.lean:39:4: warning: declaration uses `sorry`\nJudge.lean:39:0: warning: declaration uses `sorry`\nJudge.lean:81:4: warning: declaration uses `sorry`\nJudge.lean:108:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_precond\",\"view\",\"view.eq_def\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_postcond\",\"delete_precond\",\"view\",\"view.eq_def\",\"view_opt\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.post_equiv\"}\n",
+        "combined_source_sha256": "92fd14af9cbe9d49a9e3eac897955a7674a9341850e12e2deef068ef2c04ab36",
+        "diagnostics": "Judge.lean:89:4: warning: declaration uses `sorry`\nJudge.lean:116:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.post_equiv\"}\n",
         "environment": "lean",
         "equivalence_axioms": [
-          "'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]",
-          "'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]"
+          "'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]"
         ],
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "lean_command": [
           "lean",
           "--run",
@@ -99475,39 +99475,23 @@
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.pre_equiv"
           },
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_postcond",
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "view_opt",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.post_equiv"
           }
         ],
-        "original_sha256": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "original_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "population_sha256": "682ad8bee5648102faeea9198e49a7c2a5d1811cdfc3ffc92cc2d960c2726c4f",
         "problem": "ternarysearchtree_delete",
         "process_returncode": 0,
@@ -100158,13 +100142,13 @@
             "pre": true
           }
         ],
-        "wall_seconds": 2.888
+        "wall_seconds": 6.419
       },
       "selector": "lean@1",
       "shard": 0,
       "smoke": false,
       "sources": {
-        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
         "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
         "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
@@ -100175,7 +100159,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -100187,23 +100171,23 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "lean-1",
-      "job_id": "job-0c0b7e44-0d7b-49e5-9742-1edd5d51282a",
+      "job_id": "job-31774d81-177b-4dd2-b010-5e9fe018d482",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 3.012,
+        "action_wall_seconds": 6.541,
         "arm": "lean",
         "cached_result": false,
         "clean_worktree": true,
-        "combined_source_sha256": "0bcf195a91ecb7d8369772134c3a226520e111260dfe509e125b74e6ad4a91e8",
-        "diagnostics": "Judge.lean:27:4: warning: declaration uses `sorry`\nJudge.lean:27:0: warning: declaration uses `sorry`\nJudge.lean:39:4: warning: declaration uses `sorry`\nJudge.lean:39:0: warning: declaration uses `sorry`\nJudge.lean:81:4: warning: declaration uses `sorry`\nJudge.lean:108:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_precond\",\"view\",\"view.eq_def\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_postcond\",\"delete_precond\",\"view\",\"view.eq_def\",\"view_opt\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.post_equiv\"}\n",
+        "combined_source_sha256": "92fd14af9cbe9d49a9e3eac897955a7674a9341850e12e2deef068ef2c04ab36",
+        "diagnostics": "Judge.lean:89:4: warning: declaration uses `sorry`\nJudge.lean:116:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.post_equiv\"}\n",
         "environment": "lean",
         "equivalence_axioms": [
-          "'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]",
-          "'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]"
+          "'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]"
         ],
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "lean_command": [
           "lean",
           "--run",
@@ -100216,39 +100200,23 @@
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.pre_equiv"
           },
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_postcond",
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "view_opt",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.post_equiv"
           }
         ],
-        "original_sha256": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "original_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "population_sha256": "1b41ae7bc36fbd0cce82d4a7c196388d49648761e60c4a16b91b354ec77f591c",
         "problem": "ternarysearchtree_delete",
         "process_returncode": 0,
@@ -101074,13 +101042,13 @@
             "pre": true
           }
         ],
-        "wall_seconds": 2.951
+        "wall_seconds": 6.423
       },
       "selector": "lean@1",
       "shard": 1,
       "smoke": false,
       "sources": {
-        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
         "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
         "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
@@ -101091,7 +101059,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -101103,23 +101071,23 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "lean-2",
-      "job_id": "job-b5763374-e8e5-477c-934c-f9bd4610be18",
+      "job_id": "job-6ae77bae-1078-4d63-835d-200bdbe711ba",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 2.91,
+        "action_wall_seconds": 7.038,
         "arm": "lean",
         "cached_result": false,
         "clean_worktree": true,
-        "combined_source_sha256": "0bcf195a91ecb7d8369772134c3a226520e111260dfe509e125b74e6ad4a91e8",
-        "diagnostics": "Judge.lean:27:4: warning: declaration uses `sorry`\nJudge.lean:27:0: warning: declaration uses `sorry`\nJudge.lean:39:4: warning: declaration uses `sorry`\nJudge.lean:39:0: warning: declaration uses `sorry`\nJudge.lean:81:4: warning: declaration uses `sorry`\nJudge.lean:108:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_precond\",\"view\",\"view.eq_def\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_postcond\",\"delete_precond\",\"view\",\"view.eq_def\",\"view_opt\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.post_equiv\"}\n",
+        "combined_source_sha256": "92fd14af9cbe9d49a9e3eac897955a7674a9341850e12e2deef068ef2c04ab36",
+        "diagnostics": "Judge.lean:89:4: warning: declaration uses `sorry`\nJudge.lean:116:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.post_equiv\"}\n",
         "environment": "lean",
         "equivalence_axioms": [
-          "'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]",
-          "'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]"
+          "'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]"
         ],
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "lean_command": [
           "lean",
           "--run",
@@ -101132,39 +101100,23 @@
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.pre_equiv"
           },
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_postcond",
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "view_opt",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.post_equiv"
           }
         ],
-        "original_sha256": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "original_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "population_sha256": "cdf19be844a22fba3f2323011398a00e7680b4670456fcf5c76b3afd4314477c",
         "problem": "ternarysearchtree_delete",
         "process_returncode": 0,
@@ -101985,13 +101937,13 @@
             "pre": true
           }
         ],
-        "wall_seconds": 2.844
+        "wall_seconds": 6.848
       },
       "selector": "lean@1",
       "shard": 2,
       "smoke": false,
       "sources": {
-        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
         "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
         "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
@@ -102002,7 +101954,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -102014,23 +101966,23 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "lean-3",
-      "job_id": "job-e7bdfb84-5b45-4a3f-a34d-d32f01357965",
+      "job_id": "job-09c58150-eb76-4c9f-895a-6abccce970b5",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 7.578,
+        "action_wall_seconds": 4.981,
         "arm": "lean",
         "cached_result": false,
         "clean_worktree": true,
-        "combined_source_sha256": "0bcf195a91ecb7d8369772134c3a226520e111260dfe509e125b74e6ad4a91e8",
-        "diagnostics": "Judge.lean:27:4: warning: declaration uses `sorry`\nJudge.lean:27:0: warning: declaration uses `sorry`\nJudge.lean:39:4: warning: declaration uses `sorry`\nJudge.lean:39:0: warning: declaration uses `sorry`\nJudge.lean:81:4: warning: declaration uses `sorry`\nJudge.lean:108:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_precond\",\"view\",\"view.eq_def\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_postcond\",\"delete_precond\",\"view\",\"view.eq_def\",\"view_opt\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.post_equiv\"}\n",
+        "combined_source_sha256": "92fd14af9cbe9d49a9e3eac897955a7674a9341850e12e2deef068ef2c04ab36",
+        "diagnostics": "Judge.lean:89:4: warning: declaration uses `sorry`\nJudge.lean:116:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.post_equiv\"}\n",
         "environment": "lean",
         "equivalence_axioms": [
-          "'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]",
-          "'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]"
+          "'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]"
         ],
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "lean_command": [
           "lean",
           "--run",
@@ -102043,39 +101995,23 @@
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.pre_equiv"
           },
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_postcond",
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "view_opt",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.post_equiv"
           }
         ],
-        "original_sha256": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "original_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "population_sha256": "75b3e7726d6d6df6db9209065b1059f83618463c28a7dda3058dbcbc311d09c6",
         "problem": "ternarysearchtree_delete",
         "process_returncode": 0,
@@ -102956,13 +102892,13 @@
             "pre": true
           }
         ],
-        "wall_seconds": 7.326
+        "wall_seconds": 4.883
       },
       "selector": "lean@1",
       "shard": 3,
       "smoke": false,
       "sources": {
-        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
         "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
         "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
@@ -102973,7 +102909,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -102985,23 +102921,23 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "lean-4",
-      "job_id": "job-59a53387-7c4e-4f76-b2be-4d3333c7ab3b",
+      "job_id": "job-00ee2b92-520d-48e4-8f81-3ceb813e0d53",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 7.836,
+        "action_wall_seconds": 5.061,
         "arm": "lean",
         "cached_result": false,
         "clean_worktree": true,
-        "combined_source_sha256": "0bcf195a91ecb7d8369772134c3a226520e111260dfe509e125b74e6ad4a91e8",
-        "diagnostics": "Judge.lean:27:4: warning: declaration uses `sorry`\nJudge.lean:27:0: warning: declaration uses `sorry`\nJudge.lean:39:4: warning: declaration uses `sorry`\nJudge.lean:39:0: warning: declaration uses `sorry`\nJudge.lean:81:4: warning: declaration uses `sorry`\nJudge.lean:108:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_precond\",\"view\",\"view.eq_def\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_postcond\",\"delete_precond\",\"view\",\"view.eq_def\",\"view_opt\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.post_equiv\"}\n",
+        "combined_source_sha256": "92fd14af9cbe9d49a9e3eac897955a7674a9341850e12e2deef068ef2c04ab36",
+        "diagnostics": "Judge.lean:89:4: warning: declaration uses `sorry`\nJudge.lean:116:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.post_equiv\"}\n",
         "environment": "lean",
         "equivalence_axioms": [
-          "'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]",
-          "'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]"
+          "'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]"
         ],
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "lean_command": [
           "lean",
           "--run",
@@ -103014,39 +102950,23 @@
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.pre_equiv"
           },
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_postcond",
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "view_opt",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.post_equiv"
           }
         ],
-        "original_sha256": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "original_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "population_sha256": "13d94fbfd8e3195960e5e6ae4083cbe41f13255ad8d12705f150dcfa2e43f5cc",
         "problem": "ternarysearchtree_delete",
         "process_returncode": 0,
@@ -103612,13 +103532,13 @@
             "pre": false
           }
         ],
-        "wall_seconds": 7.678
+        "wall_seconds": 4.945
       },
       "selector": "lean@1",
       "shard": 4,
       "smoke": false,
       "sources": {
-        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
         "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
         "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
@@ -103629,7 +103549,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -103641,23 +103561,23 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "lean-5",
-      "job_id": "job-9164de6c-90d4-4e2b-8f02-dab8496eca9a",
+      "job_id": "job-5257b2c2-bf84-46c6-b9f0-8ece9c28bfbd",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 7.267,
+        "action_wall_seconds": 4.893,
         "arm": "lean",
         "cached_result": false,
         "clean_worktree": true,
-        "combined_source_sha256": "0bcf195a91ecb7d8369772134c3a226520e111260dfe509e125b74e6ad4a91e8",
-        "diagnostics": "Judge.lean:27:4: warning: declaration uses `sorry`\nJudge.lean:27:0: warning: declaration uses `sorry`\nJudge.lean:39:4: warning: declaration uses `sorry`\nJudge.lean:39:0: warning: declaration uses `sorry`\nJudge.lean:81:4: warning: declaration uses `sorry`\nJudge.lean:108:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_precond\",\"view\",\"view.eq_def\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_postcond\",\"delete_precond\",\"view\",\"view.eq_def\",\"view_opt\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.post_equiv\"}\n",
+        "combined_source_sha256": "92fd14af9cbe9d49a9e3eac897955a7674a9341850e12e2deef068ef2c04ab36",
+        "diagnostics": "Judge.lean:89:4: warning: declaration uses `sorry`\nJudge.lean:116:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.post_equiv\"}\n",
         "environment": "lean",
         "equivalence_axioms": [
-          "'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]",
-          "'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]"
+          "'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]"
         ],
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "lean_command": [
           "lean",
           "--run",
@@ -103670,39 +103590,23 @@
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.pre_equiv"
           },
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_postcond",
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "view_opt",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.post_equiv"
           }
         ],
-        "original_sha256": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "original_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "population_sha256": "b1004a350a20a03aa0572124d6ecbe0608e4af8ce0d7c3447c05535d5846db90",
         "problem": "ternarysearchtree_delete",
         "process_returncode": 0,
@@ -103938,13 +103842,13 @@
             "pre": false
           }
         ],
-        "wall_seconds": 7.11
+        "wall_seconds": 4.799
       },
       "selector": "lean@1",
       "shard": 5,
       "smoke": false,
       "sources": {
-        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
         "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
         "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
@@ -103955,7 +103859,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -103967,25 +103871,25 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "smoke-lean",
-      "job_id": "job-c4c7391f-b669-4992-8419-d82d8208bf8f",
+      "job_id": "job-03e50f8f-6937-42ef-b7ff-35a4abc7df2d",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 16.809,
+        "action_wall_seconds": 18.49,
         "arm": "lean",
         "cached_result": false,
         "clean_worktree": true,
-        "combined_source_sha256": "0bcf195a91ecb7d8369772134c3a226520e111260dfe509e125b74e6ad4a91e8",
+        "combined_source_sha256": "92fd14af9cbe9d49a9e3eac897955a7674a9341850e12e2deef068ef2c04ab36",
         "cost_logged": true,
         "cost_step": "tick-223:gate",
-        "diagnostics": "Judge.lean:27:4: warning: declaration uses `sorry`\nJudge.lean:27:0: warning: declaration uses `sorry`\nJudge.lean:39:4: warning: declaration uses `sorry`\nJudge.lean:39:0: warning: declaration uses `sorry`\nJudge.lean:81:4: warning: declaration uses `sorry`\nJudge.lean:108:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_precond\",\"view\",\"view.eq_def\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"sorryAx\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[\"delete_postcond\",\"delete_precond\",\"view\",\"view.eq_def\",\"view_opt\",\"well_formed\",\"well_formed.eq_def\"],\"theorem\":\"DiffTest.post_equiv\"}\n",
+        "diagnostics": "Judge.lean:89:4: warning: declaration uses `sorry`\nJudge.lean:116:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.post_equiv\"}\n",
         "environment": "lean",
         "equivalence_axioms": [
-          "'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]",
-          "'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]"
+          "'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]"
         ],
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
         "lean_command": [
           "lean",
           "--run",
@@ -104019,39 +103923,23 @@
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.pre_equiv"
           },
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_postcond",
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "view_opt",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.post_equiv"
           }
         ],
-        "original_sha256": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "original_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "population_sha256": "617fbb85bb434b1b2781b5447df42878f487365d87b028a93a6968d4d73a6ebb",
         "problem": "ternarysearchtree_delete",
         "process_returncode": 0,
@@ -104098,13 +103986,13 @@
             "pre": true
           }
         ],
-        "wall_seconds": 16.519
+        "wall_seconds": 18.199
       },
       "selector": "lean@1",
       "shard": 0,
       "smoke": true,
       "sources": {
-        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "422b0000c76af710947caf31742e0a35113ac543c2bac79dd96ec7983119696c",
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
         "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
         "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
         "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
@@ -104115,7 +104003,339 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7"
+      }
+    },
+    {
+      "arm": "lean",
+      "attempt": 2,
+      "case_ids": null,
+      "deadline_reason": null,
+      "designed_deadline_seconds": 300,
+      "driver": "difftest.harness.run",
+      "full_population": true,
+      "item": "smoke-lean",
+      "job_id": "job-f13e4ea8-3332-4d12-b1ea-544166a4a021",
+      "requested_deadline_seconds": 300,
+      "result": {
+        "action_deadline_seconds": 300.0,
+        "action_wall_seconds": 284.023,
+        "cached_result": false,
+        "cause": "equivalence axiom audit failed: ",
+        "clean_worktree": true,
+        "cost_logged": true,
+        "cost_step": "tick-223:gate",
+        "environment": "lean",
+        "exit_code": 0,
+        "head_sha": "c4957dff3750c91e94a9222f665ca81c3fe7f916",
+        "reapi_status_code": 0,
+        "revision": "1.0.0",
+        "status": "fail"
+      },
+      "selector": "lean@1",
+      "shard": 0,
+      "smoke": true,
+      "sources": {
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+        "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
+        "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
+        "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
+        "difftest/harness/worker.py": "0b5e08611105047aeae58f4a52f776dfdb0383de729326b42a6fdee99d2cf39f",
+        "difftest/lean_baseline/check.py": "b66fe6bd82cb1c780b19ebaf197d70541c7a48f8ae31c15c83083d05594c94d5",
+        "difftest/problems/ternarysearchtree_delete/generator.py": "705215bf1078ea40aef0584b92d1e93c048b9068384664e4d3cf8a221d2683f5",
+        "difftest/problems/ternarysearchtree_delete/restatement.lean": "e0535d29a4737f49cb3c2cf5200490b4e57cc203439cf15c31fd0efb438b64d3"
+      },
+      "submission": {
+        "clean_worktree": true,
+        "head_sha": "c4957dff3750c91e94a9222f665ca81c3fe7f916"
+      }
+    },
+    {
+      "arm": "lean",
+      "attempt": 3,
+      "case_ids": null,
+      "deadline_reason": null,
+      "designed_deadline_seconds": 300,
+      "driver": "difftest.harness.run",
+      "full_population": true,
+      "item": "smoke-lean",
+      "job_id": "job-7d0fe495-a2a3-4530-894c-f95843bd2d39",
+      "requested_deadline_seconds": 300,
+      "result": {
+        "action_deadline_seconds": 300.0,
+        "action_wall_seconds": 16.222,
+        "arm": "lean",
+        "cached_result": false,
+        "clean_worktree": true,
+        "combined_source_sha256": "92fd14af9cbe9d49a9e3eac897955a7674a9341850e12e2deef068ef2c04ab36",
+        "cost_logged": true,
+        "cost_step": "tick-223:gate",
+        "diagnostics": "Judge.lean:89:4: warning: declaration uses `sorry`\nJudge.lean:116:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.post_equiv\"}\n",
+        "environment": "lean",
+        "equivalence_axioms": [
+          "'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]"
+        ],
+        "exit_code": 0,
+        "head_sha": "c4957dff3750c91e94a9222f665ca81c3fe7f916",
+        "lean_command": [
+          "lean",
+          "--run",
+          "Judge.lean"
+        ],
+        "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+        "mathlib_version": "v4.36.0",
+        "non_contract_exception_check": {
+          "handler": "Lean per-case catch",
+          "passed": true,
+          "records": [
+            {
+              "id": "check-before",
+              "post": true,
+              "pre": true
+            },
+            {
+              "error": "unexpected_exception",
+              "id": "check-exception",
+              "post": null,
+              "pre": null
+            },
+            {
+              "id": "check-after",
+              "post": true,
+              "pre": true
+            }
+          ]
+        },
+        "original_axiom_audit": [
+          {
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ],
+            "original_sorry_dependencies": [],
+            "theorem": "DiffTest.pre_equiv"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ],
+            "original_sorry_dependencies": [],
+            "theorem": "DiffTest.post_equiv"
+          }
+        ],
+        "original_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+        "population_sha256": "617fbb85bb434b1b2781b5447df42878f487365d87b028a93a6968d4d73a6ebb",
+        "problem": "ternarysearchtree_delete",
+        "process_returncode": 0,
+        "process_stderr": "",
+        "process_timed_out": false,
+        "process_timeout_seconds": 280,
+        "protocol_errors": [],
+        "reapi_status_code": 0,
+        "revision": "1.0.0",
+        "shard": 0,
+        "smoke": true,
+        "status": "pass",
+        "unfinished_case_ids": [],
+        "verdicts": [
+          {
+            "id": "smoke-accept",
+            "post": true,
+            "pre": true
+          },
+          {
+            "id": "smoke-post",
+            "post": false,
+            "pre": true
+          },
+          {
+            "id": "smoke-pre",
+            "post": null,
+            "pre": false
+          },
+          {
+            "error": "invalid decimal integer",
+            "id": "smoke-malformed",
+            "post": null,
+            "pre": null
+          },
+          {
+            "id": "smoke-after-malformed",
+            "post": true,
+            "pre": true
+          },
+          {
+            "id": "smoke-ambient",
+            "post": true,
+            "pre": true
+          }
+        ],
+        "wall_seconds": 16.051
+      },
+      "selector": "lean@1",
+      "shard": 0,
+      "smoke": true,
+      "sources": {
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+        "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
+        "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
+        "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
+        "difftest/harness/worker.py": "0b5e08611105047aeae58f4a52f776dfdb0383de729326b42a6fdee99d2cf39f",
+        "difftest/lean_baseline/check.py": "b66fe6bd82cb1c780b19ebaf197d70541c7a48f8ae31c15c83083d05594c94d5",
+        "difftest/problems/ternarysearchtree_delete/generator.py": "705215bf1078ea40aef0584b92d1e93c048b9068384664e4d3cf8a221d2683f5",
+        "difftest/problems/ternarysearchtree_delete/restatement.lean": "e0535d29a4737f49cb3c2cf5200490b4e57cc203439cf15c31fd0efb438b64d3"
+      },
+      "submission": {
+        "clean_worktree": true,
+        "head_sha": "c4957dff3750c91e94a9222f665ca81c3fe7f916"
+      }
+    },
+    {
+      "arm": "lean",
+      "attempt": 4,
+      "case_ids": null,
+      "deadline_reason": null,
+      "designed_deadline_seconds": 300,
+      "driver": "difftest.harness.run",
+      "full_population": true,
+      "item": "smoke-lean",
+      "job_id": "job-d843e46b-0793-4abb-b136-dc4dbef38e65",
+      "requested_deadline_seconds": 300,
+      "result": {
+        "action_deadline_seconds": 300.0,
+        "action_wall_seconds": 32.014,
+        "arm": "lean",
+        "cached_result": false,
+        "clean_worktree": true,
+        "combined_source_sha256": "92fd14af9cbe9d49a9e3eac897955a7674a9341850e12e2deef068ef2c04ab36",
+        "cost_logged": true,
+        "cost_step": "tick-223:gate",
+        "diagnostics": "Judge.lean:89:4: warning: declaration uses `sorry`\nJudge.lean:116:8: warning: declaration uses `sorry`\n'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\n'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.pre_equiv\"}\nDIFFTEST_AXIOM_AUDIT {\"axioms\":[\"propext\",\"Classical.choice\",\"Quot.sound\"],\"original_sorry_dependencies\":[],\"theorem\":\"DiffTest.post_equiv\"}\n",
+        "environment": "lean",
+        "equivalence_axioms": [
+          "'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]"
+        ],
+        "exit_code": 0,
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
+        "lean_command": [
+          "lean",
+          "--run",
+          "Judge.lean"
+        ],
+        "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+        "mathlib_version": "v4.36.0",
+        "non_contract_exception_check": {
+          "handler": "Lean per-case catch",
+          "passed": true,
+          "records": [
+            {
+              "id": "check-before",
+              "post": true,
+              "pre": true
+            },
+            {
+              "error": "unexpected_exception",
+              "id": "check-exception",
+              "post": null,
+              "pre": null
+            },
+            {
+              "id": "check-after",
+              "post": true,
+              "pre": true
+            }
+          ]
+        },
+        "original_axiom_audit": [
+          {
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ],
+            "original_sorry_dependencies": [],
+            "theorem": "DiffTest.pre_equiv"
+          },
+          {
+            "axioms": [
+              "propext",
+              "Classical.choice",
+              "Quot.sound"
+            ],
+            "original_sorry_dependencies": [],
+            "theorem": "DiffTest.post_equiv"
+          }
+        ],
+        "original_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+        "population_sha256": "617fbb85bb434b1b2781b5447df42878f487365d87b028a93a6968d4d73a6ebb",
+        "problem": "ternarysearchtree_delete",
+        "process_returncode": 0,
+        "process_stderr": "",
+        "process_timed_out": false,
+        "process_timeout_seconds": 280,
+        "protocol_errors": [],
+        "reapi_status_code": 0,
+        "revision": "1.0.0",
+        "shard": 0,
+        "smoke": true,
+        "status": "pass",
+        "unfinished_case_ids": [],
+        "verdicts": [
+          {
+            "id": "smoke-accept",
+            "post": true,
+            "pre": true
+          },
+          {
+            "id": "smoke-post",
+            "post": false,
+            "pre": true
+          },
+          {
+            "id": "smoke-pre",
+            "post": null,
+            "pre": false
+          },
+          {
+            "error": "invalid decimal integer",
+            "id": "smoke-malformed",
+            "post": null,
+            "pre": null
+          },
+          {
+            "id": "smoke-after-malformed",
+            "post": true,
+            "pre": true
+          },
+          {
+            "id": "smoke-ambient",
+            "post": true,
+            "pre": true
+          }
+        ],
+        "wall_seconds": 31.664
+      },
+      "selector": "lean@1",
+      "shard": 0,
+      "smoke": true,
+      "sources": {
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+        "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
+        "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
+        "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
+        "difftest/harness/worker.py": "0b5e08611105047aeae58f4a52f776dfdb0383de729326b42a6fdee99d2cf39f",
+        "difftest/lean_baseline/check.py": "b66fe6bd82cb1c780b19ebaf197d70541c7a48f8ae31c15c83083d05594c94d5",
+        "difftest/problems/ternarysearchtree_delete/generator.py": "705215bf1078ea40aef0584b92d1e93c048b9068384664e4d3cf8a221d2683f5",
+        "difftest/problems/ternarysearchtree_delete/restatement.lean": "e0535d29a4737f49cb3c2cf5200490b4e57cc203439cf15c31fd0efb438b64d3"
+      },
+      "submission": {
+        "clean_worktree": true,
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -104127,15 +104347,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "smoke-spark",
-      "job_id": "job-fe189e10-35e2-4623-858b-04decc9e664a",
+      "job_id": "job-0ec5ebee-32b6-47ee-a2ab-1ceb7ab15494",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 1.451,
+        "action_wall_seconds": 1.807,
         "arm": "spark",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.705,
+        "build_seconds": 0.887,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -104146,7 +104366,7 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": {
           "handler": "Ada Judge_IO.Failure",
           "passed": true,
@@ -104174,7 +104394,7 @@
         "population_sha256": "617fbb85bb434b1b2781b5447df42878f487365d87b028a93a6968d4d73a6ebb",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -104470,9 +104690,9 @@
             "pre": true
           }
         ],
-        "wall_seconds": 1.372
+        "wall_seconds": 1.7
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 0,
       "smoke": true,
       "sources": {
@@ -104485,7 +104705,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -104497,15 +104717,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "spark-0",
-      "job_id": "job-50f7bbd9-8002-436b-8f5c-5d69bfdd1153",
+      "job_id": "job-90a691eb-3106-4e9d-96b4-c11d0c713e83",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 0.941,
+        "action_wall_seconds": 1.881,
         "arm": "spark",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.754,
+        "build_seconds": 1.47,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -104516,14 +104736,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "682ad8bee5648102faeea9198e49a7c2a5d1811cdfc3ffc92cc2d960c2726c4f",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -105711,9 +105931,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.851
+        "wall_seconds": 1.715
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 0,
       "smoke": false,
       "sources": {
@@ -105726,7 +105946,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -105738,15 +105958,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "spark-1",
-      "job_id": "job-deb7d961-d9d7-45e1-a0e3-09123065578d",
+      "job_id": "job-d7afb563-8f2c-4502-ba82-1c2058b1ca4f",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 1.012,
+        "action_wall_seconds": 1.709,
         "arm": "spark",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.785,
+        "build_seconds": 1.336,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -105757,14 +105977,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "1b41ae7bc36fbd0cce82d4a7c196388d49648761e60c4a16b91b354ec77f591c",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -107127,9 +107347,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.902
+        "wall_seconds": 1.551
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 1,
       "smoke": false,
       "sources": {
@@ -107142,7 +107362,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -107154,15 +107374,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "spark-2",
-      "job_id": "job-3a6bfb86-51c7-4f78-8625-ac15842a4232",
+      "job_id": "job-6ec54768-50fd-430c-864a-8ac5b9c499b6",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 0.963,
+        "action_wall_seconds": 1.308,
         "arm": "spark",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.756,
+        "build_seconds": 1.014,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -107173,14 +107393,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "cdf19be844a22fba3f2323011398a00e7680b4670456fcf5c76b3afd4314477c",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -108538,9 +108758,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.874
+        "wall_seconds": 1.167
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 2,
       "smoke": false,
       "sources": {
@@ -108553,7 +108773,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -108565,15 +108785,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "spark-3",
-      "job_id": "job-ea1e00bc-fc07-4780-bb36-1999336c1b89",
+      "job_id": "job-c9685782-6a26-45a4-aa12-de9217a58a1e",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 1.01,
+        "action_wall_seconds": 1.348,
         "arm": "spark",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.791,
+        "build_seconds": 1.003,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -108584,14 +108804,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "75b3e7726d6d6df6db9209065b1059f83618463c28a7dda3058dbcbc311d09c6",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -110009,9 +110229,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.919
+        "wall_seconds": 1.22
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 3,
       "smoke": false,
       "sources": {
@@ -110024,7 +110244,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -110036,15 +110256,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "spark-4",
-      "job_id": "job-f71dcdb4-ccde-4834-8cfd-6725dbbdd5b4",
+      "job_id": "job-2c34c80f-6fee-408b-8a81-f9a2147c8f42",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 0.932,
+        "action_wall_seconds": 2.21,
         "arm": "spark",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.76,
+        "build_seconds": 1.593,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -110055,14 +110275,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "13d94fbfd8e3195960e5e6ae4083cbe41f13255ad8d12705f150dcfa2e43f5cc",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -111660,9 +111880,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.844
+        "wall_seconds": 1.831
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 4,
       "smoke": false,
       "sources": {
@@ -111675,7 +111895,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -111687,15 +111907,15 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "spark-5",
-      "job_id": "job-6060b1e5-5477-44df-a297-74dfbeb0e05b",
+      "job_id": "job-6b2e9336-7823-41b5-b9e6-971d2f944783",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 0.934,
+        "action_wall_seconds": 1.253,
         "arm": "spark",
         "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\n",
         "build_diagnostics": "ternarysearchtree_delete.ads:19:04: warning: in instantiation at spark-containers-functional-sets.ads:114 [-gnatw.a]\nternarysearchtree_delete.ads:19:04: warning: check will fail at run time [-gnatw.a]\n",
-        "build_seconds": 0.768,
+        "build_seconds": 1.001,
         "cached_result": false,
         "clean_worktree": true,
         "compile_flags": [
@@ -111706,14 +111926,14 @@
         "declaration_sha256": "8f3c90650ba3e24b1348140fb761c0a58bb93db9386b8244efa8ae4b8818c490",
         "environment": "spark-fsf",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "non_contract_exception_check": null,
         "original_build": null,
         "original_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
         "population_sha256": "b1004a350a20a03aa0572124d6ecbe0608e4af8ce0d7c3447c05535d5846db90",
         "problem": "ternarysearchtree_delete",
         "reapi_status_code": 0,
-        "revision": 5,
+        "revision": "1.1.0",
         "runtime_library_policy": {
           "assertion_level": "SPARKlib_Full depends on SPARKlib_Logic",
           "assertion_policy": "pragma Assertion_Level (SPARKlib_Defensive);\npragma Assertion_Level (SPARKlib_Logic);\npragma Assertion_Level (SPARKlib_Full, Depends => SPARKlib_Logic);\npragma Assertion_Level (Difftest_Library_Post, Depends => SPARKlib_Full);\npragma Assertion_Policy (Difftest_Library_Post => Ignore);\npragma Assertion_Policy (SPARKlib_Logic => Check, SPARKlib_Full => Check);\npragma Assertion_Policy (Loop_Invariant => Ignore, Loop_Variant => Ignore);\npragma Assertion_Policy (Post => Ignore, Contract_Cases => Ignore, Refined_Post => Ignore);\n",
@@ -112270,9 +112490,9 @@
             "pre": null
           }
         ],
-        "wall_seconds": 0.848
+        "wall_seconds": 1.104
       },
-      "selector": "fsf@5",
+      "selector": "fsf@1",
       "shard": 5,
       "smoke": false,
       "sources": {
@@ -112285,7 +112505,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     },
     {
@@ -112297,24 +112517,24 @@
       "driver": "difftest.harness.run",
       "full_population": true,
       "item": "tests",
-      "job_id": "job-dd38ff8b-0a67-4e5c-9c8f-7440590ac571",
+      "job_id": "job-0de568e0-3699-4751-9265-bbcab139e57b",
       "requested_deadline_seconds": 300,
       "result": {
         "action_deadline_seconds": 300.0,
-        "action_wall_seconds": 44.23,
+        "action_wall_seconds": 12.847,
         "cached_result": false,
         "clean_worktree": true,
         "cost_logged": true,
         "cost_step": "tick-223:gate",
-        "diagnostics": "{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 0, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 0, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 1, \"control_disagreements\": 1, \"machine_bounds\": 0}\n{\"disagreements\": 1, \"control_disagreements\": 1, \"machine_bounds\": 0}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"tests\": \"pass\"}\n{\"tests\": \"pass\"}\n{\"smoke-lean\": \"pass\", \"smoke-spark\": \"pass\"}\n{\"smoke-lean\": \"pass\", \"smoke-spark\": \"pass\"}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 139, \"machine_bounds\": 35}\n{\"disagreements\": 1, \"control_disagreements\": 234, \"machine_bounds\": 94}\ntest_bubble_sort_original_and_audited_fixture (test_compatibility.CompatibilityLeanTests.test_bubble_sort_original_and_audited_fixture)\nA minimal restatement unfolds Sorted and passes both admission audits on grid. ... ok\ntest_portable_report_retains_compatibility (test_compatibility.CompatibilityTests.test_portable_report_retains_compatibility)\nSmoke summaries and repeated JSON/Markdown replay retain the prelude's provenance. ... ok\ntest_prelude_changes_both_source_fingerprints (test_compatibility.CompatibilityTests.test_prelude_changes_both_source_fingerprints)\nPrelude edits affect the combined program hash and the driver's Lean source map. ... ok\ntest_selected_originals_preserve_bytes_and_insertion_order (test_compatibility.CompatibilityTests.test_selected_originals_preserve_bytes_and_insertion_order)\nEvery selected original receives the prelude before declarations and audit capture. ... ok\ntest_selected_restatement_admission_is_rejected (test_compatibility.CompatibilityTests.test_selected_restatement_admission_is_rejected)\nThe compatibility selection cannot bypass the restatement's source guard. ... ok\ntest_unselected_original_is_unchanged (test_compatibility.CompatibilityTests.test_unselected_original_is_unchanged)\nA pilot retains its original program bytes and has no compatibility metadata. ... ok\ntest_all_postcondition_disagreements (test_harness.ComparisonTests.test_all_postcondition_disagreements)\nBoth false rejection and false acceptance appear in the report. ... ok\ntest_control_is_detected (test_harness.ComparisonTests.test_control_is_detected)\nA bounds-only judge accepting a wrong candidate is caught. ... ok\ntest_control_precondition_change_does_not_count_as_weakening (test_harness.ComparisonTests.test_control_precondition_change_does_not_count_as_weakening)\nA rejected input cannot stand in for acceptance of an incorrect boundary. ... ok\ntest_invalid_predicate_protocol_fails (test_harness.ComparisonTests.test_invalid_predicate_protocol_fails)\nMissing decisions and evaluating a postcondition after rejection fail closed. ... ok\ntest_machine_bounds_are_separate (test_harness.ComparisonTests.test_machine_bounds_are_separate)\nA documented machine-type exclusion cannot become a spec disagreement. ... ok\ntest_missing_duplicate_and_unexpected_ids_fail (test_harness.ComparisonTests.test_missing_duplicate_and_unexpected_ids_fail)\nEvery arm must cover each case exactly once. ... ok\ntest_oracle_and_generator_errors_fail (test_harness.ComparisonTests.test_oracle_and_generator_errors_fail)\nAn invalid generated input or incorrect oracle cannot be reported as agreement. ... ok\ntest_precondition_disagreement (test_harness.ComparisonTests.test_precondition_disagreement)\nAn added representable-input precondition is reported as a disagreement. ... ok\ntest_surviving_control_is_visible (test_harness.ComparisonTests.test_surviving_control_is_visible)\nThe comparison identifies when the seeded control has no distinguishing case. ... ok\ntest_input_and_candidate_coverage (test_harness.GeneratorTests.test_input_and_candidate_coverage)\nEvery sorted input has its unique correct boundary and nearby wrong candidates. ... ok\ntest_machine_bounds_are_retained (test_harness.GeneratorTests.test_machine_bounds_are_retained)\nOut-of-range sequences, targets and results remain in the generated population. ... ok\ntest_seed_reproduction (test_harness.GeneratorTests.test_seed_reproduction)\nThe same seed reproduces cases, while another seed changes random inputs. ... ok\ntest_wire_preserves_values_and_empty_sequences (test_harness.GeneratorTests.test_wire_preserves_values_and_empty_sequences)\nThe line protocol retains IDs, signed values and empty sequences. ... ok\ntest_crash_preserves_finished_errors_and_decisions (test_harness.LeanProcessTests.test_crash_preserves_finished_errors_and_decisions)\nA process death reruns neither a finished success nor a finished case error. ... ok\ntest_process_timeout_preserves_flushed_decisions (test_harness.LeanProcessTests.test_process_timeout_preserves_flushed_decisions)\nA timed-out process keeps its emitted records and identifies only its unfinished input. ... ok\ntest_shard_uses_one_process (test_harness.LeanProcessTests.test_shard_uses_one_process)\nSeveral cases share one process rather than importing a judge once per case. ... ok\ntest_unknown_output_keeps_known_decisions_and_reports_protocol_error (test_harness.LeanProcessTests.test_unknown_output_keeps_known_decisions_and_reports_protocol_error)\nAn extra output ID cannot silently pass or discard a different case's result. ... ok\ntest_ada_documentation_preserves_code_comparison (test_harness.ProvenanceTests.test_ada_documentation_preserves_code_comparison)\nFull-line documentation is ignored, while code and string literals remain significant. ... ok\ntest_changed_judge_source_fails (test_harness.ProvenanceTests.test_changed_judge_source_fails)\nA saved result cannot silently judge a changed Lean restatement. ... ok\ntest_ada_error_is_not_a_precondition_failure (test_harness.RecoveryTests.test_ada_error_is_not_a_precondition_failure)\nAn unrelated Ada exception remains separate from a rejected contract. ... ok\ntest_comparison_preserves_cases_around_errors (test_harness.RecoveryTests.test_comparison_preserves_cases_around_errors)\nA case error remains visible without hiding a different case's disagreement. ... ok\ntest_error_retry_retains_good_records (test_harness.RecoveryTests.test_error_retry_retains_good_records)\nRetrying a failed case merges its repaired verdict with previous good work. ... ok\ntest_exception_preserves_neighbors (test_harness.RecoveryTests.test_exception_preserves_neighbors)\nAn unexpected exception between good cases produces three independent records. ... ok\ntest_full_rerun_comparison_records_differences (test_harness.RecoveryTests.test_full_rerun_comparison_records_differences)\nA complete rerun replaces current verdicts while prior differing verdicts remain comparable. ... ok\ntest_gate_requires_head_and_deadline_evidence (test_harness.RecoveryTests.test_gate_requires_head_and_deadline_evidence)\nA caught control cannot substitute for clean-head actions and deadline measurements. ... ok\ntest_malformed_verdict_preserves_neighbors (test_harness.RecoveryTests.test_malformed_verdict_preserves_neighbors)\nA malformed protocol record is a case error rather than a shard failure. ... ok\ntest_nonstandard_deadline_requires_driver_explanation (test_harness.RecoveryTests.test_nonstandard_deadline_requires_driver_explanation)\nAn increased deadline cannot reach submission without its recorded explanation. ... ok\ntest_precondition_input_count_deduplicates_candidates (test_harness.RecoveryTests.test_precondition_input_count_deduplicates_candidates)\nPrecondition counts measure distinct inputs rather than their candidate outputs. ... ok\ntest_prior_timeout_cannot_be_hidden_by_a_larger_retry (test_harness.RecoveryTests.test_prior_timeout_cannot_be_hidden_by_a_larger_retry)\nEvery attempt counts, including a designed-deadline miss followed by a 600-second pass. ... ok\ntest_production_case_cannot_select_smoke_fixture (test_harness.RecoveryTests.test_production_case_cannot_select_smoke_fixture)\nA production case ID or input flag cannot redirect execution to the fault fixture. ... ok\ntest_production_sources_have_no_ambient_fault_hook (test_harness.RecoveryTests.test_production_sources_have_no_ambient_fault_hook)\nThe production Lean and Ada sources cannot read the old fault variable. ... ok\ntest_report_replays_only_committed_evidence (test_harness.RecoveryTests.test_report_replays_only_committed_evidence)\nPortable JSON alone regenerates both files without scratch state or repository queries. ... ok\ntest_uncaught_control_fails_with_and_without_case_errors (test_harness.RecoveryTests.test_uncaught_control_fails_with_and_without_case_errors)\nAn uncaught seeded control always produces a failing gate and preserved evidence. ... ok\ntest_latest_lost_batch_or_smoke_still_fails (test_lost_attempts.LostAttemptGateTests.test_latest_lost_batch_or_smoke_still_fails)\nUnknown timings are not excused before the corresponding item actually passes. ... ok\ntest_other_unknown_failures_and_measured_misses_still_fail (test_lost_attempts.LostAttemptGateTests.test_other_unknown_failures_and_measured_misses_still_fail)\nA later pass cannot conceal a different missing measurement or an observed timeout. ... ok\ntest_replay_preserves_and_explains_recovered_unknown_timing (test_lost_attempts.LostAttemptGateTests.test_replay_preserves_and_explains_recovered_unknown_timing)\nThe report passes after recovery without erasing the lost status or inventing its wall time. ... ok\ntest_retry_at_another_head_does_not_excuse_a_current_loss (test_lost_attempts.LostAttemptGateTests.test_retry_at_another_head_does_not_excuse_a_current_loss)\nA mismatched-head smoke cannot satisfy either recovery or the required smoke check. ... ok\ntest_same_head_lost_batch_smoke_and_tests_can_recover (test_lost_attempts.LostAttemptGateTests.test_same_head_lost_batch_smoke_and_tests_can_recover)\nA passing same-head retry recovers each item kind while retaining its unknown failed attempt. ... ok\ntest_gate_and_report_retain_audits_policy_and_hashes (test_originals.AuditReportTests.test_gate_and_report_retain_audits_policy_and_hashes)\nReplay exposes inherited originals and exact runtime configuration alongside totality. ... ok\ntest_source_fingerprints_include_both_ticks (test_originals.AuditReportTests.test_source_fingerprints_include_both_ticks)\nThe audit helper, all totality tests and every native fixture affect their inputs. ... ok\ntest_library_overlay_preserves_ghost_levels_and_text (test_originals.AxiomAuditTests.test_library_overlay_preserves_ghost_levels_and_text)\nOnly output-contract level labels change in library compiler inputs. ... ok\ntest_literal_admission_is_rejected_before_execution (test_originals.AxiomAuditTests.test_literal_admission_is_rejected_before_execution)\nReject an admitted restatement even when its theorem would inherit an original axiom. ... ok\ntest_missing_or_duplicate_audits_fail (test_originals.AxiomAuditTests.test_missing_or_duplicate_audits_fail)\nOrdinary axiom printouts cannot substitute for boundary audits. ... ok\ntest_untagged_output_policy_is_local_to_library_source (test_originals.AxiomAuditTests.test_untagged_output_policy_is_local_to_library_source)\nGeneric library source carries its policy without changing ghost or Pre text. ... ok\ntest_formal_vector_from_ghost_pre (test_originals.GhostOriginalTests.test_formal_vector_from_ghost_pre)\nA valid formal-vector append in a checked ghost Pre accepts its candidate. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_functional_sequence_from_ghost_pre (test_originals.GhostOriginalTests.test_functional_sequence_from_ghost_pre)\nValid sequence construction in a checked ghost Pre accepts its candidate. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_library_output_contracts_are_not_evaluated (test_originals.GhostOriginalTests.test_library_output_contracts_are_not_evaluated)\nLibrary Post and Contract_Cases traps stay dormant while original ghost contracts reject. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_million_element_container_in_checked_ghost (test_originals.GhostOriginalTests.test_million_element_container_in_checked_ghost)\nA million-element construction and original ghost rejection fit within ten seconds. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_original_and_judge_use_runtime_policy (test_originals.GhostOriginalTests.test_original_and_judge_use_runtime_policy)\nBoth source splits and both builds accept the unchanged ghost-bearing original. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_original_ghost_postcondition_stays_checked (test_originals.GhostOriginalTests.test_original_ghost_postcondition_stays_checked)\nAn original Full ghost's Post flips an otherwise accepted input into rejection. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_unchanged_unionfind_original_requires_ada_2022_split (test_originals.GhostOriginalTests.test_unchanged_unionfind_original_requires_ada_2022_split)\nAn actual original fails without Ada 2022 and splits unchanged with the switch. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_untagged_generic_library_output_contracts_are_not_evaluated (test_originals.GhostOriginalTests.test_untagged_generic_library_output_contracts_are_not_evaluated)\nAn original-project generic instance ignores untagged library Post and Contract_Cases traps. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_clean_original (test_originals.LeanOriginalTests.test_clean_original)\nAn admission-free original retains empty inherited-dependency records. ... ok\ntest_inherited_original_admission_is_recorded (test_originals.LeanOriginalTests.test_inherited_original_admission_is_recorded)\nAn original model's admitted definition is identified in both theorem records. ... ok\ntest_macro_admission_in_restatement_fails (test_originals.LeanOriginalTests.test_macro_admission_in_restatement_fails)\nA new proof admission fails even when the original also contains one. ... ok\ntest_accepted_cases_keep_their_postcondition_oracle (test_preconditions.PreconditionTests.test_accepted_cases_keep_their_postcondition_oracle)\nExplicit true Pre oracles preserve the existing result and still validate Post. ... ok\ntest_bounds_and_errors_stay_separate_from_precondition_differences (test_preconditions.PreconditionTests.test_bounds_and_errors_stay_separate_from_precondition_differences)\nSPARK representation exclusions and case errors never masquerade as accepted Pre verdicts. ... ok\ntest_lean_case_errors_do_not_count_as_pre_rejections (test_preconditions.PreconditionTests.test_lean_case_errors_do_not_count_as_pre_rejections)\nOnly completed Lean decisions contribute to the rejection counts. ... ok\ntest_matching_pre_rejections_agree_and_count_distinct_inputs (test_preconditions.PreconditionTests.test_matching_pre_rejections_agree_and_count_distinct_inputs)\nMultiple rejected candidates count once per input and preserve the verdict records. ... ok\ntest_only_spark_rejections_of_lean_accepted_inputs_count_as_stricter_pre (test_preconditions.PreconditionTests.test_only_spark_rejections_of_lean_accepted_inputs_count_as_stricter_pre)\nMatching near-miss rejections stay separate from a genuine stricter SPARK predicate. ... ok\ntest_postcondition_oracle_is_skipped_for_rejected_inputs (test_preconditions.PreconditionTests.test_postcondition_oracle_is_skipped_for_rejected_inputs)\nRejected inputs need neither a correct candidate nor a Boolean Post oracle. ... ok\ntest_precondition_difference_cannot_satisfy_wrong_output_control (test_preconditions.PreconditionTests.test_precondition_difference_cannot_satisfy_wrong_output_control)\nA control accepting Lean-rejected inputs exposes only its weaker Pre predicate. ... ok\ntest_precondition_oracle_defaults_true_and_checks_declared_booleans (test_preconditions.PreconditionTests.test_precondition_oracle_defaults_true_and_checks_declared_booleans)\nUnexpected Lean rejection, unexpected acceptance and malformed oracle values fail closed. ... ok\ntest_report_discards_stale_rejection_counts_for_valid_inputs (test_preconditions.PreconditionTests.test_report_discards_stale_rejection_counts_for_valid_inputs)\nCached rejection counts cannot add rejections absent from the supplied decisions. ... ok\ntest_report_replays_pre_rejections_and_precondition_disagreements (test_preconditions.PreconditionTests.test_report_replays_pre_rejections_and_precondition_disagreements)\nJSON-only replay recomputes rejected-input counts and publishes the weaker Pre. ... ok\ntest_weaker_spark_pre_is_only_a_precondition_disagreement (test_preconditions.PreconditionTests.test_weaker_spark_pre_is_only_a_precondition_disagreement)\nEither SPARK Post verdict after accepting a Lean-rejected input has the same classification. ... ok\ntest_explicit_smoke_retry_can_bypass_action_cache (test_run.CollectionTests.test_explicit_smoke_retry_can_bypass_action_cache)\nA requested fresh smoke action retains the designed CPU and deadline settings. ... ok\ntest_only_grid_lost_operation_errors_are_terminal (test_run.CollectionTests.test_only_grid_lost_operation_errors_are_terminal)\nTransport errors stay pending while the CLI's lost-operation error permits resubmission. ... ok\ntest_lost_batch_and_unit_items_resubmit_without_cache (test_run.SmokeRetryTests.test_lost_batch_and_unit_items_resubmit_without_cache)\nLost judge and unit actions request fresh execution while ordinary failures keep their cache policy. ... ok\ntest_lost_operation_is_explicitly_retryable_without_losing_attempts (test_run.SmokeRetryTests.test_lost_operation_is_explicitly_retryable_without_losing_attempts)\nA permanently missing operation can be resubmitted while its evidence remains visible. ... ok\ntest_passed_batch_retry_still_requires_changed_sources (test_run.SmokeRetryTests.test_passed_batch_retry_still_requires_changed_sources)\nThe smoke exception leaves passed judge-shard retry rules intact. ... ok\ntest_passed_smokes_rerun_at_later_head_and_keep_attempts (test_run.SmokeRetryTests.test_passed_smokes_rerun_at_later_head_and_keep_attempts)\nUnchanged-source smokes can rerun after a rebase and satisfy the later-head gate. ... ok\ntest_all_total_arms_can_omit_pre_fixture (test_smoke.SmokeTests.test_all_total_arms_can_omit_pre_fixture)\nA fully total adapter needs only the five remaining production smoke cases. ... ok\ntest_batch_retains_population_and_declares_totality (test_smoke.SmokeTests.test_batch_retains_population_and_declares_totality)\nTotality affects only smoke selection, with declarations retained in batch evidence. ... ok\ntest_declaration_is_per_arm (test_smoke.SmokeTests.test_declaration_is_per_arm)\nA total Lean predicate leaves SPARK and control precondition checks intact. ... ok\ntest_default_and_empty_declarations_keep_pre_rejection (test_smoke.SmokeTests.test_default_and_empty_declarations_keep_pre_rejection)\nUndeclared and empty-set adapters require the same six smoke decisions. ... ok\ntest_default_rejects_an_accepted_pre_control (test_smoke.SmokeTests.test_default_rejects_an_accepted_pre_control)\nAn adapter without a declaration cannot silently skip the rejecting input. ... ok\ntest_exception_checks_stay_mandatory (test_smoke.SmokeTests.test_exception_checks_stay_mandatory)\nDeclaring totality cannot bypass either environment's executed exception check. ... ok\ntest_invalid_declarations_fail_before_execution (test_smoke.SmokeTests.test_invalid_declarations_fail_before_execution)\nMisspelled arms and non-set declarations fail closed before invoking a judge. ... ok\ntest_other_smoke_controls_stay_mandatory (test_smoke.SmokeTests.test_other_smoke_controls_stay_mandatory)\nEvery remaining decision is checked for total and default predicates on each arm. ... ok\ntest_report_distinguishes_adapter_declarations_from_each_smoke_arm (test_smoke.SmokeTests.test_report_distinguishes_adapter_declarations_from_each_smoke_arm)\nA Lean-only declaration cannot imply that the SPARK smoke skipped its Pre control. ... ok\ntest_report_retains_declaration_and_skip (test_smoke.SmokeTests.test_report_retains_declaration_and_skip)\nPortable replay retains the declaration in action evidence and both smoke summaries. ... ok\ntest_undeclared_pilot_reports_replay_byte_identically (test_smoke.SmokeTests.test_undeclared_pilot_reports_replay_byte_identically)\nExisting pilot JSON and Markdown retain their exact serialized format on replay. ... ok\ntest_control_declaration_is_enforced_after_worker_collection (test_totality.TotalityGateTests.test_control_declaration_is_enforced_after_worker_collection)\nThe driver's control batch path carries totality evidence that the gate enforces. ... ok\ntest_each_declared_arm_fails_on_a_batch_pre_rejection (test_totality.TotalityGateTests.test_each_declared_arm_fails_on_a_batch_pre_rejection)\nLean, SPARK and control declarations each forbid an observed rejecting verdict. ... ok\ntest_other_arms_can_reject_and_bounds_are_not_rejections (test_totality.TotalityGateTests.test_other_arms_can_reject_and_bounds_are_not_rejections)\nA Lean declaration permits SPARK rejection and all arms' machine-bound exclusions. ... ok\ntest_partial_retry_keeps_a_completed_rejection_visible (test_totality.TotalityGateTests.test_partial_retry_keeps_a_completed_rejection_visible)\nA latest partial result cannot conceal a retained rejecting case in the same arm. ... ok\ntest_report_fails_for_a_declared_total_spark_pre_rejection (test_totality.TotalityGateTests.test_report_fails_for_a_declared_total_spark_pre_rejection)\nPortable replay fails the gate while preserving the rejected verdict and its reason. ... ok\ntest_bounds_protocol_is_extensible_and_preserves_binary_search (test_trees.TreeTests.test_bounds_protocol_is_extensible_and_preserves_binary_search)\nNamed U64 ranges retain full precision alongside the legacy protocol. ... ok\ntest_committed_baseline_comparison_checks_every_arm (test_trees.TreeTests.test_committed_baseline_comparison_checks_every_arm)\nA changed control verdict fails the regression comparison even if the originals agree. ... ok\ntest_machine_ranges_and_paths (test_trees.TreeTests.test_machine_ranges_and_paths)\nNegative values and U64 overflow remain explicit exclusions at every tree location. ... ok\ntest_multiple_valid_outputs_are_not_equality_to_one_shape (test_trees.TreeTests.test_multiple_valid_outputs_are_not_equality_to_one_shape)\nComparison accepts a second valid shape while still catching wrong outputs. ... ok\ntest_population_and_shapes (test_trees.TreeTests.test_population_and_shapes)\nRetain all requested input and output classes with several accepted shapes. ... ok\ntest_report_toolchain_text_comes_from_evidence (test_trees.TreeTests.test_report_toolchain_text_comes_from_evidence)\nVersion and flag changes appear in reports without editing a static sentence. ... ok\ntest_wire_retains_duplicates_and_empty_children (test_trees.TreeTests.test_wire_retains_duplicates_and_empty_children)\nThe native wire representation preserves a non-BST duplicate candidate exactly. ... ok\n\n----------------------------------------------------------------------\nRan 101 tests in 43.774s\n\nOK (skipped=8)\n",
+        "diagnostics": "{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 0, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 0, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 1, \"control_disagreements\": 1, \"machine_bounds\": 0}\n{\"disagreements\": 1, \"control_disagreements\": 1, \"machine_bounds\": 0}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"control-0\": \"pass\", \"control-1\": \"pass\", \"control-2\": \"pass\", \"control-3\": \"pass\", \"control-4\": \"pass\", \"lean-0\": \"pass\", \"lean-1\": \"pass\", \"lean-2\": \"pass\", \"lean-3\": \"pass\", \"lean-4\": \"pass\", \"spark-0\": \"pass\", \"spark-1\": \"pass\", \"spark-2\": \"pass\", \"spark-3\": \"pass\", \"spark-4\": \"pass\", \"tests\": \"pass\"}\n{\"tests\": \"pass\"}\n{\"tests\": \"pass\"}\n{\"smoke-lean\": \"pass\", \"smoke-spark\": \"pass\"}\n{\"smoke-lean\": \"pass\", \"smoke-spark\": \"pass\"}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 234, \"machine_bounds\": 94}\n{\"disagreements\": 0, \"control_disagreements\": 139, \"machine_bounds\": 35}\n{\"disagreements\": 1, \"control_disagreements\": 234, \"machine_bounds\": 94}\ntest_bubble_sort_original_and_audited_fixture (test_compatibility.CompatibilityLeanTests.test_bubble_sort_original_and_audited_fixture)\nA minimal restatement unfolds Sorted and passes both admission audits on grid. ... ok\ntest_portable_report_retains_compatibility (test_compatibility.CompatibilityTests.test_portable_report_retains_compatibility)\nSmoke summaries and repeated JSON/Markdown replay retain the prelude's provenance. ... ok\ntest_prelude_changes_both_source_fingerprints (test_compatibility.CompatibilityTests.test_prelude_changes_both_source_fingerprints)\nPrelude edits affect the combined program hash and the driver's Lean source map. ... ok\ntest_selected_originals_preserve_bytes_and_insertion_order (test_compatibility.CompatibilityTests.test_selected_originals_preserve_bytes_and_insertion_order)\nEvery selected original receives the prelude before declarations and audit capture. ... ok\ntest_selected_restatement_admission_is_rejected (test_compatibility.CompatibilityTests.test_selected_restatement_admission_is_rejected)\nThe compatibility selection cannot bypass the restatement's source guard. ... ok\ntest_unselected_original_is_unchanged (test_compatibility.CompatibilityTests.test_unselected_original_is_unchanged)\nA pilot retains its original program bytes and has no compatibility metadata. ... ok\ntest_all_postcondition_disagreements (test_harness.ComparisonTests.test_all_postcondition_disagreements)\nBoth false rejection and false acceptance appear in the report. ... ok\ntest_control_is_detected (test_harness.ComparisonTests.test_control_is_detected)\nA bounds-only judge accepting a wrong candidate is caught. ... ok\ntest_control_precondition_change_does_not_count_as_weakening (test_harness.ComparisonTests.test_control_precondition_change_does_not_count_as_weakening)\nA rejected input cannot stand in for acceptance of an incorrect boundary. ... ok\ntest_invalid_predicate_protocol_fails (test_harness.ComparisonTests.test_invalid_predicate_protocol_fails)\nMissing decisions and evaluating a postcondition after rejection fail closed. ... ok\ntest_machine_bounds_are_separate (test_harness.ComparisonTests.test_machine_bounds_are_separate)\nA documented machine-type exclusion cannot become a spec disagreement. ... ok\ntest_missing_duplicate_and_unexpected_ids_fail (test_harness.ComparisonTests.test_missing_duplicate_and_unexpected_ids_fail)\nEvery arm must cover each case exactly once. ... ok\ntest_oracle_and_generator_errors_fail (test_harness.ComparisonTests.test_oracle_and_generator_errors_fail)\nAn invalid generated input or incorrect oracle cannot be reported as agreement. ... ok\ntest_precondition_disagreement (test_harness.ComparisonTests.test_precondition_disagreement)\nAn added representable-input precondition is reported as a disagreement. ... ok\ntest_surviving_control_is_visible (test_harness.ComparisonTests.test_surviving_control_is_visible)\nThe comparison identifies when the seeded control has no distinguishing case. ... ok\ntest_input_and_candidate_coverage (test_harness.GeneratorTests.test_input_and_candidate_coverage)\nEvery sorted input has its unique correct boundary and nearby wrong candidates. ... ok\ntest_machine_bounds_are_retained (test_harness.GeneratorTests.test_machine_bounds_are_retained)\nOut-of-range sequences, targets and results remain in the generated population. ... ok\ntest_seed_reproduction (test_harness.GeneratorTests.test_seed_reproduction)\nThe same seed reproduces cases, while another seed changes random inputs. ... ok\ntest_wire_preserves_values_and_empty_sequences (test_harness.GeneratorTests.test_wire_preserves_values_and_empty_sequences)\nThe line protocol retains IDs, signed values and empty sequences. ... ok\ntest_crash_preserves_finished_errors_and_decisions (test_harness.LeanProcessTests.test_crash_preserves_finished_errors_and_decisions)\nA process death reruns neither a finished success nor a finished case error. ... ok\ntest_process_timeout_preserves_flushed_decisions (test_harness.LeanProcessTests.test_process_timeout_preserves_flushed_decisions)\nA timed-out process keeps its emitted records and identifies only its unfinished input. ... ok\ntest_shard_uses_one_process (test_harness.LeanProcessTests.test_shard_uses_one_process)\nSeveral cases share one process rather than importing a judge once per case. ... ok\ntest_unknown_output_keeps_known_decisions_and_reports_protocol_error (test_harness.LeanProcessTests.test_unknown_output_keeps_known_decisions_and_reports_protocol_error)\nAn extra output ID cannot silently pass or discard a different case's result. ... ok\ntest_ada_documentation_preserves_code_comparison (test_harness.ProvenanceTests.test_ada_documentation_preserves_code_comparison)\nFull-line documentation is ignored, while code and string literals remain significant. ... ok\ntest_changed_judge_source_fails (test_harness.ProvenanceTests.test_changed_judge_source_fails)\nA saved result cannot silently judge a changed Lean restatement. ... ok\ntest_ada_error_is_not_a_precondition_failure (test_harness.RecoveryTests.test_ada_error_is_not_a_precondition_failure)\nAn unrelated Ada exception remains separate from a rejected contract. ... ok\ntest_comparison_preserves_cases_around_errors (test_harness.RecoveryTests.test_comparison_preserves_cases_around_errors)\nA case error remains visible without hiding a different case's disagreement. ... ok\ntest_error_retry_retains_good_records (test_harness.RecoveryTests.test_error_retry_retains_good_records)\nRetrying a failed case merges its repaired verdict with previous good work. ... ok\ntest_exception_preserves_neighbors (test_harness.RecoveryTests.test_exception_preserves_neighbors)\nAn unexpected exception between good cases produces three independent records. ... ok\ntest_full_rerun_comparison_records_differences (test_harness.RecoveryTests.test_full_rerun_comparison_records_differences)\nA complete rerun replaces current verdicts while prior differing verdicts remain comparable. ... ok\ntest_gate_requires_head_and_deadline_evidence (test_harness.RecoveryTests.test_gate_requires_head_and_deadline_evidence)\nA caught control cannot substitute for clean-head actions and deadline measurements. ... ok\ntest_malformed_verdict_preserves_neighbors (test_harness.RecoveryTests.test_malformed_verdict_preserves_neighbors)\nA malformed protocol record is a case error rather than a shard failure. ... ok\ntest_nonstandard_deadline_requires_driver_explanation (test_harness.RecoveryTests.test_nonstandard_deadline_requires_driver_explanation)\nAn increased deadline cannot reach submission without its recorded explanation. ... ok\ntest_precondition_input_count_deduplicates_candidates (test_harness.RecoveryTests.test_precondition_input_count_deduplicates_candidates)\nPrecondition counts measure distinct inputs rather than their candidate outputs. ... ok\ntest_prior_timeout_cannot_be_hidden_by_a_larger_retry (test_harness.RecoveryTests.test_prior_timeout_cannot_be_hidden_by_a_larger_retry)\nEvery attempt counts, including a designed-deadline miss followed by a 600-second pass. ... ok\ntest_production_case_cannot_select_smoke_fixture (test_harness.RecoveryTests.test_production_case_cannot_select_smoke_fixture)\nA production case ID or input flag cannot redirect execution to the fault fixture. ... ok\ntest_production_sources_have_no_ambient_fault_hook (test_harness.RecoveryTests.test_production_sources_have_no_ambient_fault_hook)\nThe production Lean and Ada sources cannot read the old fault variable. ... ok\ntest_report_replays_only_committed_evidence (test_harness.RecoveryTests.test_report_replays_only_committed_evidence)\nPortable JSON alone regenerates both files without scratch state or repository queries. ... ok\ntest_uncaught_control_fails_with_and_without_case_errors (test_harness.RecoveryTests.test_uncaught_control_fails_with_and_without_case_errors)\nAn uncaught seeded control always produces a failing gate and preserved evidence. ... ok\ntest_latest_lost_batch_or_smoke_still_fails (test_lost_attempts.LostAttemptGateTests.test_latest_lost_batch_or_smoke_still_fails)\nUnknown timings are not excused before the corresponding item actually passes. ... ok\ntest_other_unknown_failures_and_measured_misses_still_fail (test_lost_attempts.LostAttemptGateTests.test_other_unknown_failures_and_measured_misses_still_fail)\nA later pass cannot conceal a different missing measurement or an observed timeout. ... ok\ntest_replay_preserves_and_explains_recovered_unknown_timing (test_lost_attempts.LostAttemptGateTests.test_replay_preserves_and_explains_recovered_unknown_timing)\nThe report passes after recovery without erasing the lost status or inventing its wall time. ... ok\ntest_retry_at_another_head_does_not_excuse_a_current_loss (test_lost_attempts.LostAttemptGateTests.test_retry_at_another_head_does_not_excuse_a_current_loss)\nA mismatched-head smoke cannot satisfy either recovery or the required smoke check. ... ok\ntest_same_head_lost_batch_smoke_and_tests_can_recover (test_lost_attempts.LostAttemptGateTests.test_same_head_lost_batch_smoke_and_tests_can_recover)\nA passing same-head retry recovers each item kind while retaining its unknown failed attempt. ... ok\ntest_gate_and_report_retain_audits_policy_and_hashes (test_originals.AuditReportTests.test_gate_and_report_retain_audits_policy_and_hashes)\nReplay exposes inherited originals and exact runtime configuration alongside totality. ... ok\ntest_source_fingerprints_include_both_ticks (test_originals.AuditReportTests.test_source_fingerprints_include_both_ticks)\nThe audit helper, all totality tests and every native fixture affect their inputs. ... ok\ntest_library_overlay_preserves_ghost_levels_and_text (test_originals.AxiomAuditTests.test_library_overlay_preserves_ghost_levels_and_text)\nOnly output-contract level labels change in library compiler inputs. ... ok\ntest_literal_admission_is_rejected_before_execution (test_originals.AxiomAuditTests.test_literal_admission_is_rejected_before_execution)\nReject an admitted restatement even when its theorem would inherit an original axiom. ... ok\ntest_missing_or_duplicate_audits_fail (test_originals.AxiomAuditTests.test_missing_or_duplicate_audits_fail)\nOrdinary axiom printouts cannot substitute for boundary audits. ... ok\ntest_untagged_output_policy_is_local_to_library_source (test_originals.AxiomAuditTests.test_untagged_output_policy_is_local_to_library_source)\nGeneric library source carries its policy without changing ghost or Pre text. ... ok\ntest_formal_vector_from_ghost_pre (test_originals.GhostOriginalTests.test_formal_vector_from_ghost_pre)\nA valid formal-vector append in a checked ghost Pre accepts its candidate. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_functional_sequence_from_ghost_pre (test_originals.GhostOriginalTests.test_functional_sequence_from_ghost_pre)\nValid sequence construction in a checked ghost Pre accepts its candidate. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_library_output_contracts_are_not_evaluated (test_originals.GhostOriginalTests.test_library_output_contracts_are_not_evaluated)\nLibrary Post and Contract_Cases traps stay dormant while original ghost contracts reject. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_million_element_container_in_checked_ghost (test_originals.GhostOriginalTests.test_million_element_container_in_checked_ghost)\nA million-element construction and original ghost rejection fit within ten seconds. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_original_and_judge_use_runtime_policy (test_originals.GhostOriginalTests.test_original_and_judge_use_runtime_policy)\nBoth source splits and both builds accept the unchanged ghost-bearing original. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_original_ghost_postcondition_stays_checked (test_originals.GhostOriginalTests.test_original_ghost_postcondition_stays_checked)\nAn original Full ghost's Post flips an otherwise accepted input into rejection. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_unchanged_unionfind_original_requires_ada_2022_split (test_originals.GhostOriginalTests.test_unchanged_unionfind_original_requires_ada_2022_split)\nAn actual original fails without Ada 2022 and splits unchanged with the switch. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_untagged_generic_library_output_contracts_are_not_evaluated (test_originals.GhostOriginalTests.test_untagged_generic_library_output_contracts_are_not_evaluated)\nAn original-project generic instance ignores untagged library Post and Contract_Cases traps. ... skipped 'requires grid FSF environment and carried SPARKlib'\ntest_clean_original (test_originals.LeanOriginalTests.test_clean_original)\nAn admission-free original retains empty inherited-dependency records. ... ok\ntest_inherited_original_admission_is_recorded (test_originals.LeanOriginalTests.test_inherited_original_admission_is_recorded)\nAn original model's admitted definition is identified in both theorem records. ... ok\ntest_macro_admission_in_restatement_fails (test_originals.LeanOriginalTests.test_macro_admission_in_restatement_fails)\nA new proof admission fails even when the original also contains one. ... ok\ntest_accepted_cases_keep_their_postcondition_oracle (test_preconditions.PreconditionTests.test_accepted_cases_keep_their_postcondition_oracle)\nExplicit true Pre oracles preserve the existing result and still validate Post. ... ok\ntest_bounds_and_errors_stay_separate_from_precondition_differences (test_preconditions.PreconditionTests.test_bounds_and_errors_stay_separate_from_precondition_differences)\nSPARK representation exclusions and case errors never masquerade as accepted Pre verdicts. ... ok\ntest_lean_case_errors_do_not_count_as_pre_rejections (test_preconditions.PreconditionTests.test_lean_case_errors_do_not_count_as_pre_rejections)\nOnly completed Lean decisions contribute to the rejection counts. ... ok\ntest_matching_pre_rejections_agree_and_count_distinct_inputs (test_preconditions.PreconditionTests.test_matching_pre_rejections_agree_and_count_distinct_inputs)\nMultiple rejected candidates count once per input and preserve the verdict records. ... ok\ntest_only_spark_rejections_of_lean_accepted_inputs_count_as_stricter_pre (test_preconditions.PreconditionTests.test_only_spark_rejections_of_lean_accepted_inputs_count_as_stricter_pre)\nMatching near-miss rejections stay separate from a genuine stricter SPARK predicate. ... ok\ntest_postcondition_oracle_is_skipped_for_rejected_inputs (test_preconditions.PreconditionTests.test_postcondition_oracle_is_skipped_for_rejected_inputs)\nRejected inputs need neither a correct candidate nor a Boolean Post oracle. ... ok\ntest_precondition_difference_cannot_satisfy_wrong_output_control (test_preconditions.PreconditionTests.test_precondition_difference_cannot_satisfy_wrong_output_control)\nA control accepting Lean-rejected inputs exposes only its weaker Pre predicate. ... ok\ntest_precondition_oracle_defaults_true_and_checks_declared_booleans (test_preconditions.PreconditionTests.test_precondition_oracle_defaults_true_and_checks_declared_booleans)\nUnexpected Lean rejection, unexpected acceptance and malformed oracle values fail closed. ... ok\ntest_report_discards_stale_rejection_counts_for_valid_inputs (test_preconditions.PreconditionTests.test_report_discards_stale_rejection_counts_for_valid_inputs)\nCached rejection counts cannot add rejections absent from the supplied decisions. ... ok\ntest_report_replays_pre_rejections_and_precondition_disagreements (test_preconditions.PreconditionTests.test_report_replays_pre_rejections_and_precondition_disagreements)\nJSON-only replay recomputes rejected-input counts and publishes the weaker Pre. ... ok\ntest_weaker_spark_pre_is_only_a_precondition_disagreement (test_preconditions.PreconditionTests.test_weaker_spark_pre_is_only_a_precondition_disagreement)\nEither SPARK Post verdict after accepting a Lean-rejected input has the same classification. ... ok\ntest_explicit_smoke_retry_can_bypass_action_cache (test_run.CollectionTests.test_explicit_smoke_retry_can_bypass_action_cache)\nA requested fresh smoke action retains the designed CPU and deadline settings. ... ok\ntest_only_grid_lost_operation_errors_are_terminal (test_run.CollectionTests.test_only_grid_lost_operation_errors_are_terminal)\nTransport errors stay pending while the CLI's lost-operation error permits resubmission. ... ok\ntest_lost_batch_and_unit_items_resubmit_without_cache (test_run.SmokeRetryTests.test_lost_batch_and_unit_items_resubmit_without_cache)\nLost judge and unit actions request fresh execution while ordinary failures keep their cache policy. ... ok\ntest_lost_operation_is_explicitly_retryable_without_losing_attempts (test_run.SmokeRetryTests.test_lost_operation_is_explicitly_retryable_without_losing_attempts)\nA permanently missing operation can be resubmitted while its evidence remains visible. ... ok\ntest_passed_batch_retry_still_requires_changed_sources (test_run.SmokeRetryTests.test_passed_batch_retry_still_requires_changed_sources)\nThe smoke exception leaves passed judge-shard retry rules intact. ... ok\ntest_passed_smokes_rerun_at_later_head_and_keep_attempts (test_run.SmokeRetryTests.test_passed_smokes_rerun_at_later_head_and_keep_attempts)\nUnchanged-source smokes can rerun after a rebase and satisfy the later-head gate. ... ok\ntest_all_total_arms_can_omit_pre_fixture (test_smoke.SmokeTests.test_all_total_arms_can_omit_pre_fixture)\nA fully total adapter needs only the five remaining production smoke cases. ... ok\ntest_batch_retains_population_and_declares_totality (test_smoke.SmokeTests.test_batch_retains_population_and_declares_totality)\nTotality affects only smoke selection, with declarations retained in batch evidence. ... ok\ntest_declaration_is_per_arm (test_smoke.SmokeTests.test_declaration_is_per_arm)\nA total Lean predicate leaves SPARK and control precondition checks intact. ... ok\ntest_default_and_empty_declarations_keep_pre_rejection (test_smoke.SmokeTests.test_default_and_empty_declarations_keep_pre_rejection)\nUndeclared and empty-set adapters require the same six smoke decisions. ... ok\ntest_default_rejects_an_accepted_pre_control (test_smoke.SmokeTests.test_default_rejects_an_accepted_pre_control)\nAn adapter without a declaration cannot silently skip the rejecting input. ... ok\ntest_exception_checks_stay_mandatory (test_smoke.SmokeTests.test_exception_checks_stay_mandatory)\nDeclaring totality cannot bypass either environment's executed exception check. ... ok\ntest_invalid_declarations_fail_before_execution (test_smoke.SmokeTests.test_invalid_declarations_fail_before_execution)\nMisspelled arms and non-set declarations fail closed before invoking a judge. ... ok\ntest_other_smoke_controls_stay_mandatory (test_smoke.SmokeTests.test_other_smoke_controls_stay_mandatory)\nEvery remaining decision is checked for total and default predicates on each arm. ... ok\ntest_report_distinguishes_adapter_declarations_from_each_smoke_arm (test_smoke.SmokeTests.test_report_distinguishes_adapter_declarations_from_each_smoke_arm)\nA Lean-only declaration cannot imply that the SPARK smoke skipped its Pre control. ... ok\ntest_report_retains_declaration_and_skip (test_smoke.SmokeTests.test_report_retains_declaration_and_skip)\nPortable replay retains the declaration in action evidence and both smoke summaries. ... ok\ntest_undeclared_pilot_reports_replay_byte_identically (test_smoke.SmokeTests.test_undeclared_pilot_reports_replay_byte_identically)\nExisting pilot JSON and Markdown retain their exact serialized format on replay. ... ok\ntest_control_declaration_is_enforced_after_worker_collection (test_totality.TotalityGateTests.test_control_declaration_is_enforced_after_worker_collection)\nThe driver's control batch path carries totality evidence that the gate enforces. ... ok\ntest_each_declared_arm_fails_on_a_batch_pre_rejection (test_totality.TotalityGateTests.test_each_declared_arm_fails_on_a_batch_pre_rejection)\nLean, SPARK and control declarations each forbid an observed rejecting verdict. ... ok\ntest_other_arms_can_reject_and_bounds_are_not_rejections (test_totality.TotalityGateTests.test_other_arms_can_reject_and_bounds_are_not_rejections)\nA Lean declaration permits SPARK rejection and all arms' machine-bound exclusions. ... ok\ntest_partial_retry_keeps_a_completed_rejection_visible (test_totality.TotalityGateTests.test_partial_retry_keeps_a_completed_rejection_visible)\nA latest partial result cannot conceal a retained rejecting case in the same arm. ... ok\ntest_report_fails_for_a_declared_total_spark_pre_rejection (test_totality.TotalityGateTests.test_report_fails_for_a_declared_total_spark_pre_rejection)\nPortable replay fails the gate while preserving the rejected verdict and its reason. ... ok\ntest_bounds_protocol_is_extensible_and_preserves_binary_search (test_trees.TreeTests.test_bounds_protocol_is_extensible_and_preserves_binary_search)\nNamed U64 ranges retain full precision alongside the legacy protocol. ... ok\ntest_committed_baseline_comparison_checks_every_arm (test_trees.TreeTests.test_committed_baseline_comparison_checks_every_arm)\nA changed control verdict fails the regression comparison even if the originals agree. ... ok\ntest_machine_ranges_and_paths (test_trees.TreeTests.test_machine_ranges_and_paths)\nNegative values and U64 overflow remain explicit exclusions at every tree location. ... ok\ntest_multiple_valid_outputs_are_not_equality_to_one_shape (test_trees.TreeTests.test_multiple_valid_outputs_are_not_equality_to_one_shape)\nComparison accepts a second valid shape while still catching wrong outputs. ... ok\ntest_population_and_shapes (test_trees.TreeTests.test_population_and_shapes)\nRetain all requested input and output classes with several accepted shapes. ... ok\ntest_report_toolchain_text_comes_from_evidence (test_trees.TreeTests.test_report_toolchain_text_comes_from_evidence)\nVersion and flag changes appear in reports without editing a static sentence. ... ok\ntest_wire_retains_duplicates_and_empty_children (test_trees.TreeTests.test_wire_retains_duplicates_and_empty_children)\nThe native wire representation preserves a non-BST duplicate candidate exactly. ... ok\n\n----------------------------------------------------------------------\nRan 101 tests in 12.683s\n\nOK (skipped=8)\n",
         "environment": "lean",
         "exit_code": 0,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "reapi_status_code": 0,
         "revision": "1.0.0",
         "status": "pass",
         "tests": 101,
-        "wall_seconds": 43.902
+        "wall_seconds": 12.742
       },
       "selector": "lean@1",
       "shard": 0,
@@ -112341,7 +112561,7 @@
       },
       "submission": {
         "clean_worktree": true,
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c"
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e"
       }
     }
   ],
@@ -112354,11 +112574,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "control-0",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 0.9
+        "wall_seconds": 1.185
       },
       {
         "attempt": 1,
@@ -112367,11 +112587,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "control-1",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 0.94
+        "wall_seconds": 1.737
       },
       {
         "attempt": 1,
@@ -112380,11 +112600,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "control-2",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 0.981
+        "wall_seconds": 1.302
       },
       {
         "attempt": 1,
@@ -112393,11 +112613,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "control-3",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 1.064
+        "wall_seconds": 1.652
       },
       {
         "attempt": 1,
@@ -112406,11 +112626,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "control-4",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 0.934
+        "wall_seconds": 1.34
       },
       {
         "attempt": 1,
@@ -112419,11 +112639,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "control-5",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 0.952
+        "wall_seconds": 1.374
       },
       {
         "attempt": 1,
@@ -112432,11 +112652,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "lean-0",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 2.951
+        "wall_seconds": 6.608
       },
       {
         "attempt": 1,
@@ -112445,11 +112665,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "lean-1",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 3.012
+        "wall_seconds": 6.541
       },
       {
         "attempt": 1,
@@ -112458,11 +112678,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "lean-2",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 2.91
+        "wall_seconds": 7.038
       },
       {
         "attempt": 1,
@@ -112471,11 +112691,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "lean-3",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 7.578
+        "wall_seconds": 4.981
       },
       {
         "attempt": 1,
@@ -112484,11 +112704,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "lean-4",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 7.836
+        "wall_seconds": 5.061
       },
       {
         "attempt": 1,
@@ -112497,24 +112717,63 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "lean-5",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 7.267
+        "wall_seconds": 4.893
       },
       {
         "attempt": 1,
-        "current_head": true,
+        "current_head": false,
         "deadline_reason": null,
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
         "item": "smoke-lean",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 16.809
+        "wall_seconds": 18.49
+      },
+      {
+        "attempt": 2,
+        "current_head": false,
+        "deadline_reason": null,
+        "deadline_seconds": 300.0,
+        "designed_deadline_seconds": 300,
+        "driver": "difftest.harness.run",
+        "head_sha": "c4957dff3750c91e94a9222f665ca81c3fe7f916",
+        "item": "smoke-lean",
+        "measurement_known": true,
+        "missed_designed_deadline": false,
+        "wall_seconds": 284.023
+      },
+      {
+        "attempt": 3,
+        "current_head": false,
+        "deadline_reason": null,
+        "deadline_seconds": 300.0,
+        "designed_deadline_seconds": 300,
+        "driver": "difftest.harness.run",
+        "head_sha": "c4957dff3750c91e94a9222f665ca81c3fe7f916",
+        "item": "smoke-lean",
+        "measurement_known": true,
+        "missed_designed_deadline": false,
+        "wall_seconds": 16.222
+      },
+      {
+        "attempt": 4,
+        "current_head": true,
+        "deadline_reason": null,
+        "deadline_seconds": 300.0,
+        "designed_deadline_seconds": 300,
+        "driver": "difftest.harness.run",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
+        "item": "smoke-lean",
+        "measurement_known": true,
+        "missed_designed_deadline": false,
+        "wall_seconds": 32.014
       },
       {
         "attempt": 1,
@@ -112523,11 +112782,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "smoke-spark",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 1.451
+        "wall_seconds": 1.807
       },
       {
         "attempt": 1,
@@ -112536,11 +112795,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "spark-0",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 0.941
+        "wall_seconds": 1.881
       },
       {
         "attempt": 1,
@@ -112549,11 +112808,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "spark-1",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 1.012
+        "wall_seconds": 1.709
       },
       {
         "attempt": 1,
@@ -112562,11 +112821,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "spark-2",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 0.963
+        "wall_seconds": 1.308
       },
       {
         "attempt": 1,
@@ -112575,11 +112834,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "spark-3",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 1.01
+        "wall_seconds": 1.348
       },
       {
         "attempt": 1,
@@ -112588,11 +112847,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "spark-4",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 0.932
+        "wall_seconds": 2.21
       },
       {
         "attempt": 1,
@@ -112601,11 +112860,11 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "spark-5",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 0.934
+        "wall_seconds": 1.253
       },
       {
         "attempt": 1,
@@ -112614,130 +112873,130 @@
         "deadline_seconds": 300.0,
         "designed_deadline_seconds": 300,
         "driver": "difftest.harness.run",
-        "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+        "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
         "item": "tests",
         "measurement_known": true,
         "missed_designed_deadline": false,
-        "wall_seconds": 44.23
+        "wall_seconds": 12.847
       }
     ],
     "clean_worktree": true,
     "current_deadline_misses": [],
     "environments": [
       "lean@1.0.0",
-      "spark-fsf@5"
+      "spark-fsf@1.1.0"
     ],
     "failures": [],
-    "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+    "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
     "historical_deadline_misses": [],
     "passed": true,
     "shards": [
       {
         "deadline_seconds": 300.0,
         "item": "lean-0",
-        "wall_seconds": 2.951,
+        "wall_seconds": 6.608,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "lean-1",
-        "wall_seconds": 3.012,
+        "wall_seconds": 6.541,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "lean-2",
-        "wall_seconds": 2.91,
+        "wall_seconds": 7.038,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "lean-3",
-        "wall_seconds": 7.578,
+        "wall_seconds": 4.981,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "lean-4",
-        "wall_seconds": 7.836,
+        "wall_seconds": 5.061,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "lean-5",
-        "wall_seconds": 7.267,
+        "wall_seconds": 4.893,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "spark-0",
-        "wall_seconds": 0.941,
+        "wall_seconds": 1.881,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "spark-1",
-        "wall_seconds": 1.012,
+        "wall_seconds": 1.709,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "spark-2",
-        "wall_seconds": 0.963,
+        "wall_seconds": 1.308,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "spark-3",
-        "wall_seconds": 1.01,
+        "wall_seconds": 1.348,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "spark-4",
-        "wall_seconds": 0.932,
+        "wall_seconds": 2.21,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "spark-5",
-        "wall_seconds": 0.934,
+        "wall_seconds": 1.253,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "control-0",
-        "wall_seconds": 0.9,
+        "wall_seconds": 1.185,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "control-1",
-        "wall_seconds": 0.94,
+        "wall_seconds": 1.737,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "control-2",
-        "wall_seconds": 0.981,
+        "wall_seconds": 1.302,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "control-3",
-        "wall_seconds": 1.064,
+        "wall_seconds": 1.652,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "control-4",
-        "wall_seconds": 0.934,
+        "wall_seconds": 1.34,
         "within_deadline": true
       },
       {
         "deadline_seconds": 300.0,
         "item": "control-5",
-        "wall_seconds": 0.952,
+        "wall_seconds": 1.374,
         "within_deadline": true
       }
     ],
@@ -112753,8 +113012,8 @@
           "smoke-ambient"
         ],
         "equivalence_axioms": [
-          "'DiffTest.pre_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]",
-          "'DiffTest.post_equiv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]"
+          "'DiffTest.pre_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]",
+          "'DiffTest.post_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]"
         ],
         "error_ids": [
           "smoke-malformed"
@@ -112786,35 +113045,19 @@
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.pre_equiv"
           },
           {
             "axioms": [
               "propext",
-              "sorryAx",
               "Classical.choice",
               "Quot.sound"
             ],
-            "original_sorry_dependencies": [
-              "delete_postcond",
-              "delete_precond",
-              "view",
-              "view.eq_def",
-              "view_opt",
-              "well_formed",
-              "well_formed.eq_def"
-            ],
+            "original_sorry_dependencies": [],
             "theorem": "DiffTest.post_equiv"
           }
         ],
@@ -115748,39 +115991,76 @@
   "seed": 223,
   "spec_comparison": {
     "after_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
-    "base": "bbba56e2e04f67afa4a3403e5533e06075fe9613",
+    "base": "1f43c00",
     "before_sha256": "f402f76739e07566f3ff1223f49f5c8ee8665826bc125fb1a82fee7ee1e35b3d",
-    "compared_head": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+    "compared_head": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
     "identical": true
   },
   "steps": [
     {
       "clean_worktree": true,
+      "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+      "phase": "smoke",
+      "submitted_actions": 1,
+      "wall_seconds": 3.724
+    },
+    {
+      "clean_worktree": true,
+      "head_sha": "0dcefe33527fe190c4f5327564435220ad84f3c7",
+      "phase": "collect-existing-lean-smoke",
+      "submitted_actions": 0,
+      "wall_seconds": 0.814
+    },
+    {
+      "clean_worktree": true,
+      "head_sha": "c4957dff3750c91e94a9222f665ca81c3fe7f916",
+      "phase": "smoke",
+      "submitted_actions": 1,
+      "wall_seconds": 3.614
+    },
+    {
+      "clean_worktree": true,
       "cost_logged": true,
       "cost_step": "tick-223:gate",
-      "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+      "head_sha": "9d78a30bdfc08f45c12edd80dd4ea54b4531123b",
+      "phase": "collect-existing-lean-smoke",
+      "submitted_actions": 0,
+      "wall_seconds": 243.519
+    },
+    {
+      "clean_worktree": true,
+      "head_sha": "c4957dff3750c91e94a9222f665ca81c3fe7f916",
+      "phase": "smoke",
+      "submitted_actions": 1,
+      "wall_seconds": 1.663
+    },
+    {
+      "clean_worktree": true,
+      "cost_logged": true,
+      "cost_step": "tick-223:gate",
+      "head_sha": "c4957dff3750c91e94a9222f665ca81c3fe7f916",
+      "ordering_reason": "Recheck the empty audit failure without other actions from this gate.",
+      "phase": "isolated-lean-smoke-recheck",
+      "submitted_actions": 1,
+      "wall_seconds": 17.97
+    },
+    {
+      "clean_worktree": true,
+      "cost_logged": true,
+      "cost_step": "tick-223:gate",
+      "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
       "phase": "smoke",
       "submitted_actions": 2,
-      "wall_seconds": 18.554
+      "wall_seconds": 70.629
     },
     {
       "clean_worktree": true,
       "cost_logged": true,
       "cost_step": "tick-223:gate",
-      "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
-      "phase": "tests",
-      "submitted_actions": 1,
-      "timing_recovery": "Recovered the driver's measured phase from its cost ledger row after overlapping collectors overwrote it.",
-      "wall_seconds": 46.399
-    },
-    {
-      "clean_worktree": true,
-      "cost_logged": true,
-      "cost_step": "tick-223:gate",
-      "head_sha": "c06f93b4d87a9998cc06c3e67aca21c8b35b662c",
+      "head_sha": "f5aba2005b3fe738e70e747f16e48a501e4d049e",
       "phase": "batch",
-      "submitted_actions": 18,
-      "wall_seconds": 31.485
+      "submitted_actions": 19,
+      "wall_seconds": 44.915
     }
   ],
   "tick": 223,
