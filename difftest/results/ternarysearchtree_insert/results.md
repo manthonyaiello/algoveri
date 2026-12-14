@@ -79,6 +79,10 @@ Each action and orchestration step records wall seconds in results.json; steps o
 Compared `1f43c00` with `f5aba2005b3fe738e70e747f16e48a501e4d049e`: identical = `True`.
 Before SHA-256: `38a0d6c241dd84186baca016e26769ccc78f21bad45b3f5eee27502b3fcf306a`. After SHA-256: `38a0d6c241dd84186baca016e26769ccc78f21bad45b3f5eee27502b3fcf306a`.
 
+## Retained batch results
+
+The successful batch results retain their original snapshot SHAs. The review rationale and current source hashes are recorded in results.json.
+
 ## Smoke results
 
 - smoke-lean: 6 records; 3 accepted; 1 Pre rejections; 1 Post rejections; 1 error controls (smoke-malformed).

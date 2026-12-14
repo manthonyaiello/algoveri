@@ -9,6 +9,10 @@ Action seconds include worker startup and version checks.
 `sorry_only` means only sorry warnings; `warnings` means successful elaboration with other diagnostics.
 Heads and cleanliness below come from each action's grid manifest, not the report revision.
 
+## Comment-only source carry-over
+
+The five pruning-comment restorations retain the recorded elaboration results. Removing exactly the restored BASE comment suffixes recovers the checked source bytes. The `sources` map records current SHA-256 hashes; each job retains its measured source hash and execution head. `comment_carryover_history` records the comparison and review head. No elaboration was repeated.
+
 ## Recorded compatibility deviation
 
 `difftest/lean_baseline/compatibility.lean` supplies `def List.Sorted := @List.Pairwise` after `import Mathlib` in a temporary copy, before the original declarations. Original files stay byte for byte unchanged. This restores the relational sortedness definition authorized on [#155](https://github.com/manthonyaiello/algoveri/issues/155). Applied only to: `bubble_sort`, `insertion_sort`, `k_smallest`, `merge_sort`, `quick_sort`.

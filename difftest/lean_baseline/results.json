@@ -69,14 +69,14 @@
     "stack_pop": "58fc5190b1c6dd528a2d18b60119c06cce52ba29f3524221bdcb67087aac6d3c",
     "stack_push": "8de0bdf0878f77344bd11348fe4a853a54a21721023f735781ad83c36bb6407a",
     "string_search_naive": "129b6b56a6a837aa2aa4753d7533df7db2d1e3f6f6c6d5d4be2385bcfc3e87d2",
-    "ternarysearchtree_delete": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
-    "ternarysearchtree_insert": "b5ae5653ffe87f5f19e29a6164fa25ee8352c466a16d80b5c711f23529740b47",
-    "ternarysearchtree_search": "ccf1a6e8ae801455b7ada983046fa6631b789bb150573fd32038b7f7c2c24ebb",
+    "ternarysearchtree_delete": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+    "ternarysearchtree_insert": "a162590930102c840fc64ba3665d0a9b00da7407caa162d45fba3dfd9f067608",
+    "ternarysearchtree_search": "8ba3639897ee45b524dfca0646e91801476c88d724cc9a8b6ecc3a3fde05e2e6",
     "topological_sort": "0e5f56922b7920e99bc35e6a2c4a88bcda5700e543e6cade070653638e8d4b0b",
     "trial_division_naive": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
     "trial_division_optimized": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
-    "trie_delete": "1cdc1b1909a39c74336e00befd256b0ce53080203bf777641d33441ff98e81ad",
-    "trie_insert": "0119353bd6a245f39c848bdd890f72ea03bb48c29e1ba46de16fef6b5e4b8fc9",
+    "trie_delete": "7232b6e21ed3648b3afa5244905a5581a38b989e13627d766d295bc09a4b1e42",
+    "trie_insert": "109c41b25237a97d2c39a144de84323c5b3be164b5fb99bab003a244cccd098d",
     "trie_search": "eed45adecf0488f184b2c6b359e8b320a845dce50ecd6e104d4b00362dd65b57",
     "unionfind_find": "8d41a08146744f2a360e390b91f504c3a2f7c39ca85afeb2467afd84d0c651c6",
     "unionfind_linkroots": "177b8561f5124c18ecef7f0648011cc03cddc03295128e74db45608c0537ddd3"
@@ -4315,6 +4315,56 @@
       "changed": [
         "ternarysearchtree_search"
       ]
+    }
+  ],
+  "comment_carryover_history": [
+    {
+      "reviewed_head": "1c290c3cff228b480451ceecaa9ff16b4e4b6d56",
+      "checked_review_head": "4603dddc23f4ca970b3a37c7ed215ce888d66aba",
+      "reason": "Restore BASE pruning comments on their original conjuncts. Removing exactly the restored comment suffixes recovers the previously checked source bytes. Retain the original execution head and measured source hashes; current_sources records the restored source fingerprint. No proof, elaboration or differential execution was repeated.",
+      "changed": [
+        {
+          "problem": "ternarysearchtree_insert",
+          "restored_comments": 3,
+          "base_comment_lines": 25,
+          "before_sha256": "b5ae5653ffe87f5f19e29a6164fa25ee8352c466a16d80b5c711f23529740b47",
+          "current_sha256": "a162590930102c840fc64ba3665d0a9b00da7407caa162d45fba3dfd9f067608",
+          "exact_suffix_removal_recovers_checked_bytes": true
+        },
+        {
+          "problem": "ternarysearchtree_delete",
+          "restored_comments": 3,
+          "base_comment_lines": 24,
+          "before_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+          "current_sha256": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+          "exact_suffix_removal_recovers_checked_bytes": true
+        },
+        {
+          "problem": "ternarysearchtree_search",
+          "restored_comments": 3,
+          "base_comment_lines": 26,
+          "before_sha256": "ccf1a6e8ae801455b7ada983046fa6631b789bb150573fd32038b7f7c2c24ebb",
+          "current_sha256": "8ba3639897ee45b524dfca0646e91801476c88d724cc9a8b6ecc3a3fde05e2e6",
+          "exact_suffix_removal_recovers_checked_bytes": true
+        },
+        {
+          "problem": "trie_insert",
+          "restored_comments": 1,
+          "base_comment_lines": 22,
+          "before_sha256": "0119353bd6a245f39c848bdd890f72ea03bb48c29e1ba46de16fef6b5e4b8fc9",
+          "current_sha256": "109c41b25237a97d2c39a144de84323c5b3be164b5fb99bab003a244cccd098d",
+          "exact_suffix_removal_recovers_checked_bytes": true
+        },
+        {
+          "problem": "trie_delete",
+          "restored_comments": 1,
+          "base_comment_lines": 22,
+          "before_sha256": "1cdc1b1909a39c74336e00befd256b0ce53080203bf777641d33441ff98e81ad",
+          "current_sha256": "7232b6e21ed3648b3afa5244905a5581a38b989e13627d766d295bc09a4b1e42",
+          "exact_suffix_removal_recovers_checked_bytes": true
+        }
+      ],
+      "new_actions": 0
     }
   ]
 }

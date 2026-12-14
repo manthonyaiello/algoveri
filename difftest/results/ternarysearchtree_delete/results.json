@@ -115985,7 +115985,127 @@
   },
   "representable_inputs_rejected_by_spark_pre": 0,
   "representable_inputs_tested": 64,
-  "retained_evidence": [],
+  "retained_evidence": [
+    {
+      "carryover_method": "exact removal of restored BASE comment suffixes",
+      "checked_source_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+      "current_sources": {
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+        "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
+        "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
+        "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
+        "difftest/harness/worker.py": "0b5e08611105047aeae58f4a52f776dfdb0383de729326b42a6fdee99d2cf39f",
+        "difftest/lean_baseline/check.py": "b66fe6bd82cb1c780b19ebaf197d70541c7a48f8ae31c15c83083d05594c94d5",
+        "difftest/problems/ternarysearchtree_delete/generator.py": "705215bf1078ea40aef0584b92d1e93c048b9068384664e4d3cf8a221d2683f5",
+        "difftest/problems/ternarysearchtree_delete/restatement.lean": "e0535d29a4737f49cb3c2cf5200490b4e57cc203439cf15c31fd0efb438b64d3"
+      },
+      "item": "lean-0",
+      "reason": "Restore BASE pruning comments on their original conjuncts. Removing exactly the restored comment suffixes recovers the previously checked source bytes. Retain the original execution head and measured source hashes; current_sources records the restored source fingerprint. No proof, elaboration or differential execution was repeated.",
+      "reviewed_head": "1c290c3cff228b480451ceecaa9ff16b4e4b6d56"
+    },
+    {
+      "carryover_method": "exact removal of restored BASE comment suffixes",
+      "checked_source_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+      "current_sources": {
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+        "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
+        "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
+        "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
+        "difftest/harness/worker.py": "0b5e08611105047aeae58f4a52f776dfdb0383de729326b42a6fdee99d2cf39f",
+        "difftest/lean_baseline/check.py": "b66fe6bd82cb1c780b19ebaf197d70541c7a48f8ae31c15c83083d05594c94d5",
+        "difftest/problems/ternarysearchtree_delete/generator.py": "705215bf1078ea40aef0584b92d1e93c048b9068384664e4d3cf8a221d2683f5",
+        "difftest/problems/ternarysearchtree_delete/restatement.lean": "e0535d29a4737f49cb3c2cf5200490b4e57cc203439cf15c31fd0efb438b64d3"
+      },
+      "item": "lean-1",
+      "reason": "Restore BASE pruning comments on their original conjuncts. Removing exactly the restored comment suffixes recovers the previously checked source bytes. Retain the original execution head and measured source hashes; current_sources records the restored source fingerprint. No proof, elaboration or differential execution was repeated.",
+      "reviewed_head": "1c290c3cff228b480451ceecaa9ff16b4e4b6d56"
+    },
+    {
+      "carryover_method": "exact removal of restored BASE comment suffixes",
+      "checked_source_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+      "current_sources": {
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+        "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
+        "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
+        "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
+        "difftest/harness/worker.py": "0b5e08611105047aeae58f4a52f776dfdb0383de729326b42a6fdee99d2cf39f",
+        "difftest/lean_baseline/check.py": "b66fe6bd82cb1c780b19ebaf197d70541c7a48f8ae31c15c83083d05594c94d5",
+        "difftest/problems/ternarysearchtree_delete/generator.py": "705215bf1078ea40aef0584b92d1e93c048b9068384664e4d3cf8a221d2683f5",
+        "difftest/problems/ternarysearchtree_delete/restatement.lean": "e0535d29a4737f49cb3c2cf5200490b4e57cc203439cf15c31fd0efb438b64d3"
+      },
+      "item": "lean-2",
+      "reason": "Restore BASE pruning comments on their original conjuncts. Removing exactly the restored comment suffixes recovers the previously checked source bytes. Retain the original execution head and measured source hashes; current_sources records the restored source fingerprint. No proof, elaboration or differential execution was repeated.",
+      "reviewed_head": "1c290c3cff228b480451ceecaa9ff16b4e4b6d56"
+    },
+    {
+      "carryover_method": "exact removal of restored BASE comment suffixes",
+      "checked_source_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+      "current_sources": {
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+        "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
+        "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
+        "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
+        "difftest/harness/worker.py": "0b5e08611105047aeae58f4a52f776dfdb0383de729326b42a6fdee99d2cf39f",
+        "difftest/lean_baseline/check.py": "b66fe6bd82cb1c780b19ebaf197d70541c7a48f8ae31c15c83083d05594c94d5",
+        "difftest/problems/ternarysearchtree_delete/generator.py": "705215bf1078ea40aef0584b92d1e93c048b9068384664e4d3cf8a221d2683f5",
+        "difftest/problems/ternarysearchtree_delete/restatement.lean": "e0535d29a4737f49cb3c2cf5200490b4e57cc203439cf15c31fd0efb438b64d3"
+      },
+      "item": "lean-3",
+      "reason": "Restore BASE pruning comments on their original conjuncts. Removing exactly the restored comment suffixes recovers the previously checked source bytes. Retain the original execution head and measured source hashes; current_sources records the restored source fingerprint. No proof, elaboration or differential execution was repeated.",
+      "reviewed_head": "1c290c3cff228b480451ceecaa9ff16b4e4b6d56"
+    },
+    {
+      "carryover_method": "exact removal of restored BASE comment suffixes",
+      "checked_source_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+      "current_sources": {
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+        "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
+        "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
+        "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
+        "difftest/harness/worker.py": "0b5e08611105047aeae58f4a52f776dfdb0383de729326b42a6fdee99d2cf39f",
+        "difftest/lean_baseline/check.py": "b66fe6bd82cb1c780b19ebaf197d70541c7a48f8ae31c15c83083d05594c94d5",
+        "difftest/problems/ternarysearchtree_delete/generator.py": "705215bf1078ea40aef0584b92d1e93c048b9068384664e4d3cf8a221d2683f5",
+        "difftest/problems/ternarysearchtree_delete/restatement.lean": "e0535d29a4737f49cb3c2cf5200490b4e57cc203439cf15c31fd0efb438b64d3"
+      },
+      "item": "lean-4",
+      "reason": "Restore BASE pruning comments on their original conjuncts. Removing exactly the restored comment suffixes recovers the previously checked source bytes. Retain the original execution head and measured source hashes; current_sources records the restored source fingerprint. No proof, elaboration or differential execution was repeated.",
+      "reviewed_head": "1c290c3cff228b480451ceecaa9ff16b4e4b6d56"
+    },
+    {
+      "carryover_method": "exact removal of restored BASE comment suffixes",
+      "checked_source_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+      "current_sources": {
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+        "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
+        "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
+        "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
+        "difftest/harness/worker.py": "0b5e08611105047aeae58f4a52f776dfdb0383de729326b42a6fdee99d2cf39f",
+        "difftest/lean_baseline/check.py": "b66fe6bd82cb1c780b19ebaf197d70541c7a48f8ae31c15c83083d05594c94d5",
+        "difftest/problems/ternarysearchtree_delete/generator.py": "705215bf1078ea40aef0584b92d1e93c048b9068384664e4d3cf8a221d2683f5",
+        "difftest/problems/ternarysearchtree_delete/restatement.lean": "e0535d29a4737f49cb3c2cf5200490b4e57cc203439cf15c31fd0efb438b64d3"
+      },
+      "item": "lean-5",
+      "reason": "Restore BASE pruning comments on their original conjuncts. Removing exactly the restored comment suffixes recovers the previously checked source bytes. Retain the original execution head and measured source hashes; current_sources records the restored source fingerprint. No proof, elaboration or differential execution was repeated.",
+      "reviewed_head": "1c290c3cff228b480451ceecaa9ff16b4e4b6d56"
+    },
+    {
+      "carryover_method": "exact removal of restored BASE comment suffixes",
+      "checked_source_sha256": "46ecce8e362e6aa327cee2f9f02bac161f9634af600b9cb962c952164d356c35",
+      "current_sources": {
+        "algoveri_data/ternarysearchtree_delete/lean_spec.lean": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+        "difftest/harness/axiom_audit.lean": "5dfd046b11124672800d2361e91d274ab3cf006c0d54b89d6beda7d71e8601fa",
+        "difftest/harness/exception_check.lean": "19348bc02744030622728bb1bc49780c64bef4bc86c6434f0884a75d80c4f4f5",
+        "difftest/harness/protocol.lean": "5fab045aafae135a20a01b9b7588d8eda98e0da69c333cab53876a16d58263b2",
+        "difftest/harness/worker.py": "0b5e08611105047aeae58f4a52f776dfdb0383de729326b42a6fdee99d2cf39f",
+        "difftest/lean_baseline/check.py": "b66fe6bd82cb1c780b19ebaf197d70541c7a48f8ae31c15c83083d05594c94d5",
+        "difftest/problems/ternarysearchtree_delete/generator.py": "705215bf1078ea40aef0584b92d1e93c048b9068384664e4d3cf8a221d2683f5",
+        "difftest/problems/ternarysearchtree_delete/restatement.lean": "e0535d29a4737f49cb3c2cf5200490b4e57cc203439cf15c31fd0efb438b64d3"
+      },
+      "item": "smoke-lean",
+      "reason": "Restore BASE pruning comments on their original conjuncts. Removing exactly the restored comment suffixes recovers the previously checked source bytes. Retain the original execution head and measured source hashes; current_sources records the restored source fingerprint. No proof, elaboration or differential execution was repeated.",
+      "reviewed_head": "1c290c3cff228b480451ceecaa9ff16b4e4b6d56"
+    }
+  ],
   "run_comparisons": [],
   "schema": 4,
   "seed": 223,
