@@ -71,13 +71,13 @@ decreasing_by
 /-- Test whether the tree contains the key. -/
 def contains (t : Node) (key : List Int) : Bool :=
   match key with
-  | [] => False
+  | [] => False -- TST nodes always represent at least one char
   | c :: cs =>
     if c < t.val then
       match _hleft : t.left with | some l => contains l key | none => False
     else if c > t.val then
       match _hright : t.right with | some r => contains r key | none => False
-    else
+    else -- c == t.val
       match cs with
       | [] => t.is_end
       | _ => match _hmid : t.mid with | some m => contains m cs | none => False
