@@ -64,7 +64,7 @@ def well_formed (t : Node) : Prop :=
     ∀ c ∈ children, match _hc : c with
       | some child => 
           well_formed child ∧ 
-          !is_empty_node child
+          !is_empty_node child -- CRITICAL: Match Dafny's pruning invariant
       | none => True
 termination_by sizeOf t
 decreasing_by

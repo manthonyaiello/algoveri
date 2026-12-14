@@ -46,21 +46,21 @@ def well_formed (t : Node) : Prop :=
   (match _hleft : t.left with
    | some l => 
        well_formed l ∧ 
-       !is_empty_node l ∧
+       !is_empty_node l ∧ -- CRITICAL: Match Dafny pruning
        (∀ s ∈ view l, match s with | [] => False | c::_ => c < t.val) 
    | none => True) ∧
   -- Check Right
   (match _hright : t.right with
    | some r => 
        well_formed r ∧ 
-       !is_empty_node r ∧
+       !is_empty_node r ∧ -- CRITICAL
        (∀ s ∈ view r, match s with | [] => False | c::_ => c > t.val) 
    | none => True) ∧
   -- Check Mid
   (match _hmid : t.mid with
    | some m => 
        well_formed m ∧ 
-       !is_empty_node m
+       !is_empty_node m -- CRITICAL
    | none => True)
 termination_by sizeOf t
 decreasing_by
