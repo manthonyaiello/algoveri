@@ -50,8 +50,8 @@ package Unionfind_Linkroots with SPARK_Mode is
    --  Measure the remaining rank range at I.
    --  @param UF One-based parent and rank vectors representing zero-based
    --  nodes.
-   --  @param I Zero-based starting node; the model returns an invalid starting
-   --  index unchanged.
+   --  @param I Candidate zero-based rank position; an out-of-range position
+   --  gives zero.
    --  @return Parent-vector length minus the rank at I, or zero when the index
    --  or rank is out of range.
    function Spec_Find (UF : Union_Find; I : Usize) return Usize is
@@ -74,7 +74,7 @@ package Unionfind_Linkroots with SPARK_Mode is
       else I)
      with Ghost,
        Subprogram_Variant => (Decreases => Measure (UF, I));
-   --  Return the root under the model's guarded parent relation.
+   --  Return the terminal index under the model's guarded parent relation.
    --  @param UF One-based parent and rank vectors representing zero-based
    --  nodes.
    --  @param I Zero-based starting node; the model returns an invalid starting

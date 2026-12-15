@@ -49,7 +49,7 @@ package House_Robber with SPARK_Mode is
    --  Return whether Houses lists in-range indices in increasing order,
    --  with a gap of at least two between consecutive choices.
    --  @param Houses Zero-based chosen house indices in visit order.
-   --  @param Nums_Len Number of houses available for selection.
+   --  @param Nums_Len Exclusive upper bound on the candidate house indices.
    --  @return True for in-range increasing indices separated by at least two.
 
    function Prefix_To_Int

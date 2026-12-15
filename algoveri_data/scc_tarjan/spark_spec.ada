@@ -72,8 +72,7 @@ package Scc_Tarjan with SPARK_Mode is
    --  Return whether an outgoing edge from U has target V.
    --  @param G Vertex identifiers start at zero; adjacency storage starts at
    --  one.
-   --  @param U Zero-based graph vertex, except when a one-based storage row is
-   --  required.
+   --  @param U Zero-based source identifier.
    --  @param V Zero-based graph vertex identifier.
    --  @return True when the requested outgoing edge exists.
    function Path_Valid (G : Graph; P : Paths.Sequence) return Boolean is
@@ -124,7 +123,8 @@ package Scc_Tarjan with SPARK_Mode is
    --  one.
    --  @param Sccs One-based list of component vectors, each storing zero-based
    --  vertices.
-   --  @return True when every graph vertex belongs to exactly one component.
+   --  @return True when the components cover every graph vertex and no two
+   --  components share any entry.
    function Components_Valid
      (G : Graph; Sccs : Vertex_Lists.Vector) return Boolean is
      (for all I in 1 .. Vertex_Lists.Last_Index (Sccs) =>
@@ -176,11 +176,9 @@ package Scc_Tarjan with SPARK_Mode is
    --  @param G Vertex identifiers start at zero; adjacency storage starts at
    --  one.
    --  @param I One-based component index in Find_Sccs (G).
-   --  @param U Zero-based graph vertex, except when a one-based storage row is
-   --  required.
+   --  @param U Zero-based source identifier.
    --  @param V Zero-based graph vertex identifier.
-   --  @return A nonempty directed path from U to V within their common
-   --  component.
+   --  @return A nonempty directed path beginning at U and ending at V.
 
    procedure Lemma_Maximal
      (G : Graph; I, J : Positive; P, Q : Paths.Sequence)

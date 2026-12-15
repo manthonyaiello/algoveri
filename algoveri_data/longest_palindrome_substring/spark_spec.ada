@@ -26,9 +26,9 @@ package Longest_Palindrome_Substring with SPARK_Mode is
       and then Length <= Usize (Vectors.Last_Index (S)) - Start);
    --  Return whether the substring lies within S.
    --  @param S One-based byte vector; substring offsets are zero based.
-   --  @param Start Zero-based substring start; the input length allows an
-   --  empty suffix.
-   --  @param Length Substring byte count; zero denotes an empty palindrome.
+   --  @param Start Candidate zero-based start offset.
+   --  @param Length Candidate byte count; zero fits when Start is at most the
+   --  input length.
    --  @return True when Start and Length describe a substring within S.
    function Is_Palindrome
      (S : Vectors.Vector; Start, Length : Usize) return Boolean is

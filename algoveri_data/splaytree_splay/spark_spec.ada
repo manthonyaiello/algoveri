@@ -68,7 +68,7 @@ package Splaytree_Splay with SPARK_Mode is
                    then Sets.Contains (Values (T), T.Val));
    --  Preserve the nonempty BST and its values, moving Value to the root
    --  when present. Otherwise the root is a stored value.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Owned nonnull binary search tree to update.
    --  @param Value Key to promote when present; an absent key leaves some
    --  stored value at the root.
    --  </spec>

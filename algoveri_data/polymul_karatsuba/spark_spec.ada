@@ -21,7 +21,7 @@ package Polymul_Karatsuba with SPARK_Mode is
       else N mod 2 = 0 and then Is_Power_Of_2 (N / 2))
      with Subprogram_Variant => (Decreases => N);
    --  Return whether N is a positive power of two.
-   --  @param N Candidate positive power of two; zero must be rejected.
+   --  @param N Natural number to classify; zero gives False.
    --  @return True for 1, 2, 4 and subsequent powers; False for zero.
 
    function Coeffs_Bounded (S : Vectors.Vector) return Boolean is

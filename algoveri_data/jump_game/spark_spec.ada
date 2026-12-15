@@ -40,8 +40,8 @@ package Jump_Game with SPARK_Mode is
      with Ghost;
    --  Return whether Path starts at zero, ends at the final input index,
    --  stays in bounds, and takes strictly forward jumps of allowed length.
-   --  @param Path Zero-based visited positions; the first position must be
-   --  zero.
+   --  @param Path Candidate zero-based positions; the predicate checks their
+   --  endpoints and jumps.
    --  @param Nums Maximum forward jump lengths at zero-based positions.
    --  @return True for an in-range path reaching the last position with
    --  permitted forward jumps.

@@ -129,8 +129,7 @@ package Kruskal with SPARK_Mode is
    --  Return whether every directed weighted triple occurs in the input graph.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
-   --  @param Edges Selected weighted triples stored with their input edge
-   --  orientation.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
    --  @return True when each selected weighted triple occurs in the input
    --  graph.
    function Edge_In_Set
@@ -142,8 +141,7 @@ package Kruskal with SPARK_Mode is
         (Edge_Lists.Get (Edges, K).U = V and then Edge_Lists.Get (Edges, K).V
           = U));
    --  Return whether a triple connects U and V in either orientation.
-   --  @param Edges Selected weighted triples stored with their input edge
-   --  orientation.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
    --  @param U Zero-based source vertex of the edge.
    --  @param V Zero-based destination vertex.
    --  @return True when a selected edge joins U and V in either orientation.
@@ -155,8 +153,7 @@ package Kruskal with SPARK_Mode is
      with Ghost;
    --  Return whether successive vertices of P follow undirected selected
    --  edges.
-   --  @param Edges Selected weighted triples stored with their input edge
-   --  orientation.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
    --  @param P Vertex sequence in path order.
    --  @return True when adjacent path vertices share a selected edge; empty
    --  paths satisfy it.
@@ -212,8 +209,7 @@ package Kruskal with SPARK_Mode is
        Subprogram_Variant => (Decreases => K);
    --  Return whether an undirected path has internal vertices below K, in
    --  0..N-1.
-   --  @param Edges Selected weighted triples stored with their input edge
-   --  orientation.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
    --  @param N Exclusive upper bound on the zero-based vertex identifiers.
    --  @param U Zero-based source vertex of the edge.
    --  @param V Zero-based destination vertex.
@@ -255,15 +251,13 @@ package Kruskal with SPARK_Mode is
      with Ghost, Pre => Last in 0 .. Edge_Lists.Last (Edges),
        Subprogram_Variant => (Decreases => Last);
    --  Return the mathematical sum of the first Last selected edge weights.
-   --  @param Edges Selected weighted triples stored with their input edge
-   --  orientation.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
    --  @param Last Number of leading elements to include.
    --  @return Mathematical sum of the first Last selected edge weights.
    function Total_Weight (Edges : Edge_Lists.Sequence) return Big_Integer is
      (Weight_Prefix (Edges, Edge_Lists.Last (Edges))) with Ghost;
    --  Return the mathematical sum of the selected edge weights.
-   --  @param Edges Selected weighted triples stored with their input edge
-   --  orientation.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
    --  @return Mathematical sum of all selected edge weights, including
    --  negative weights.
    function Weights_Bounded (Graph : Weighted_Graph) return Boolean is

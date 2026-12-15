@@ -39,8 +39,8 @@ package Gcd with SPARK_Mode is
    --  @param A First nonnegative input integer.
    --  @param B Second nonnegative input integer.
    --  @param First True selects A; False selects B.
-   --  @return A nonnegative multiplier expressing the selected input as a
-   --  multiple of the result.
+   --  @return Nonnegative factor whose product with Compute_Gcd (A, B) equals
+   --  the selected input.
 
    procedure Lemma_Greatest (A, B : U64; D, K_A, K_B : Big_Integer)
      with Ghost, Always_Terminates,

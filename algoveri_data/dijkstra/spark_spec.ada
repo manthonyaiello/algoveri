@@ -99,8 +99,9 @@ package Dijkstra with SPARK_Mode is
    --  Return whether U has an edge to V of weight W.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
-   --  @param U Zero-based source vertex of the edge.
-   --  @param V Zero-based destination vertex.
+   --  @param U Candidate zero-based source; an out-of-range source gives
+   --  False.
+   --  @param V Target identifier to match against stored edges.
    --  @param W Signed weight required on the edge.
    --  @return True when an edge from U to V has weight W.
    function Connected (Graph : Weighted_Graph; U, V : Usize) return Boolean is
@@ -112,8 +113,9 @@ package Dijkstra with SPARK_Mode is
    --  Test whether an edge connects U to V, regardless of its weight.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
-   --  @param U Zero-based source vertex of the edge.
-   --  @param V Zero-based destination vertex.
+   --  @param U Candidate zero-based source; an out-of-range source gives
+   --  False.
+   --  @param V Target identifier to match against stored edges.
    --  @return True when a weight W exists with Has_Edge (Graph, U, V, W).
    function Is_Path
      (Graph : Weighted_Graph; P : Paths.Sequence) return Boolean is
@@ -140,7 +142,7 @@ package Dijkstra with SPARK_Mode is
        Subprogram_Variant => (Decreases => Last);
    --  Return the weight of an edge to V among the first Last edges of Row.
    --  @param Row Outgoing edges of one vertex.
-   --  @param V Zero-based destination vertex.
+   --  @param V Target identifier to match against the prefix entries.
    --  @param Last Number of leading edges in Row to inspect.
    --  @return Weight at the highest matching index not exceeding Last, or
    --  zero if the prefix contains no edge to V.
@@ -150,15 +152,15 @@ package Dijkstra with SPARK_Mode is
                     Out_Degree (Graph, Natural (U) + 1))
       else 0)
      with Ghost;
-   --  Read the weight of the edge from U to V. A well-formed graph has at
-   --  most one such edge. Without an edge, the weight is unspecified and
-   --  no contract reads it.
+   --  Return the weight of the last stored edge from U to V. A well-formed
+   --  graph has at most one such edge. Missing edges and out-of-range U give
+   --  zero; contracts use this weight only for existing edges.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
-   --  @param U Zero-based source vertex of the edge.
-   --  @param V Zero-based destination vertex.
-   --  @return The unique W satisfying Has_Edge (Graph, U, V, W) when Graph
-   --  is well formed and the edge exists.
+   --  @param U Candidate zero-based source; an out-of-range source gives zero.
+   --  @param V Target identifier to match against stored edges.
+   --  @return Weight at the highest matching adjacency index, or zero when no
+   --  edge matches or U is out of range.
    function Path_Weight
      (Graph : Weighted_Graph; P : Paths.Sequence) return Big_Integer is
      (if Paths.Length (P) < 2 then 0

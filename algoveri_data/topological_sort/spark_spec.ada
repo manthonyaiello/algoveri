@@ -108,8 +108,8 @@ package Topological_Sort with SPARK_Mode is
    --  one.
    --  @param Order Zero-based vertex identifiers listed at one-based sequence
    --  positions.
-   --  @return True for each vertex exactly once with every edge pointing
-   --  forward.
+   --  @return True when Order lists every graph vertex once and no edge joins
+   --  a later entry to an earlier one.
    --  </preamble>
 
    --  <helpers>

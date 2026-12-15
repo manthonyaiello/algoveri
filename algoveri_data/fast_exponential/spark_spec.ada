@@ -14,7 +14,7 @@ package Fast_Exponential with SPARK_Mode is
      (if E = 0 then 1 else B * Spec_Pow (B, E - 1))
      with Ghost, Subprogram_Variant => (Decreases => E);
    --  Return B raised to E, with the zeroth power equal to one.
-   --  @param B Unsigned integer base.
+   --  @param B Nonnegative mathematical base.
    --  @param E Nonnegative integer exponent.
    --  @return Mathematical B raised to E, including 0 raised to 0 as one.
    --  </preamble>

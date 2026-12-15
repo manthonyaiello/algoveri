@@ -71,7 +71,7 @@ package Ternarysearchtree_Insert with SPARK_Mode is
      (T /= null and then not T.Is_End and then T.Left = null
       and then T.Mid = null and then T.Right = null);
    --  Return whether a present node has no terminal marker or children.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Optional node to test; null gives False.
    --  @return True for a present node with no terminal marker or children;
    --  False for null.
    function Contains (T : access constant Node; K : Keys.Sequence)
@@ -82,18 +82,19 @@ package Ternarysearchtree_Insert with SPARK_Mode is
          elsif Keys.Length (K) = 1 then T.Is_End
          else Contains (T.Mid, Keys.Remove (K, 1))))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
-   --  Test represented key membership; null and an empty key give False.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  Return the tree's key-lookup predicate; null and an empty key give
+   --  False.
+   --  @param T Optional subtree root; null gives False.
    --  @param K Byte-sequence key to test; an empty key gives False.
-   --  @return True for a represented nonempty key; False for null or an empty
-   --  key.
+   --  @return True when the key lookup reaches a matching terminal marker;
+   --  False for null or an empty key.
    function Has_Key (T : access constant Node) return Boolean is
      (T /= null and then
         (T.Is_End or else Has_Key (T.Left) or else Has_Key (T.Mid)
          or else Has_Key (T.Right)))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return whether some terminal marker occurs in T.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Optional subtree root; null gives False.
    --  @return True when some node carries a terminal marker; False for null.
    function Heads (T : access constant Node) return Bytes.Set is
      (if T = null then Bytes.Empty_Set

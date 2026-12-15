@@ -31,7 +31,8 @@ package Linearsys_Gf2 with SPARK_Mode is
      (for all I in 1 .. Vectors.Last_Index (V) =>
         Vectors.Element (V, I) in 0 .. 1);
    --  Return whether every element of V is zero or one.
-   --  @param V One-based vector whose entries must be zero or one.
+   --  @param V Candidate vector; any entry outside zero and one makes the
+   --  predicate False.
    --  @return True for entries in zero through one, including an empty vector.
    function Is_Binary_Matrix
      (M : Matrices.Vector; Rows, Cols : Natural) return Boolean is

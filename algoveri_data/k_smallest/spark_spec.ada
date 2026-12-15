@@ -59,7 +59,7 @@ package K_Smallest with SPARK_Mode is
      with Ghost;
    --  Return whether P certifies that V2 is a permutation of V1.
    --  @param V1 Original input sequence indexed from one.
-   --  @param V2 Candidate rearranged sequence with the same length as V1.
+   --  @param V2 Candidate output sequence; unequal input lengths give False.
    --  @param P Zero-based source positions, stored at one-based sequence
    --  positions.
    --  @return True when P maps each element of V2 to its equal element in V1.
@@ -73,9 +73,10 @@ package K_Smallest with SPARK_Mode is
      with Ghost;
    --  Return whether Sorted and P certify the zero-based kth value.
    --  @param V Input sequence indexed from one; K uses zero-based rank.
-   --  @param K Zero-based rank; duplicates occupy separate ranks.
+   --  @param K Candidate zero-based rank; out-of-range ranks give False.
    --  @param Val Proposed value at rank K in nondecreasing order.
-   --  @param Sorted Candidate nondecreasing permutation of V.
+   --  @param Sorted Candidate sequence whose order and permutation
+   --  relationship are tested.
    --  @param P Zero-based source positions, stored at one-based sequence
    --  positions.
    --  @return True when Sorted and P certify Val at one-based position K + 1.

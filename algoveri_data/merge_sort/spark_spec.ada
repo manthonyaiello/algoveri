@@ -39,8 +39,8 @@ package Merge_Sort with SPARK_Mode is
                    /= Permutations.Get (P, To_Big_Integer (J))))))
      with Ghost;
    --  Return whether P bijectively reorders the one-based indices through N.
-   --  @param P One-based input positions in output order, each occurring
-   --  exactly once.
+   --  @param P Candidate one-based source positions; bijectivity is tested by
+   --  the predicate.
    --  @param N Number of positions in the permutation.
    --  @return True when P contains each position from 1 through N exactly
    --  once.
@@ -58,8 +58,8 @@ package Merge_Sort with SPARK_Mode is
    --  position.
    --  @param Before Original vector to which P refers.
    --  @param After Candidate vector whose elements are related to Before by P.
-   --  @param P One-based input positions in output order, each occurring
-   --  exactly once.
+   --  @param P Candidate one-based source positions; bijectivity is tested by
+   --  the predicate.
    --  @return True when P bijectively relates equal-length input and output
    --  vectors.
    --  </preamble>

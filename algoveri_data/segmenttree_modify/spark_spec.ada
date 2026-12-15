@@ -78,7 +78,7 @@ package Segmenttree_Modify with SPARK_Mode is
           T.Val))
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return whether the ranges, children, maxima and leaf map agree.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Candidate subtree root; null makes the predicate False.
    --  @return True for a nonnull interval tree with consistent children and
    --  stored maxima.
    --  </preamble>
@@ -101,7 +101,8 @@ package Segmenttree_Modify with SPARK_Mode is
               Maps.Get (View (T), K) =
                 (if K = Index then Value else Maps.Get (View (T)'Old, K)));
    --  Replace the owned tree with a valid tree whose selected leaf is updated.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Owned nonnull valid segment tree containing Index in its
+   --  interval.
    --  @param Index Leaf index in the tree's half-open interval.
    --  @param Value Replacement leaf value; all other leaf values are
    --  preserved.

@@ -69,10 +69,12 @@ package Dfs with SPARK_Mode is
         (for all U in Index range 1 .. Size (G) =>
            (for all I in Index range 1 .. Out_Degree (G, U) =>
               Edge_At (G, U, I) < Usize (Size (G)))));
-   --  Return whether every adjacency entry denotes a graph vertex.
+   --  Return whether adjacency lengths fit machine bounds and every target
+   --  denotes a graph vertex.
    --  @param G Vertex identifiers start at zero; adjacency storage starts at
    --  one.
-   --  @return True when every stored target names a graph vertex.
+   --  @return True for machine-sized adjacency storage with every stored
+   --  target in range.
    function Has_Edge (G : Graph; U, V : Usize) return Boolean is
      (U < Usize (Size (G)) and then
         (for some I in Index range 1 .. Out_Degree (G, Count (U) + 1) =>

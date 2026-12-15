@@ -74,8 +74,8 @@ package Max_Matching with SPARK_Mode is
    --  Return whether sizes, machine row lengths and targets fit the graph.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
-   --  @return True when adjacency lengths match metadata and every right
-   --  target is in range.
+   --  @return True for matching left-size metadata, machine-sized rows and
+   --  in-range right targets.
    function Size_Bounded (Graph : Bipartite_Graph) return Boolean is
      (Graph.Left_Size <= 1000 and then Graph.Right_Size <= 1000);
    --  Return whether both vertex counts satisfy the original safety bound.
@@ -89,7 +89,7 @@ package Max_Matching with SPARK_Mode is
         (for some V of Adjacencies.Element (Graph.Adj, To_Integer (E.U) + 1) =>
            Sizes.To_Big_Integer (V) = E.V))
      with Ghost => SPARKlib_Full;
-   --  Return whether an adjacency entry supplies E, the bounded edge witness.
+   --  Return whether an adjacency entry matches E's endpoints.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
    --  @param E Mathematical left-right endpoint pair; each side uses

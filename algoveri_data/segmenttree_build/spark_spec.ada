@@ -77,7 +77,7 @@ package Segmenttree_Build with SPARK_Mode is
           T.Val))
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return whether the ranges, children, maxima and leaf map agree.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Candidate subtree root; null makes the predicate False.
    --  @return True for a nonnull interval tree with consistent children and
    --  stored maxima.
    --  </preamble>

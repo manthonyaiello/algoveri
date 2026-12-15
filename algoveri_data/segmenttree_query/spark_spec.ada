@@ -79,7 +79,7 @@ package Segmenttree_Query with SPARK_Mode is
           T.Val))
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return whether the ranges, children, maxima and leaf map agree.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Candidate subtree root; null makes the predicate False.
    --  @return True for a nonnull interval tree with consistent children and
    --  stored maxima.
    --  </preamble>
@@ -100,7 +100,7 @@ package Segmenttree_Query with SPARK_Mode is
          (for some K in U64 range QL .. QR - 1 =>
             Maps.Get (View (T), K) = Query'Result);
    --  Return the attained maximum of the leaf values in [QL, QR).
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Nonnull valid segment tree whose interval contains [QL, QR).
    --  @param QL Inclusive lower query endpoint within the tree interval.
    --  @param QR Exclusive upper query endpoint, strictly above QL.
    --  @return A leaf value attained in [QL, QR) and at least every other value

@@ -55,7 +55,7 @@ package Lca with SPARK_Mode is
          or else Contains (T.Right, Target)))
      with Subprogram_Variant => (Structural => T);
    --  Return whether T contains Target.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Optional subtree root; null gives False.
    --  @param Target Node value to locate; it may be absent.
    --  @return True when a node of T has value Target; False for null.
    function Distinct (T : access constant Node) return Boolean is
@@ -79,10 +79,11 @@ package Lca with SPARK_Mode is
         + 1
       else -1)
      with Ghost, Subprogram_Variant => (Structural => T);
-   --  Return Target's mathematical depth, or -1 for None.
+   --  Return the depth of the first Target in root-left-right order, or -1 if
+   --  absent.
    --  @param T Root of the subtree; null denotes an empty tree.
    --  @param Target Node value to locate; it may be absent.
-   --  @return Number of edges from T to Target, or -1 when Target is absent.
+   --  @return Number of edges to that occurrence of Target, or -1 when absent.
    function Get_Subtree (T : access constant Node; Target : U64)
      return access constant Node is
      (if T = null or else T.Val = Target then T
@@ -90,22 +91,20 @@ package Lca with SPARK_Mode is
         Target)
       else Get_Subtree (T.Right, Target))
      with Ghost, Subprogram_Variant => (Structural => T);
-   --  Return the subtree rooted at Target. Left occurrences take precedence
-   --  when values repeat.
+   --  Return the first subtree rooted at Target in root-left-right order.
    --  @param T Root of the subtree; null denotes an empty tree.
    --  @param Target Node value to locate; it may be absent.
-   --  @return The subtree rooted at Target, or null when no node has that
-   --  value.
+   --  @return Subtree at that occurrence of Target, or null when absent.
    function Is_Common_Ancestor
      (T : access constant Node; Anc, P, Q : U64) return Boolean is
      (Contains (Get_Subtree (T, Anc), P)
       and then Contains (Get_Subtree (T, Anc), Q))
      with Ghost;
    --  Return whether the subtree rooted at Anc contains both P and Q.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Optional subtree root; null gives False.
    --  @param Anc Value identifying the proposed ancestor node.
-   --  @param P First descendant value, which may equal the ancestor.
-   --  @param Q Second descendant value, which may equal P or the ancestor.
+   --  @param P First value whose presence in the selected subtree is tested.
+   --  @param Q Second value whose presence in the selected subtree is tested.
    --  @return True when the subtree at Anc contains both P and Q.
    --  </preamble>
 

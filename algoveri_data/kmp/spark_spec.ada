@@ -34,7 +34,8 @@ package Kmp with SPARK_Mode is
    --  mathematical offset Start_Index.
    --  @param Haystack Text bytes in their original order.
    --  @param Needle Pattern bytes, including the empty pattern.
-   --  @param Start_Index Zero-based mathematical offset in Haystack.
+   --  @param Start_Index Candidate mathematical byte offset; negative offsets
+   --  give False.
    --  @return True when Needle fits and matches at Start_Index.
    --  </preamble>
 

@@ -99,17 +99,19 @@ package Push_Relabel with SPARK_Mode is
    --  Return whether U has an edge to V whose capacity is at least Amount.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
-   --  @param U Zero-based source vertex of the edge.
-   --  @param V Zero-based destination vertex.
-   --  @param Amount Flow amount to compare with the edge capacity.
+   --  @param U Candidate mathematical source identifier; negative or
+   --  out-of-range values give False.
+   --  @param V Candidate mathematical target identifier to match against
+   --  stored edges.
+   --  @param Amount Signed threshold to compare with the edge capacity.
    --  @return True when U has an edge to V with capacity at least Amount.
    function Get_Flow (F : Flow_Map; U, V : Big_Integer) return Big_Integer is
      (if Flow_Maps.Has_Key (F, (U, V)) then Flow_Maps.Get (F, (U, V)) else 0)
      with Ghost;
    --  Return the flow F assigns to (U, V), zero where F has no entry.
    --  @param F Finite flow assignment; missing entries contribute zero.
-   --  @param U Zero-based source vertex of the edge.
-   --  @param V Zero-based destination vertex.
+   --  @param U Mathematical source key; arbitrary integers are permitted.
+   --  @param V Mathematical destination key; arbitrary integers are permitted.
    --  @return Assigned flow at (U, V), or zero for a missing map entry.
    function Respects_Capacity
      (Graph : Capacity_Graph; F : Flow_Map) return Boolean is
@@ -151,7 +153,7 @@ package Push_Relabel with SPARK_Mode is
      with Ghost, Subprogram_Variant => (Decreases => V_Idx);
    --  Return the flow F sends into vertex U from the vertices below V_Idx.
    --  @param F Finite flow assignment; missing entries contribute zero.
-   --  @param U Zero-based source vertex of the edge.
+   --  @param U Nonnegative destination key at which incoming flow is summed.
    --  @param V_Idx Exclusive upper bound on incoming source vertex indices.
    --  @return Total assigned flow into U from vertices below V_Idx.
    function Total_Flow_Out
@@ -172,7 +174,7 @@ package Push_Relabel with SPARK_Mode is
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
    --  @param F Finite flow assignment; missing entries contribute zero.
-   --  @param U Zero-based source vertex of the edge.
+   --  @param U Nonnegative destination key at which incoming flow is summed.
    --  @return Sum of assigned flow into U from all graph vertices.
    function Is_Conserved
      (Graph : Capacity_Graph; F : Flow_Map; S, T : Natural) return Boolean is
@@ -184,8 +186,10 @@ package Push_Relabel with SPARK_Mode is
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
    --  @param F Finite flow assignment; missing entries contribute zero.
-   --  @param S Zero-based source vertex of the flow.
-   --  @param T Zero-based sink vertex of the flow.
+   --  @param S Source index exempted from conservation; an out-of-range index
+   --  exempts no vertex.
+   --  @param T Sink index exempted from conservation; an out-of-range index
+   --  exempts no vertex.
    --  @return True when flow balances at every vertex other than S and T.
    function Is_Valid_Flow
      (Graph : Capacity_Graph; F : Flow_Map; S, T : Natural) return Boolean is
@@ -198,8 +202,10 @@ package Push_Relabel with SPARK_Mode is
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
    --  @param F Finite flow assignment; missing entries contribute zero.
-   --  @param S Zero-based source vertex of the flow.
-   --  @param T Zero-based sink vertex of the flow.
+   --  @param S Source index exempted from conservation; an out-of-range index
+   --  exempts no vertex.
+   --  @param T Sink index exempted from conservation; an out-of-range index
+   --  exempts no vertex.
    --  @return True for a nonnegative capacity-respecting flow conserved
    --  outside S and T.
    function Flow_Val

@@ -72,7 +72,7 @@ package Llrbt_Rotateright with SPARK_Mode is
      (T /= null and then T.Is_Red)
      with Ghost => SPARKlib_Full;
    --  Return whether T is a red node; null is black.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Optional node whose color is tested; null gives False.
    --  @return True for a nonnull red node; null has the black color.
    function Satisfies_Red_Props (T : access constant Node) return Boolean is
      (T = null or else
@@ -116,7 +116,7 @@ package Llrbt_Rotateright with SPARK_Mode is
          and then T.Right.Is_Red;
    --  Rotate T right, preserving ordering, values, black height and root
    --  color.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Owned nonnull BST root with a nonnull red left child.
    --  </spec>
 end Llrbt_Rotateright;
 

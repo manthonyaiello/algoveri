@@ -71,7 +71,7 @@ package Llrbt_Flipcolor with SPARK_Mode is
      (T /= null and then T.Is_Red)
      with Ghost => SPARKlib_Full;
    --  Return whether T is red; null is black.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Optional node whose color is tested; null gives False.
    --  @return True for a nonnull red node; null has the black color.
    function Satisfies_Red_Props (T : access constant Node) return Boolean is
      (T = null or else
@@ -120,7 +120,8 @@ package Llrbt_Flipcolor with SPARK_Mode is
          and then T.Right.Is_Red /= T.Right.Is_Red'Old;
    --  Toggle the root and its two children, preserving values, strict BST
    --  ordering and black height.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Owned nonnull BST root with two nonnull children, each of the
+   --  opposite color to the root.
    --  </spec>
 end Llrbt_Flipcolor;
 

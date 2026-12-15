@@ -79,7 +79,7 @@ package Llrbt_Delete with SPARK_Mode is
      (T /= null and then T.Is_Red)
      with Ghost => SPARKlib_Full;
    --  Return whether T is a red node; null is black.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Optional node whose color is tested; null gives False.
    --  @return True for a nonnull red node; False for null.
    function Satisfies_Red_Props (T : access constant Node) return Boolean is
      (T = null or else

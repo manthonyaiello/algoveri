@@ -63,7 +63,7 @@ package Trie_Insert with SPARK_Mode is
          else Contains (T.Children (Keys.Get (Key, 1)), Keys.Remove (Key, 1))))
      with Subprogram_Variant => (Decreases => Keys.Length (Key));
    --  Return whether following Key reaches a terminal marker in T.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Optional subtree root; null gives False.
    --  @param Key Key to test; an empty key selects the root terminal marker.
    --  @return True for a stored key, including an empty key when the root is
    --  terminal.

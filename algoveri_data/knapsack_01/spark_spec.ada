@@ -58,7 +58,7 @@ package Knapsack_01 with SPARK_Mode is
    --  Sum the values of the selected items using mathematical integers.
    --  @param Selected Boolean item choices; True selects the item at the same
    --  one-based index.
-   --  @param Values Item values paired with Weights at the same one-based
+   --  @param Values Item values paired with Selected at the same one-based
    --  index.
    --  @return Sum of values at selected positions; unselected items contribute
    --  zero.

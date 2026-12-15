@@ -110,8 +110,9 @@ package Bellman_Ford with SPARK_Mode is
    --  Return whether U has an edge to V of weight W.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
-   --  @param U Zero-based source vertex of the edge.
-   --  @param V Zero-based destination vertex.
+   --  @param U Candidate zero-based source; an out-of-range source gives
+   --  False.
+   --  @param V Target identifier to match against stored edges.
    --  @param W Required signed edge weight.
    --  @return True when the requested outgoing edge exists.
    function Connected (Graph : Weighted_Graph; U, V : Usize) return Boolean is
@@ -123,8 +124,9 @@ package Bellman_Ford with SPARK_Mode is
    --  Return whether U has an edge to V.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
-   --  @param U Zero-based source vertex of the edge.
-   --  @param V Zero-based destination vertex.
+   --  @param U Candidate zero-based source; an out-of-range source gives
+   --  False.
+   --  @param V Target identifier to match against stored edges.
    --  @return True when U has an outgoing edge to V.
    function Is_Path (Graph : Weighted_Graph; P : Paths.Sequence) return
      Boolean is
@@ -151,7 +153,7 @@ package Bellman_Ford with SPARK_Mode is
        Subprogram_Variant => (Decreases => Last);
    --  Return the weight of an edge to V among the first Last edges of Row.
    --  @param Row Outgoing edges of one vertex.
-   --  @param V Zero-based destination vertex.
+   --  @param V Target identifier to match against the prefix entries.
    --  @param Last Number of leading elements to include.
    --  @return Weight of the last matching edge in the prefix, or zero if
    --  absent.
@@ -161,12 +163,15 @@ package Bellman_Ford with SPARK_Mode is
                     Out_Degree (Graph, Natural (U) + 1))
       else 0)
      with Ghost;
-   --  Read the weight associated with vertices U and V.
+   --  Return the weight of the last stored edge from U to V. A well-formed
+   --  graph has at most one such edge. Missing edges and out-of-range U give
+   --  zero; contracts use this weight only for existing edges.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
-   --  @param U Zero-based source vertex of the edge.
-   --  @param V Zero-based destination vertex.
-   --  @return Weight of the edge from U to V, or zero if absent.
+   --  @param U Candidate zero-based source; an out-of-range source gives zero.
+   --  @param V Target identifier to match against stored edges.
+   --  @return Weight at the highest matching adjacency index, or zero when no
+   --  edge matches or U is out of range.
    function Path_Weight
      (Graph : Weighted_Graph; P : Paths.Sequence) return Big_Integer is
      (if Paths.Length (P) < 2 then 0

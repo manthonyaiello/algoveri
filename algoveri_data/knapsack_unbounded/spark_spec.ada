@@ -33,10 +33,10 @@ package Knapsack_Unbounded with SPARK_Mode is
        Pre => Int_Seqs.Length (Counts) = Int_Seqs.Length (Weights),
        Subprogram_Variant => (Decreases => Int_Seqs.Length (Counts));
    --  Sum each count times the weight at the same position.
-   --  @param Counts Nonnegative item multiplicities paired with item
+   --  @param Counts Candidate integer item multiplicities at one-based
    --  positions.
-   --  @param Weights Item weights paired with Counts; solving requires
-   --  positive weights.
+   --  @param Weights Integer item weights paired with Counts at the same
+   --  positions.
    --  @return Sum of each item weight multiplied by its multiplicity.
    function Total_Value
      (Counts, Values : Int_Seqs.Sequence) return Big_Integer is
@@ -48,11 +48,12 @@ package Knapsack_Unbounded with SPARK_Mode is
      with Ghost,
        Subprogram_Variant => (Decreases => Int_Seqs.Length (Counts));
    --  Sum the pointwise products of paired counts and values.
-   --  @param Counts Nonnegative item multiplicities paired with item
+   --  @param Counts Candidate integer item multiplicities at one-based
    --  positions.
-   --  @param Values Item values paired with Weights at the same one-based
-   --  index.
-   --  @return Sum of each item value multiplied by its multiplicity.
+   --  @param Values Integer item values paired with Counts at the same
+   --  positions.
+   --  @return Sum of paired count-value products through the shorter input
+   --  length.
    function Is_Valid_Strategy
      (Counts, Weights : Int_Seqs.Sequence; Capacity : Big_Integer)
       return Boolean is
@@ -61,10 +62,10 @@ package Knapsack_Unbounded with SPARK_Mode is
       and then Total_Weight (Counts, Weights) <= Capacity)
      with Ghost;
    --  Test that nonnegative counts fit the supplied capacity.
-   --  @param Counts Nonnegative item multiplicities paired with item
+   --  @param Counts Candidate integer item multiplicities at one-based
    --  positions.
-   --  @param Weights Item weights paired with Counts; solving requires
-   --  positive weights.
+   --  @param Weights Integer item weights paired with Counts at the same
+   --  positions.
    --  @param Capacity Inclusive bound on the mathematical sum of selected item
    --  weights.
    --  @return True for one nonnegative count per item with total weight at
