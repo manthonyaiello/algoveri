@@ -44,6 +44,7 @@ dafny:
 spark:
   method: apptainer
   timeout: 600
+  keep_workdir: false
   apptainer:
     image_path: "apptainer_imgs/spark.sif"
   local:

@@ -109,9 +109,12 @@ every submission unit, at least one proved check, and no unproved or justified
 checks, assumptions or skipped entities. The public binary-search solution is
 in `test/binary_search_solution.ada`.
 
-SPARK submission directories are removed after verification. Call
-`verify(..., keep_workdir=True)` to retain proof artifacts for inspection.
-Feedback removes absolute execution paths. The result reader accepts analyzed
+SPARK submission directories are removed after verification. Set
+`spark.keep_workdir: true` in the configuration passed to Runner to retain
+submission directories and their per-unit `.spark` and `.out` proof files
+under `results_dir`. SparkEval forwards this setting to the verifier. Direct
+verifier callers can use `verify(..., keep_workdir=True)`.
+Feedback removes known submission-directory prefixes. The result reader accepts analyzed
 declarations marked `spec`; the source check rejects `SPARK_Mode Off` before
 GNATprove runs, and any entity marked `no` fails the verdict.
 
