@@ -99,6 +99,9 @@ def test_policy_identifiers_are_not_annotations(source):
     ("X := (declare A : Integer with Address => Location; begin A);", "Address"),
     ("for X'Address use Location;", "Address clause"),
     ("pragma Restrictions (No_Exceptions);", "Restrictions"),
+    ("procedure F with Pre'Class => Valid, Address => A;", "Address"),
+    ("procedure F with Pre'Class => Valid, SPARK_Mode => Off;", "SPARK_Mode Off"),
+    ("procedure F with Post'Class => Valid, Import;", "Import"),
 ])
 def test_real_policy_sites_name_the_construct(source, name):
     """Reject policy sites with a useful construct name and source line."""

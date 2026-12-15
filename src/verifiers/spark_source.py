@@ -112,10 +112,15 @@ def aspect_sites(text):
             continue
         cursor = index + 1
         while cursor + 1 < len(tokens):
-            name, following = tokens[cursor], tokens[cursor + 1][0].lower()
+            name, after = tokens[cursor], cursor + 1
+            if after + 1 < len(tokens) and tokens[after][0] == "'" and tokens[after + 1][0].lower() == "class":
+                after += 2
+            if after >= len(tokens):
+                break
+            following = tokens[after][0].lower()
             if not re.fullmatch(r"\w+", name[0]) or following not in {"=>", ",", ";", "is", "begin", ")", "]"}:
                 break
-            end, depth = cursor + 1, 0
+            end, depth = after, 0
             if following == "=>":
                 end += 1
                 while end < len(tokens):
@@ -127,7 +132,7 @@ def aspect_sites(text):
                     elif value in {")", "]"}:
                         depth -= 1
                     end += 1
-            value_start = tokens[cursor + 1].end() if following == "=>" else name.end()
+            value_start = tokens[after].end() if following == "=>" else tokens[after - 1].end()
             value_end = tokens[end].start() if end < len(tokens) else len(text)
             yield name[0], name.start(), text[value_start:value_end]
             if end >= len(tokens) or tokens[end][0] != ",":
