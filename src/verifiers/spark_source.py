@@ -101,7 +101,8 @@ def source_errors(source):
     patterns = {
         "SPARK_Mode Off": r"\bspark_mode\s*(?:=>|\()\s*off\b",
         "Assume": r"\bpragma\s+assume\b",
-        "suppressed checks": r"\bpragma\s+(?:suppress|suppress_all|assertion_policy|check_policy)\b",
+        "suppressed checks": r"\bpragma\s+(?:suppress|suppress_all|assertion_policy|check_policy)\b|"
+                             r"\b(?:suppress|suppress_all|assertion_policy|check_policy)\s*=>",
         "suppressed warnings": r"\bpragma\s+(?:unreferenced|unmodified|unused)\b|"
                                r"\b(?:unreferenced|unmodified|unused)\s*(?:=>|[,;])|"
                                r"\bwarnings\s*(?:=>\s*off\b|\([^;]*\boff\b)",

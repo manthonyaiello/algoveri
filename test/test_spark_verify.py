@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -46,6 +48,8 @@ PROHIBITED = [
     "with Restrictions => No_Exceptions;", "with Unsuppress => All_Checks;",
     "with Initialize_Scalars;", "X : Integer with Address => A;", "for X'Address use A;",
     "procedure F with Unreferenced;", "procedure F with Unmodified;", "procedure F with Unused;",
+    "with Suppress => All_Checks;", "with Suppress_All => True;",
+    "with Assertion_Policy => Ignore;", "with Check_Policy => (Assert => Ignore);",
 ]
 
 
@@ -239,6 +243,90 @@ def test_existing_language_dispatch(tmp_path, language, name):
 def test_pinned_gnatprove_version(banner, expected):
     """Accept the pinned FSF banner and reject other toolchain releases."""
     assert re_version(banner) == expected
+
+
+@pytest.fixture
+def local_verifier(tmp_path):
+    """Configure an isolated verifier with a pinned library manifest."""
+    library = tmp_path / "library"
+    library.mkdir()
+    (library / "alire.toml").write_text('version = "16.1.0"\n')
+    config = tmp_path / "config.yaml"
+    config.write_text(yaml.safe_dump({"results_dir": str(tmp_path), "spark": {
+        "method": "local", "local": {"sparklib_path": str(library)}}}))
+    return SparkVerifier(config)
+
+
+@pytest.mark.parametrize("placeholder,exitcode,updates,verified", [
+    (False, 1, {}, False),
+    (True, 1, {"proof": [{"severity": "medium", "rule": "VC_RAISE"}]}, False),
+    (False, 0, {"proof": [{"severity": "medium", "rule": "VC_POSTCONDITION"}]}, False),
+    (False, 0, {}, True),
+    (False, 0, {"spark": {"1": "spec", "2": "no"}}, False),
+    (False, 0, {"spark": {"1": "spec", "2": "all"}}, True),
+])
+def test_complete_verifier_verdict(local_verifier, tmp_path, placeholder, exitcode, updates, verified):
+    """Combine process status, complete result files and entity coverage in verify()."""
+    source = TEMPLATE if placeholder else assemble_answer(
+        TEMPLATE, (ROOT / "test/binary_search_solution.ada").read_text())
+
+    def tool(argv, cwd, **kwargs):
+        """Produce tool outputs and GNATprove documents at their real adapter locations."""
+        if argv[0] == "gnatchop":
+            for name in ("binary_search.ads", "binary_search.adb"):
+                (cwd / argv[-1] / name).touch()
+        elif argv[1] == "--version":
+            return SimpleNamespace(returncode=0, stdout="FSF 16.1.0", stderr="")
+        else:
+            output = cwd / "obj/gnatprove"
+            output.mkdir(parents=True)
+            result_file(output, **updates)
+            (output / "gnatprove.out").write_text("result summary")
+            return SimpleNamespace(returncode=exitcode, stdout=f"Summary logged in {output}/gnatprove.out",
+                                   stderr=f"{cwd}/src/binary_search.adb:1:1: diagnostic\n/work/src/binary_search.ads:2:1")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    with patch("subprocess.run", side_effect=tool) as run:
+        result = local_verifier.verify(source, "binary_search")
+    assert result["ok"] is verified and result["raw"]["returncode"] == exitcode
+    assert run.call_count == 4 and not list(tmp_path.glob("spark_*")) and not result["file"]
+    feedback = SparkEval(None).parse_verifier_response(result)["feedback"]
+    assert str(tmp_path) not in feedback and "/work/" not in feedback
+    assert "binary_search.adb:1:1" in feedback
+
+
+def test_spec_status_cannot_admit_disabled_body(local_verifier):
+    """Reject disabled SPARK before a spec-only result could affect the verdict."""
+    source = assemble_answer(TEMPLATE, answer("""X : Character := Character'('"');
+pragma SPARK_Mode (Off); Y : String := "";"""))
+    with patch("subprocess.run") as run:
+        result = local_verifier.verify(source, "binary_search")
+    assert not result["ok"] and "SPARK_Mode Off" in result["reason"]
+    run.assert_not_called()
+
+
+@pytest.mark.parametrize("timeout", [False, True])
+def test_failed_tool_cleanup_and_feedback(local_verifier, tmp_path, timeout):
+    """Remove submissions after tool exceptions and sanitize exception diagnostics."""
+    def fail(argv, cwd, **kwargs):
+        """Raise an execution failure containing an absolute submission path."""
+        if timeout:
+            raise subprocess.TimeoutExpired([str(cwd / "candidate.ada")], 1)
+        raise OSError(f"failure opening {cwd}/candidate.ada")
+
+    with patch("subprocess.run", side_effect=fail):
+        result = local_verifier.verify(TEMPLATE, "binary_search")
+    assert not result["ok"] and not list(tmp_path.glob("spark_*"))
+    assert str(tmp_path) not in result["reason"] and not result["file"]
+
+
+def test_requested_workdir_retention(local_verifier):
+    """Retain artifacts only when the caller explicitly requests them."""
+    with patch("subprocess.run", side_effect=OSError("unavailable")):
+        result = local_verifier.verify(TEMPLATE, "binary_search", keep_workdir=True)
+    directory = Path(result["file"]).parent
+    assert directory.is_dir() and Path(result["file"]).is_file()
+    shutil.rmtree(directory)
 
 
 if __name__ == "__main__":
