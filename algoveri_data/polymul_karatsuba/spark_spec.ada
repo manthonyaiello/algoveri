@@ -21,11 +21,16 @@ package Polymul_Karatsuba with SPARK_Mode is
       else N mod 2 = 0 and then Is_Power_Of_2 (N / 2))
      with Subprogram_Variant => (Decreases => N);
    --  Return whether N is a positive power of two.
+   --  @param N Candidate positive power of two; zero must be rejected.
+   --  @return True for 1, 2, 4 and subsequent powers; False for zero.
 
    function Coeffs_Bounded (S : Vectors.Vector) return Boolean is
      (for all I in 1 .. Vectors.Last_Index (S) =>
         Vectors.Element (S, I) in -1_000_000 .. 1_000_000);
    --  Return whether every coefficient has absolute value at most one million.
+   --  @param S Signed coefficients whose magnitude is bounded independently.
+   --  @return True for coefficients in the inclusive range -1,000,000 through
+   --  1,000,000.
 
    function Spec_Convolution_Sum
      (A, B : Vectors.Vector; K : Natural; Current_I : Integer)
@@ -41,11 +46,27 @@ package Polymul_Karatsuba with SPARK_Mode is
         + Spec_Convolution_Sum (A, B, K, Current_I - 1))
      with Ghost, Subprogram_Variant => (Decreases => Current_I);
    --  Sum A[i] * B[K-i] for zero-based indices i from zero through Current_I.
+   --  @param A First polynomial's coefficients; storage position I represents
+   --  degree I - 1.
+   --  @param B Second polynomial's coefficients in the same ascending-degree
+   --  convention.
+   --  @param K Zero-based degree of the product coefficient.
+   --  @param Current_I Inclusive upper bound on first-polynomial degrees; a
+   --  negative bound selects no terms.
+   --  @return Sum of degree-K products through Current_I; out-of-range
+   --  coefficients contribute zero.
 
    function Spec_Poly_Mul_Coeff
      (A, B : Vectors.Vector; K : Natural) return Big_Integer is
      (Spec_Convolution_Sum (A, B, K, K)) with Ghost;
    --  Return the mathematical coefficient of degree K in the product.
+   --  @param A First polynomial's coefficients; storage position I represents
+   --  degree I - 1.
+   --  @param B Second polynomial's coefficients in the same ascending-degree
+   --  convention.
+   --  @param K Zero-based degree of the product coefficient.
+   --  @return Mathematical sum of all input-coefficient products whose degrees
+   --  add to K.
    --  </preamble>
 
    --  <helpers>
@@ -72,6 +93,12 @@ package Polymul_Karatsuba with SPARK_Mode is
               (Vectors.Element (Poly_Multiply'Result, K + 1))
             = Spec_Poly_Mul_Coeff (A, B, K));
    --  Return the convolution of A and B in ascending degree order.
+   --  @param A First polynomial's coefficients; storage position I represents
+   --  degree I - 1.
+   --  @param B Second polynomial's coefficients in the same ascending-degree
+   --  convention.
+   --  @return Length A'Length + B'Length - 1 in ascending degree order,
+   --  retaining zero coefficients.
    --  </spec>
 end Polymul_Karatsuba;
 

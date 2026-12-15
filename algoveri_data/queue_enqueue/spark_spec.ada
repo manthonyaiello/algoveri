@@ -6,6 +6,7 @@ generic
 package Queue_Enqueue with SPARK_Mode is
    --  A queue whose logical order is its backing sequence order.
    --  Enqueue extends the queue in place and always terminates.
+   --  @formal Element_Type The stored element type.
    pragma Unevaluated_Use_Of_Old (Allow);
 
    --  <preamble>
@@ -23,9 +24,14 @@ package Queue_Enqueue with SPARK_Mode is
    function View (Queue : Verifiable_Queue) return Sequences.Sequence is
      (Queue.Data);
    --  Return the logical sequence of queued elements.
+   --  @param Queue Queue whose first stored element is the oldest.
+   --  @return FIFO element sequence, with the oldest value at one-based
+   --  position one.
 
    function Is_Valid (Queue : Verifiable_Queue) return Boolean is (True);
    --  Every backing sequence represents a valid queue.
+   --  @param Queue Ignored by this unconditional validity predicate.
+   --  @return True for every queue state, including the empty queue.
    --  </preamble>
 
    --  <helpers>
@@ -40,6 +46,9 @@ package Queue_Enqueue with SPARK_Mode is
        Post => Is_Valid (Queue)
          and then View (Queue) = Sequences.Add (View (Queue)'Old, Value);
    --  Append Value after the existing elements of Queue.
+   --  @param Queue Queue whose first stored element is the oldest.
+   --  @param Value Element appended at the logical tail after every existing
+   --  element.
    --  </spec>
 end Queue_Enqueue;
 

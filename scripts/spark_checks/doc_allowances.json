@@ -427,6 +427,13 @@
     "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
   },
   {
+    "problem": "longest_common_subsequence",
+    "unit": "longest_common_subsequence.ads",
+    "entity": "sequences",
+    "diagnostic": "<PackageRenamingDecl>",
+    "reason": "GNATdoc 26.0.0 prints a package-renaming AST instead of rendering this declaration; source documentation is checked independently."
+  },
+  {
     "problem": "longest_increasing_subsequence",
     "unit": "longest_increasing_subsequence.ads",
     "entity": "is_valid_is",
@@ -462,10 +469,108 @@
     "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
   },
   {
-    "problem": "longest_common_subsequence",
-    "unit": "longest_common_subsequence.ads",
-    "entity": "sequences",
-    "diagnostic": "<PackageRenamingDecl>",
-    "reason": "GNATdoc 26.0.0 prints a package-renaming AST instead of rendering this declaration; source documentation is checked independently."
+    "problem": "maxheap_popmax",
+    "unit": "maxheap_popmax.ads",
+    "entity": "is_heap",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "maxheap_push",
+    "unit": "maxheap_push.ads",
+    "entity": "is_heap",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "merge_sort",
+    "unit": "merge_sort.ads",
+    "entity": "is_permutation",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "merge_sort",
+    "unit": "merge_sort.ads",
+    "entity": "is_sorted",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "merge_sort",
+    "unit": "merge_sort.ads",
+    "entity": "is_valid_index_permutation",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "prim",
+    "unit": "prim.ads",
+    "entity": "graph_has_any_edge",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "prim",
+    "unit": "prim.ads",
+    "entity": "graph_is_connected",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "prim",
+    "unit": "prim.ads",
+    "entity": "has_edge",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "prim",
+    "unit": "prim.ads",
+    "entity": "is_spanning_tree",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "prim",
+    "unit": "prim.ads",
+    "entity": "weights_bounded",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "prim",
+    "unit": "prim.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "push_relabel",
+    "unit": "push_relabel.ads",
+    "entity": "capacities_bounded",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "push_relabel",
+    "unit": "push_relabel.ads",
+    "entity": "fits_capacity",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "push_relabel",
+    "unit": "push_relabel.ads",
+    "entity": "is_valid_flow",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "push_relabel",
+    "unit": "push_relabel.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
   }
 ]

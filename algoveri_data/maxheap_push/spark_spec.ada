@@ -37,16 +37,25 @@ package Maxheap_Push with SPARK_Mode is
         (for all I in Storage_Index range 2 .. Storage_Index'Base (Heap.Len) =>
            Sequences.Get (Heap.Storage, I)
              <= Sequences.Get (Heap.Storage, I / 2)));
-   --  Return whether the active prefix fits and every child is at most its parent.
+   --  Return whether the active prefix fits and every child is at most its
+   --  parent.
+   --  @param Heap Heap updated in place; its active length must leave room
+   --  below Max_Capacity.
+   --  @return True when Len fits both bounds and each active child is at most
+   --  its parent.
    function View (Heap : Binary_Max_Heap) return Bags.Multiset is
      (if Heap.Len = 0 then Bags.Empty_Multiset
       else Bags.Add
         (View (Binary_Max_Heap'(Storage => Heap.Storage, Len => Heap.Len - 1)),
          Sequences.Get (Heap.Storage, Storage_Index (Heap.Len))))
      with Pre => Heap.Len <= Max_Capacity
-         and then Storage_Index'Base (Heap.Len) <= Sequences.Last (Heap.Storage),
+         and then Storage_Index'Base (Heap.Len) <= Sequences.Last
+           (Heap.Storage),
        Subprogram_Variant => (Decreases => Heap.Len);
    --  Return the multiset of active heap elements.
+   --  @param Heap Heap updated in place; its active length must leave room
+   --  below Max_Capacity.
+   --  @return Active values with their multiplicities; empty when Len is zero.
    --  </preamble>
 
    --  <helpers>
@@ -59,11 +68,16 @@ package Maxheap_Push with SPARK_Mode is
      with Always_Terminates,
        Pre => Is_Heap (Heap)
          and then Heap.Len < Max_Capacity
-         and then Sequences.Last (Heap.Storage) > Storage_Index'Base (Heap.Len),
+         and then Sequences.Last (Heap.Storage) > Storage_Index'Base
+           (Heap.Len),
        Post => Is_Heap (Heap)
          and then Heap.Len = Heap'Old.Len + 1
          and then View (Heap) = Bags.Add (View (Heap'Old), Value);
    --  Insert Value into Heap and increase its active length by one.
+   --  @param Heap Heap updated in place; its active length must leave room
+   --  below Max_Capacity.
+   --  @param Value Value to add once; existing equal values retain their
+   --  multiplicities.
    --  </spec>
 end Maxheap_Push;
 
