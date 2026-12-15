@@ -25,6 +25,8 @@ except ImportError:
 
 
 CRASH = 'raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise'
+RENAMING = '<PackageRenamingDecl>'
+RENAMING_OUTPUT = re.compile(r'^<PackageRenamingDecl \["(\w+)"\] (.*\.ads):(\d+):(\d+)-(\d+):(\d+)>$')
 
 
 def trailing(source: str, offset: int) -> str:
@@ -169,6 +171,19 @@ def classify(problem: str, log: str, units: list[Path], allowances: list[dict]) 
         i += 1
         if not line.strip():
             continue
+        renaming = RENAMING_OUTPUT.fullmatch(line)
+        if renaming:
+            name, filename, number, *_ = renaming.groups()
+            key = (Path(filename).name, name.lower())
+            if (key in expected and key not in seen
+                    and expected[key]['diagnostic'] == RENAMING
+                    and key[0] in sources
+                    and re.match(r'\s*package\s+' + re.escape(name) + r'\s+renames\b',
+                                 sources[key[0]].splitlines()[int(number) - 1], re.IGNORECASE)):
+                seen.add(key)
+            else:
+                findings.append(line)
+            continue
         match = LOCATION.fullmatch(line)
         if not match or Path(match[1]).name not in sources:
             findings.append(line)
@@ -207,7 +222,7 @@ def read_allowances(path: Path) -> list[dict]:
     for entry in entries:
         if (set(entry) != {'problem', 'unit', 'entity', 'diagnostic', 'reason'}
                 or not all(isinstance(v, str) and v.strip() and '\n' not in v for v in entry.values())
-                or entry['diagnostic'] != CRASH):
+                or entry['diagnostic'] not in (CRASH, RENAMING)):
             raise ValueError('invalid documentation allowance')
         key = (entry['problem'], entry['unit'], entry['entity'])
         if key in seen:

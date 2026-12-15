@@ -31,12 +31,22 @@ package Matrix_Multiplication with SPARK_Mode is
                      Col <= Rows.Last_Index (Matrices.Element (B, I))),
        Subprogram_Variant => (Decreases => K);
    --  Sum the first K row-column products using mathematical integers.
+   --  @param Row Left operand row whose positions pair with rows of B.
+   --  @param B Right matrix stored by rows; columns are indexed from one.
+   --  @param Col One-based column of B included in the scalar product.
+   --  @param K Number of leading row-column products included.
+   --  @return Mathematical sum of K products; zero when K is zero.
    function Is_Valid_Matrix
      (M : Matrices.Vector; Row_Count, Col_Count : Natural) return Boolean is
      (Matrices.Last_Index (M) = Row_Count
       and then (for all I in 1 .. Row_Count =>
                   Rows.Last_Index (Matrices.Element (M, I)) = Col_Count));
    --  Return whether M has Row_Count rows, each of length Col_Count.
+   --  @param M Matrix represented by a one-based vector of row vectors.
+   --  @param Row_Count Required row count; zero permits an empty matrix.
+   --  @param Col_Count Required length of every row, including zero.
+   --  @return True for exactly Row_Count rows of exactly Col_Count entries
+   --  each.
    --  </preamble>
 
    --  <helpers>
@@ -52,26 +62,39 @@ package Matrix_Multiplication with SPARK_Mode is
        and then Is_Valid_Matrix
          (A, Matrices.Last_Index (A), Matrices.Last_Index (B))
        and then Is_Valid_Matrix
-         (B, Matrices.Last_Index (B), Rows.Last_Index (Matrices.Element (B, 1)))
+         (B, Matrices.Last_Index (B), Rows.Last_Index (Matrices.Element (B,
+           1)))
        and then (for all I in 1 .. Matrices.Last_Index (A) =>
-                   (for all J in 1 .. Rows.Last_Index (Matrices.Element (A, I)) =>
+                   (for all J in 1 .. Rows.Last_Index (Matrices.Element (A,
+                     I)) =>
                       Rows.Element (Matrices.Element (A, I), J) <= 100))
        and then (for all I in 1 .. Matrices.Last_Index (B) =>
-                   (for all J in 1 .. Rows.Last_Index (Matrices.Element (B, I)) =>
+                   (for all J in 1 .. Rows.Last_Index (Matrices.Element (B,
+                     I)) =>
                       Rows.Element (Matrices.Element (B, I), J) <= 100)),
-       Post => Matrices.Last_Index (Matrix_Multiply'Result) = Matrices.Last_Index (A)
-         and then Rows.Last_Index (Matrices.Element (Matrix_Multiply'Result, 1))
+       Post => Matrices.Last_Index (Matrix_Multiply'Result) =
+         Matrices.Last_Index (A)
+         and then Rows.Last_Index (Matrices.Element (Matrix_Multiply'Result,
+           1))
            = Rows.Last_Index (Matrices.Element (B, 1))
          and then Is_Valid_Matrix
            (Matrix_Multiply'Result, Matrices.Last_Index (A),
             Rows.Last_Index (Matrices.Element (B, 1)))
-         and then (for all I in 1 .. Matrices.Last_Index (Matrix_Multiply'Result) =>
-                     (for all J in 1 .. Rows.Last_Index (Matrices.Element (B, 1)) =>
+         and then (for all I in 1 .. Matrices.Last_Index
+           (Matrix_Multiply'Result) =>
+                     (for all J in 1 .. Rows.Last_Index (Matrices.Element (B,
+                       1)) =>
                         Numbers.To_Big_Integer
-                          (Rows.Element (Matrices.Element (Matrix_Multiply'Result, I), J))
+                          (Rows.Element (Matrices.Element
+                            (Matrix_Multiply'Result, I), J))
                           = Dot_Product
-                            (Matrices.Element (A, I), B, J, Matrices.Last_Index (B))));
+                            (Matrices.Element (A, I), B, J,
+                              Matrices.Last_Index (B))));
    --  Return the rectangular product of A and B.
+   --  @param A Left matrix; its column count equals the row count of B.
+   --  @param B Right matrix stored by rows; columns are indexed from one.
+   --  @return Product with A's row count and B's column count, including
+   --  zero-column results.
    --  </spec>
 end Matrix_Multiplication;
 

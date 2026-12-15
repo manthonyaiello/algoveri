@@ -378,10 +378,94 @@
     "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
   },
   {
+    "problem": "linearsys_gf2",
+    "unit": "linearsys_gf2.ads",
+    "entity": "is_binary_matrix",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "linearsys_gf2",
+    "unit": "linearsys_gf2.ads",
+    "entity": "is_solution",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
     "problem": "llrbt_delete",
     "unit": "llrbt_delete.ads",
     "entity": "is_bst",
     "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
     "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "llrbt_flipcolor",
+    "unit": "llrbt_flipcolor.ads",
+    "entity": "is_bst",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "llrbt_insert",
+    "unit": "llrbt_insert.ads",
+    "entity": "is_bst",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "llrbt_rotateleft",
+    "unit": "llrbt_rotateleft.ads",
+    "entity": "is_bst",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "llrbt_rotateright",
+    "unit": "llrbt_rotateright.ads",
+    "entity": "is_bst",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "longest_increasing_subsequence",
+    "unit": "longest_increasing_subsequence.ads",
+    "entity": "is_valid_is",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "matrix_multiplication",
+    "unit": "matrix_multiplication.ads",
+    "entity": "is_valid_matrix",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "max_matching",
+    "unit": "max_matching.ads",
+    "entity": "has_edge",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "max_matching",
+    "unit": "max_matching.ads",
+    "entity": "is_disjoint",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "max_matching",
+    "unit": "max_matching.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "longest_common_subsequence",
+    "unit": "longest_common_subsequence.ads",
+    "entity": "sequences",
+    "diagnostic": "<PackageRenamingDecl>",
+    "reason": "GNATdoc 26.0.0 prints a package-renaming AST instead of rendering this declaration; source documentation is checked independently."
   }
 ]

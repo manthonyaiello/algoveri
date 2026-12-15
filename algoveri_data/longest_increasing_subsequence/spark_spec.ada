@@ -11,7 +11,7 @@ package Longest_Increasing_Subsequence with SPARK_Mode is
    --  Input values with the Verus i32 range.
    subtype U64 is Interfaces.Unsigned_64;
    --  Result lengths with the Verus u64 range.
-   use type I32, U64;
+   use type I32;
    type Index is range 0 .. 16#7FFF_FFFF_FFFF_FFFF#;
    --  Lengths and storage positions up to the original length bound.
    subtype Positive_Index is Index range 1 .. Index'Last;
@@ -26,7 +26,6 @@ package Longest_Increasing_Subsequence with SPARK_Mode is
    package Indices is new SPARK.Containers.Functional.Infinite_Sequences
      (Element_Type => Big_Integer, Use_Logical_Equality => True);
    --  Unbounded sequences of mathematical, zero-based input indices.
-   use type Indices.Sequence;
 
    function Is_Valid_IS
      (Seq : Vectors.Sequence; Sub : Indices.Sequence) return Boolean is
@@ -42,10 +41,17 @@ package Longest_Increasing_Subsequence with SPARK_Mode is
                  and then Vectors.Get
                    (Seq, Positions.From_Big_Integer (Indices.Get (Sub, K)) + 1)
                    < Vectors.Get
-                   (Seq, Positions.From_Big_Integer (Indices.Get (Sub, M)) + 1)))))
+                   (Seq, Positions.From_Big_Integer (Indices.Get (Sub, M)) +
+                     1)))))
      with Ghost;
    --  Return whether Sub has increasing in-range indices and strictly
    --  increasing input values at every ordered pair of its positions.
+   --  @param Seq One-based input vector; equal values cannot both extend a
+   --  strict increase.
+   --  @param Sub Zero-based input positions stored in a one-based mathematical
+   --  sequence.
+   --  @return True for increasing in-range positions whose selected values
+   --  strictly increase.
    --  </preamble>
 
    --  <helpers>
@@ -59,6 +65,10 @@ package Longest_Increasing_Subsequence with SPARK_Mode is
          <= 16#7FFF_FFFF_FFFF_FFFF#;
    --  Return the maximum increasing-subsequence length, as characterized
    --  by Witness_Indices and Lemma_Upper_Bound.
+   --  @param Seq One-based input vector; equal values cannot both extend a
+   --  strict increase.
+   --  @return Greatest strictly increasing-subsequence length, or zero for
+   --  empty input.
 
    function Witness_Indices (Seq : Vectors.Sequence) return Indices.Sequence
      with Ghost,
@@ -68,6 +78,10 @@ package Longest_Increasing_Subsequence with SPARK_Mode is
          and then Indices.Length (Witness_Indices'Result)
            = Results.To_Big_Integer (LIS (Seq));
    --  Return a valid increasing subsequence attaining the reported length.
+   --  @param Seq One-based input vector; equal values cannot both extend a
+   --  strict increase.
+   --  @return In-range increasing positions selecting a subsequence of length
+   --  Lis.
 
    procedure Lemma_Upper_Bound
      (Seq : Vectors.Sequence; Sub : Indices.Sequence)
@@ -78,6 +92,10 @@ package Longest_Increasing_Subsequence with SPARK_Mode is
        Post => Indices.Length (Sub) <= Results.To_Big_Integer (LIS (Seq));
    --  Prove that every nonempty valid increasing subsequence has length
    --  at most the reported result.
+   --  @param Seq One-based input vector; equal values cannot both extend a
+   --  strict increase.
+   --  @param Sub Zero-based input positions stored in a one-based mathematical
+   --  sequence.
    --  </spec>
 end Longest_Increasing_Subsequence;
 

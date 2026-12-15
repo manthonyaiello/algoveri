@@ -17,6 +17,10 @@ package Llrbt_Flipcolor with SPARK_Mode is
      (if Sets.Contains (S, Value) then S else Sets.Add (S, Value))
      with Ghost => SPARKlib_Full;
    --  Return S with Value included.
+   --  @param S Input set of stored values.
+   --  @param Value Value to include; an existing member remains a single
+   --  member.
+   --  @return S with Value present, preserving every existing member.
    type Node;
    --  A node completed by its owned children below.
    type Tree is access Node;
@@ -37,6 +41,8 @@ package Llrbt_Flipcolor with SPARK_Mode is
       else Include (Sets.Union (Values (T.Left), Values (T.Right)), T.Val))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return the set of values in T, or the empty set for null.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Distinct values stored in T, or the empty set for null.
    function Is_Bst (T : access constant Node) return Boolean is
      (T = null or else
         ((for all X of Values (T.Left) => X < T.Val)
@@ -45,6 +51,8 @@ package Llrbt_Flipcolor with SPARK_Mode is
          and then Is_Bst (T.Right)))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return whether every subtree satisfies strict BST ordering.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True when every subtree has strict search-tree ordering.
    function Black_Height (T : access constant Node) return Big_Integer is
      (if T = null then 1
       elsif Black_Height (T.Left) /= -1
@@ -56,10 +64,15 @@ package Llrbt_Flipcolor with SPARK_Mode is
       else -1)
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return the common black height, counting null as one, or -1 if invalid.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Common black-node count including null, or -1 when root-to-null
+   --  counts differ.
    function Is_Red (T : access constant Node) return Boolean is
      (T /= null and then T.Is_Red)
      with Ghost => SPARKlib_Full;
    --  Return whether T is red; null is black.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for a nonnull red node; null has the black color.
    function Satisfies_Red_Props (T : access constant Node) return Boolean is
      (T = null or else
         (Satisfies_Red_Props (T.Left)
@@ -69,12 +82,19 @@ package Llrbt_Flipcolor with SPARK_Mode is
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return whether no right child is red and no two left links in a row
    --  lead to red children, recursively throughout T.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True when red links have neither a right orientation nor
+   --  consecutive left children.
    function Is_Llrbt (T : access constant Node) return Boolean is
      (Is_Bst (T)
       and then Black_Height (T) /= -1
       and then Satisfies_Red_Props (T))
      with Ghost => SPARKlib_Full;
-   --  Return whether T is a left-leaning red-black tree with either root color.
+   --  Return whether T is a left-leaning red-black tree with either root
+   --  color.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for strict ordering, equal black heights and the red-link
+   --  restrictions.
    --  </preamble>
 
    --  <helpers>
@@ -100,6 +120,7 @@ package Llrbt_Flipcolor with SPARK_Mode is
          and then T.Right.Is_Red /= T.Right.Is_Red'Old;
    --  Toggle the root and its two children, preserving values, strict BST
    --  ordering and black height.
+   --  @param T Root of the subtree; null denotes an empty tree.
    --  </spec>
 end Llrbt_Flipcolor;
 

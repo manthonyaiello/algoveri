@@ -2,6 +2,8 @@ with Interfaces;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 
 package Longest_Palindrome_Substring with SPARK_Mode is
+   --  Longest contiguous byte substring equal to its reversal.
+
    --  <preamble>
    subtype U8 is Interfaces.Unsigned_8;
    --  A byte in the Verus u8 range.
@@ -23,6 +25,11 @@ package Longest_Palindrome_Substring with SPARK_Mode is
      (Start <= Usize (Vectors.Last_Index (S))
       and then Length <= Usize (Vectors.Last_Index (S)) - Start);
    --  Return whether the substring lies within S.
+   --  @param S One-based byte vector; substring offsets are zero based.
+   --  @param Start Zero-based substring start; the input length allows an
+   --  empty suffix.
+   --  @param Length Substring byte count; zero denotes an empty palindrome.
+   --  @return True when Start and Length describe a substring within S.
    function Is_Palindrome
      (S : Vectors.Vector; Start, Length : Usize) return Boolean is
      (for all I in 1 .. Natural (Length) =>
@@ -30,6 +37,12 @@ package Longest_Palindrome_Substring with SPARK_Mode is
           = Vectors.Element (S, Natural (Start) + Natural (Length) - I + 1))
      with Pre => Is_Valid_Subrange (S, Start, Length);
    --  Return whether symmetric bytes of the substring agree.
+   --  @param S One-based byte vector; substring offsets are zero based.
+   --  @param Start Zero-based substring start; the input length allows an
+   --  empty suffix.
+   --  @param Length Substring byte count; zero denotes an empty palindrome.
+   --  @return True when the substring equals its reversal, including the empty
+   --  substring.
    --  </preamble>
 
    --  <helpers>
@@ -50,14 +63,19 @@ package Longest_Palindrome_Substring with SPARK_Mode is
            (for all L in 0 .. Vectors.Last_Index (S) =>
               (for all A in 0 .. Vectors.Last_Index (S) - L =>
                  (if Is_Palindrome (S, Usize (A), Usize (L)) then
-                    Usize (L) <= Longest_Palindromic_Substring'Result.Length)));
+                    Usize (L) <=
+                      Longest_Palindromic_Substring'Result.Length)));
    --  Return a longest palindromic substring, allowing any maximizing start.
+   --  @param S One-based byte vector; substring offsets are zero based.
+   --  @return Start and Length of a longest palindrome; any maximizing start
+   --  is allowed.
    --  </spec>
 end Longest_Palindrome_Substring;
 
 package body Longest_Palindrome_Substring with SPARK_Mode is
    --  <code>
-   function Longest_Palindromic_Substring (S : Vectors.Vector) return Substring is
+   function Longest_Palindromic_Substring (S : Vectors.Vector) return
+     Substring is
    begin
       raise Program_Error;
       return (Start => 0, Length => 0);
