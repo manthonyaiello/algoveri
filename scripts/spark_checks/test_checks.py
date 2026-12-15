@@ -6,8 +6,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import json
+import sys
 
-from . import compile, docs, tokens
+from . import compile, doc_patterns, docs, tokens
 from .common import ROOT, lex, placement, problems, safe_output
 
 
@@ -89,6 +90,30 @@ class DocumentationFindings(unittest.TestCase):
             self.assertTrue(docs.classify('sample', log, [unit], []))
             self.assertTrue(docs.classify('sample', log.replace('Alias', 'Other'), [unit], [allowance]))
 
+    def test_expression_patterns(self):
+        """Distinguish root quantifiers, nested expressions and contract aspects."""
+        root = doc_patterns.expression_patterns('function F return Boolean is (for all I in 1 .. 3 => I > 0);')
+        self.assertEqual([q['depth'] for q in root['quantifiers']], [1])
+        nested = doc_patterns.expression_patterns('function F return Boolean is (True and then (for some I in 1 .. 3 => I > 0));')
+        self.assertEqual([q['depth'] for q in nested['quantifiers']], [2])
+        declare = doc_patterns.expression_patterns('function F return Boolean is (if True then (declare X : constant Boolean := True; begin X) else False);')
+        self.assertEqual(declare['quantifiers'], [])
+        self.assertEqual([d['depth'] for d in declare['nested_declares']], [2])
+        contract = doc_patterns.expression_patterns('function F return Boolean is (True) with Pre => (for all I in 1 .. 3 => I > 0);')
+        self.assertEqual(contract['quantifiers'], [])
+
+    def test_named_crash_patterns(self):
+        """Explain all crash entries and identify the two nonquantified bodies."""
+        allowances = docs.read_allowances(Path(docs.__file__).with_name('doc_allowances.json'))
+        results = doc_patterns.audit(ROOT, allowances, docs.CRASH)
+        self.assertEqual(len(results), 113)
+        nested = [r for r in results if r['pattern'] == 'nested_quantified_expression']
+        self.assertEqual(len(nested), 111)
+        other = {(r['problem'], r['entity'], r['pattern']) for r in results
+                 if r['pattern'] != 'nested_quantified_expression'}
+        self.assertEqual(other, {('unionfind_find', 'spec_find', 'nested_declare_expression'),
+                                 ('unionfind_linkroots', 'spec_find', 'nested_declare_expression')})
+
 
 class TokenProtection(unittest.TestCase):
     """Distinguish comment/layout edits from changed contracts and clauses."""
@@ -160,7 +185,7 @@ class PlantedToolFindings(unittest.TestCase):
             allowances = docs.read_allowances(Path(docs.__file__).with_name('doc_allowances.json'))
             result = docs.check(source, Path(directory) / 'output', sparklib,
                                 shutil.which('gnatdoc'), allowances)
-            self.assertEqual(result['exit'], 0)
+            self.assertNotEqual(result['exit'], 0)
             self.assertTrue(any('parameter `Target` is not documented' in f for f in result['findings']))
             self.assertTrue(any('documentation precedes' in f for f in result['findings']))
 
@@ -186,6 +211,53 @@ class PlantedToolFindings(unittest.TestCase):
                                 shutil.which('gnatdoc'), allowances)
             self.assertTrue(any('Missing: missing trailing object or field documentation' in f
                                 for f in result['findings']))
+
+    def documentation_output_failure(self, failure):
+        """Run the gate with real documentation generation and planted output damage."""
+        import os
+
+        sparklib = next(Path(p) for p in os.environ.get('GPR_PROJECT_PATH', '').split(':')
+                        if (Path(p) / 'sparklib.gpr').is_file())
+        command = docs.command
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'output'
+            calls = []
+
+            def damaged(args, cwd, log):
+                """Alter successful output without altering the tool's return code."""
+                self.assertTrue(Path(args[0]).is_absolute())
+                self.assertEqual(args[0], docs.resolve_gnatdoc('gnatdoc'))
+                result = command(args, cwd, log)
+                self.assertEqual(result.returncode, 0)
+                self.assertTrue((cwd / 'html/index.html').is_file())
+                if failure == 'index':
+                    (cwd / 'html/index.html').unlink()
+                else:
+                    result.stdout += '\nraised ADA.IO_EXCEPTIONS.NAME_ERROR : Could not open gnatdoc/share/gnatdoc/html/template/index.xhtml\n'
+                    log.write_text(result.stdout)
+                calls.append(result)
+                return result
+
+            argv = ['docs', '--problem', 'binary_search', '--output', str(output),
+                    '--sparklib', str(sparklib), '--gnatdoc', 'gnatdoc']
+            with patch.object(sys, 'argv', argv), patch.object(docs, 'command', side_effect=damaged):
+                self.assertEqual(docs.main(), 1)
+            self.assertEqual(len(calls), 1)
+            summary = json.loads((output / 'summary.json').read_text())
+            self.assertEqual(len(summary['results']), 1)
+            result = summary['results'][0]
+            self.assertEqual(result['exit'], 1)
+            self.assertEqual(result['tool_exit'], 0)
+            expected = 'GNATdoc produced no index.html' if failure == 'index' else 'GNATdoc could not load its HTML templates'
+            self.assertIn(expected, result['findings'])
+
+    def test_missing_documentation_index(self):
+        """Reject a missing index even when GNATdoc exits zero with an allowed crash."""
+        self.documentation_output_failure('index')
+
+    def test_template_error_with_index(self):
+        """Reject a template error even when an index exists and the exit is zero."""
+        self.documentation_output_failure('template')
 
 
 class GateSafety(unittest.TestCase):

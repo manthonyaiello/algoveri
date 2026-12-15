@@ -27,6 +27,15 @@ except ImportError:
 CRASH = 'raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise'
 RENAMING = '<PackageRenamingDecl>'
 RENAMING_OUTPUT = re.compile(r'^<PackageRenamingDecl \["(\w+)"\] (.*\.ads):(\d+):(\d+)-(\d+):(\d+)>$')
+TEMPLATE_ERROR = re.compile(r'(?im)^.*(?:could not open|cannot open|not found|no such file).*\btemplate[/\\].*$')
+
+
+def resolve_gnatdoc(tool: str) -> str:
+    """Resolve the executable path so GNATdoc can locate its HTML templates."""
+    executable = shutil.which(tool)
+    if executable is None:
+        raise FileNotFoundError(f'GNATdoc executable not found: {tool}')
+    return str(Path(executable).resolve())
 
 
 def trailing(source: str, offset: int) -> str:
@@ -236,6 +245,7 @@ def read_allowances(path: Path) -> list[dict]:
 def check(source: Path, output: Path, sparklib: Path, tool: str, allowances: list[dict]) -> dict:
     """Generate fresh documentation and retain the exact report for one problem."""
     start = time.monotonic()
+    tool = resolve_gnatdoc(tool)
     problem = source.parent.name
     directory = output / problem
     units = prepare(source, directory)
@@ -255,6 +265,8 @@ def check(source: Path, output: Path, sparklib: Path, tool: str, allowances: lis
                       '--generate=private', '--warnings', '-O', 'html'],
                      directory, directory / 'doc.log')
     findings.extend(classify(problem, result.stdout, units, allowances))
+    if TEMPLATE_ERROR.search(result.stdout):
+        findings.append('GNATdoc could not load its HTML templates')
     if unexplained_exit(result.returncode, result.stdout,
                         not findings and any(a['problem'] == problem for a in allowances)):
         findings.append(f'unexplained GNATdoc exit status {result.returncode}')
@@ -267,7 +279,7 @@ def check(source: Path, output: Path, sparklib: Path, tool: str, allowances: lis
             match = re.search(r'(?im)^package\s+(\w+)', unit.read_text())
             if match and match[1].lower() not in content.lower():
                 findings.append(f'{unit.name}: package missing from index')
-    return dict(problem=problem, units=len(specs), exit=0 if not findings else result.returncode,
+    return dict(problem=problem, units=len(specs), exit=(result.returncode or 1) if findings else 0,
                 tool_exit=result.returncode,
                 findings=findings, seconds=time.monotonic() - start)
 
@@ -277,10 +289,11 @@ def main() -> int:
     start = time.monotonic()
     cli = parser(__doc__)
     cli.add_argument('--sparklib', type=Path, required=True)
-    cli.add_argument('--gnatdoc', default=shutil.which('gnatdoc') or 'gnatdoc')
+    cli.add_argument('--gnatdoc', default='gnatdoc')
     cli.add_argument('--allowances', type=Path, default=Path(__file__).with_name('doc_allowances.json'))
     args = cli.parse_args()
     try:
+        args.gnatdoc = resolve_gnatdoc(args.gnatdoc)
         version = subprocess.run([args.gnatdoc, '--version'], text=True,
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout.strip()
         if version != 'GNATdoc 26.0.0 (20260415)':
