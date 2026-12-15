@@ -4,9 +4,11 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
+import json
 
 from . import compile, docs, tokens
-from .common import ROOT, lex, placement
+from .common import ROOT, lex, placement, problems, safe_output
 
 
 class CompilerAllowances(unittest.TestCase):
@@ -34,6 +36,20 @@ class CompilerAllowances(unittest.TestCase):
             self.assertEqual(len(findings), 1)
             self.assertEqual(len(stale), 1)
             self.assertEqual(len(compile.classify('queue_dequeue', '', [unit])[1]), 1)
+
+    def test_retained_import_allowances(self):
+        """Require the twelve approved findings, including their exact unit names."""
+        self.assertEqual(len(compile.ALLOWANCES), 12)
+        with tempfile.TemporaryDirectory() as directory:
+            unit = Path(directory) / 'llrbt_delete.adb'
+            unit.write_text('with Ada.Unchecked_Deallocation;\n')
+            warning = 'llrbt_delete.adb:1:6: warning: unit "Ada.Unchecked_Deallocation" is not referenced [-gnatwu]\n'
+            self.assertEqual(compile.classify('llrbt_delete', warning, [unit]), ([], []))
+            self.assertTrue(compile.classify('llrbt_delete', '', [unit])[1])
+            wrong = warning.replace('.adb:', '.ads:')
+            findings, stale = compile.classify('llrbt_delete', wrong, [unit])
+            self.assertTrue(findings)
+            self.assertTrue(stale)
 
 
 class DocumentationFindings(unittest.TestCase):
@@ -87,10 +103,15 @@ class TokenProtection(unittest.TestCase):
             tokens.compare(before, before.replace('use type A, B;\n', ''), allowed)
 
 
-@unittest.skipUnless(shutil.which('gprbuild') and shutil.which('gnatdoc'),
-                     'requires gprbuild, GNATdoc and a configured SPARKlib')
 class PlantedToolFindings(unittest.TestCase):
     """Prove real tool diagnostics propagate into the two gate results."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Require the documented toolchain rather than silently skipping checks."""
+        for tool in ('gnatchop', 'gprbuild', 'gnatdoc'):
+            if not shutil.which(tool):
+                raise RuntimeError(f'required tool is absent from PATH: {tool}')
 
     def test_compiler_finding(self):
         """Plant an unused import into an otherwise passing pilot spec."""
@@ -129,6 +150,91 @@ class PlantedToolFindings(unittest.TestCase):
             self.assertEqual(result['exit'], 0)
             self.assertTrue(any('parameter `Target` is not documented' in f for f in result['findings']))
             self.assertTrue(any('documentation precedes' in f for f in result['findings']))
+
+    def test_field_after_extractor_failure(self):
+        """Reject an undocumented record field following a crashing function."""
+        import os
+
+        sparklib = next(Path(p) for p in os.environ.get('GPR_PROJECT_PATH', '').split(':')
+                        if (Path(p) / 'sparklib.gpr').is_file())
+        with tempfile.TemporaryDirectory() as directory:
+            problem = Path(directory) / 'input/binary_search'
+            problem.mkdir(parents=True)
+            original = ROOT / 'algoveri_data/binary_search'
+            shutil.copy2(original / 'spark.gpr', problem / 'spark.gpr')
+            source = problem / 'spark_spec.ada'
+            text = (original / 'spark_spec.ada').read_text().replace(
+                '   --  </preamble>',
+                '   type Probe is record\n      Missing : Integer;\n   end record;\n'
+                '   --  A record for documentation coverage.\n   --  </preamble>', 1)
+            source.write_text(text)
+            allowances = docs.read_allowances(Path(docs.__file__).with_name('doc_allowances.json'))
+            result = docs.check(source, Path(directory) / 'output', sparklib,
+                                shutil.which('gnatdoc'), allowances)
+            self.assertTrue(any('Missing: missing trailing object or field documentation' in f
+                                for f in result['findings']))
+
+
+class GateSafety(unittest.TestCase):
+    """Keep evidence outputs outside repositories and require complete populations."""
+
+    def test_output_is_outside_repository(self):
+        """Refuse tracked directories and symlinks pointing into them."""
+        for path in (ROOT, ROOT / 'algoveri_data', ROOT / 'scripts/output'):
+            with self.assertRaises(ValueError):
+                safe_output(path)
+        with tempfile.TemporaryDirectory() as directory:
+            link = Path(directory) / 'link'
+            link.symlink_to(ROOT / 'algoveri_data', target_is_directory=True)
+            with self.assertRaises(ValueError):
+                safe_output(link / 'binary_search')
+
+    def test_population_cannot_shrink(self):
+        """Fail instead of passing when a supplied spec disappears."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'algoveri_data/absent'
+            path.mkdir(parents=True)
+            (path / 'spark.gpr').write_text('project Spark is end Spark;\n')
+            with self.assertRaises(ValueError):
+                problems(Path(directory), None)
+
+    def test_documentation_exit_status(self):
+        """Distinguish a known extractor status from unexplained nonzero exits."""
+        self.assertFalse(docs.unexplained_exit(1, docs.CRASH, True))
+        self.assertTrue(docs.unexplained_exit(1, '', False))
+        self.assertTrue(docs.unexplained_exit(2, docs.CRASH, True))
+        self.assertTrue(docs.unexplained_exit(1, docs.CRASH, False))
+
+    def test_with_clause_cannot_be_removed(self):
+        """Reject a removed import even if an unused-import warning exists."""
+        before = 'with Library;\npackage Sample is end Sample;\n'
+        clause = tuple(t.text for t in lex('with Library;'))
+        with self.assertRaises(ValueError):
+            tokens.compare(before, before.replace('with Library;\n', ''), {clause: {('library',)}})
+
+    def test_selected_name_match_is_exact(self):
+        """A warning on A.Sequence cannot permit removing B.Sequence."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / 'sample.ads').write_text(
+                'package A is new Vectors;\npackage B is new Vectors;\n'
+                'use type A.Sequence, B.Sequence;\n')
+            (path / 'build.log').write_text(
+                'sample.ads:3:1: warning: use clause for private type "Sequence" defined at vectors.ads:1, instance at line 1 has no effect [-gnatwu]\n')
+            allowed = tokens.unused_clauses(path)
+            before = (path / 'sample.ads').read_text()
+            self.assertEqual(len(tokens.compare(before, before.replace('A.Sequence, ', ''), allowed)), 1)
+            with self.assertRaises(ValueError):
+                tokens.compare(before, before.replace(', B.Sequence', ''), allowed)
+
+    def test_baseline_revision_is_bound(self):
+        """Reject baseline diagnostics recorded at a different commit."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / 'summary.json').write_text(json.dumps({'head': 'other', 'results': []}))
+            with patch.object(tokens.subprocess, 'check_output', return_value='requested\n'):
+                with self.assertRaisesRegex(ValueError, 'different git revision'):
+                    tokens.baseline_records(ROOT, 'requested', path)
 
 
 if __name__ == '__main__':

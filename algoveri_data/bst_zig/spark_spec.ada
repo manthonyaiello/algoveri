@@ -16,7 +16,8 @@ package Bst_Zig with SPARK_Mode is
      (if Sets.Contains (S, Value) then S else Sets.Add (S, Value));
    --  Return S with Value included.
    --  @param S Input set of stored values.
-   --  @param Value Element value whose membership is selected.
+   --  @param Value Value to include; an existing member remains a single
+   --  member.
    --  @return S with Value present, preserving every existing member.
    type Node;
    --  A node completed by its owned children below.
@@ -82,10 +83,10 @@ package Bst_Zig with SPARK_Mode is
          and then T.Right /= null and then T.Right.Val = T.Val'Old;
    --  Rotate right, promoting the left child and retaining the old root on its
    --  right.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Owned root to update; it initially has the child structure
+   --  required by Pre.
    --  </spec>
 end Bst_Zig;
-
 package body Bst_Zig with SPARK_Mode is
    --  <code>
    procedure Zig (T : in out Tree) is

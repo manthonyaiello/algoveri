@@ -2,7 +2,7 @@
 
 Run as python -m scripts.spark_checks.compile --output <evidence-directory>.
 GPR_PROJECT_PATH supplies SPARKlib; gnatchop and gprbuild must be on PATH.
-Only the four named unconditional validity-predicate formals are allowed.
+Twelve named findings retain the supplied interfaces and context clauses.
 """
 
 from __future__ import annotations
@@ -15,9 +15,9 @@ import sys
 import time
 
 try:
-    from .common import LOCATION, command, parser, prepare, problems, subprograms, write_summary
+    from .common import LOCATION, command, digest, parser, prepare, problems, safe_output, subprograms, write_summary
 except ImportError:
-    from common import LOCATION, command, parser, prepare, problems, subprograms, write_summary
+    from common import LOCATION, command, digest, parser, prepare, problems, safe_output, subprograms, write_summary
 
 
 SWITCHES = ['-gnatc', '-gnatwa', '-gnatw.X', '-gnatVa',
@@ -29,18 +29,31 @@ class Allowance:
     """A reviewed unused formal and the complete diagnostic it permits."""
 
     problem: str
-    entity: str
-    parameter: str
+    unit: str
     diagnostic: str
     reason: str
+    entity: str = ''
+    parameter: str = ''
 
 
 ALLOWANCES = tuple(Allowance(
-    problem, 'is_valid', parameter,
+    problem, problem + '.ads',
     f'warning: formal parameter "{parameter}" is not referenced [-gnatwf]',
-    'The formal and literal True body mirror the Verus is_valid predicate.')
+    'The formal and literal True body mirror the Verus is_valid predicate.',
+    'is_valid', parameter)
     for problem, parameter in [('queue_dequeue', 'Q'), ('queue_enqueue', 'Queue'),
-                               ('stack_pop', 'Stack'), ('stack_push', 'Stack')])
+                               ('stack_pop', 'Stack'), ('stack_push', 'Stack')]) + tuple(
+    Allowance(problem, problem + suffix,
+              'warning: unit "Ada.Unchecked_Deallocation" is not referenced [-gnatwu]',
+              'The context clause lets an answer deallocate owned nodes.')
+    for problem, suffix in [('bst_delete', '.ads'), ('llrbt_delete', '.adb'),
+                            ('ternarysearchtree_delete', '.ads'),
+                            ('ternarysearchtree_insert', '.ads'), ('trie_delete', '.ads')]
+) + tuple(
+    Allowance(problem, problem + '.ads',
+              'warning: no entities of "SPARK.Big_Integers" are referenced [-gnatwu]',
+              'The supplied context and use clauses make mathematical integers available to answers.')
+    for problem in ('segmenttree_build', 'segmenttree_modify', 'segmenttree_query'))
 
 
 def classify(problem: str, log: str, units: list[Path]) -> tuple[list[str], list[str]]:
@@ -68,14 +81,15 @@ def classify(problem: str, log: str, units: list[Path]) -> tuple[list[str], list
         distinct.add(key)
         entity = next((s.name for s in subprograms(sources[basename])
                        if s.line <= int(number) <= s.end_line), '')
-        allowance = next((a for a in expected if a.entity == entity
+        allowance = next((a for a in expected if a.unit == basename
+                          and (not a.entity or a.entity == entity)
                           and a.diagnostic == diagnostic
-                          and re.search(r'"' + re.escape(a.parameter) + r'"', diagnostic)), None)
+                          and (not a.parameter or re.search(r'"' + re.escape(a.parameter) + r'"', diagnostic))), None)
         if allowance is None or allowance in seen:
             findings.append(line)
         else:
             seen.add(allowance)
-    stale = [f'{a.problem}.{a.entity}({a.parameter}): stale allowance' for a in expected - seen]
+    stale = [f'{a.problem}/{a.unit} {a.entity}({a.parameter}): stale allowance' for a in expected - seen]
     return findings, sorted(stale)
 
 
@@ -90,7 +104,10 @@ def check(source: Path, output: Path) -> dict:
     result = command(args, directory, directory / 'build.log')
     findings, stale = classify(problem, result.stdout, units)
     return dict(problem=problem, units=len(units), exit=result.returncode,
-                findings=findings, stale=stale, seconds=time.monotonic() - start)
+                findings=findings, stale=stale, seconds=time.monotonic() - start,
+                source_sha256=digest(source), project_sha256=digest(source.parent / 'spark.gpr'),
+                unit_sha256={p.name: digest(p) for p in units},
+                log_sha256=digest(directory / 'build.log'), command=args)
 
 
 def main() -> int:
@@ -100,6 +117,7 @@ def main() -> int:
     try:
         sources = problems(args.root, args.problem)
         args.output = args.output.resolve()
+        safe_output(args.output, args.root)
         with ThreadPoolExecutor(max_workers=4) as pool:
             results = list(pool.map(lambda p: check(p, args.output), sources))
         write_summary(args.output, args.root, results, start)

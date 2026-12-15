@@ -36,7 +36,6 @@ package Fast_Exponential with SPARK_Mode is
    --  @return The exact machine-integer power B raised to E.
    --  </spec>
 end Fast_Exponential;
-
 package body Fast_Exponential with SPARK_Mode is
    --  <code>
    function Exponentiation (B, E : U64) return U64 is

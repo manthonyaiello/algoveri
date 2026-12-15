@@ -119,7 +119,6 @@ package House_Robber with SPARK_Mode is
    --  @param Houses Zero-based chosen house indices in visit order.
    --  </spec>
 end House_Robber;
-
 package body House_Robber with SPARK_Mode is
    --  <code>
    function Rob (Nums : Vectors.Vector) return U64 is

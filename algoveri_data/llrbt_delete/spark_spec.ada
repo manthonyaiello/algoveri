@@ -18,14 +18,15 @@ package Llrbt_Delete with SPARK_Mode is
      with Ghost => SPARKlib_Full;
    --  Return S with Value included, preserving existing membership.
    --  @param S Input set of stored values.
-   --  @param Value Element whose membership is selected.
+   --  @param Value Value to include; an existing member remains a single
+   --  member.
    --  @return A set containing Value and every element of S.
    function Exclude (S : Sets.Set; Value : U64) return Sets.Set is
      (if Sets.Contains (S, Value) then Sets.Remove (S, Value) else S)
      with Ghost => SPARKlib_Full;
    --  Return S with Value removed.
    --  @param S Input set of stored values.
-   --  @param Value Element whose membership is selected.
+   --  @param Value Value to exclude; absence leaves the set unchanged.
    --  @return A set containing precisely the elements of S unequal to Value.
    type Node;
    --  A tree node completed by its owned children below.
@@ -115,10 +116,13 @@ package Llrbt_Delete with SPARK_Mode is
          and then Is_Llrbt (T);
    --  Replace T with a left-leaning red-black tree containing exactly its
    --  old values other than Value.
-   --  @param T Root of the subtree; null denotes an empty tree.
-   --  @param Value Value to remove from the tree.
+   --  @param T Owned root replaced by the result; null is permitted on entry.
+   --  @param Value Key to delete; absence leaves the stored value set
+   --  unchanged.
    --  </spec>
 end Llrbt_Delete;
+
+with Ada.Unchecked_Deallocation;
 package body Llrbt_Delete with SPARK_Mode is
    --  <code>
    procedure Delete (T : in out Tree; Value : U64) is

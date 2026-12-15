@@ -1,4 +1,5 @@
 
+with Ada.Unchecked_Deallocation;
 with Interfaces;
 with SPARK.Containers.Functional.Sets;
 
@@ -18,7 +19,8 @@ package Bst_Delete with SPARK_Mode is
      with Ghost => SPARKlib_Full;
    --  Return S with Value included.
    --  @param S Input set of stored values.
-   --  @param Value Element value whose membership is selected.
+   --  @param Value Value to include; an existing member remains a single
+   --  member.
    --  @return S with Value present, preserving every existing member.
    type Node;
    --  A tree node completed by its owned children below.
@@ -67,11 +69,11 @@ package Bst_Delete with SPARK_Mode is
             then Sets.Remove (Values (T)'Old, Value)
             else Values (T)'Old);
    --  Replace T with a BST containing exactly its old values except Value.
-   --  @param T Root of the subtree; null denotes an empty tree.
-   --  @param Value Element value whose membership is selected.
+   --  @param T Owned root replaced by the result; null is permitted on entry.
+   --  @param Value Key to delete; absence leaves the stored value set
+   --  unchanged.
    --  </spec>
 end Bst_Delete;
-
 package body Bst_Delete with SPARK_Mode is
    --  <code>
    procedure Delete (T : in out Tree; Value : U64) is

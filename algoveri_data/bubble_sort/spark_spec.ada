@@ -21,7 +21,7 @@ package Bubble_Sort with SPARK_Mode is
         (for all J in I .. Vectors.Last_Index (V) =>
            Vectors.Element (V, I) <= Vectors.Element (V, J)));
    --  Return whether the elements are nondecreasing.
-   --  @param V Input elements in their original order.
+   --  @param V One-based input vector; element positions are positive.
    --  @return True for nondecreasing elements, including empty input.
    function Is_Valid_Index_Permutation
      (P : Permutations.Sequence; N : Natural) return Boolean is
@@ -72,7 +72,7 @@ package Bubble_Sort with SPARK_Mode is
      with Post => Is_Sorted (Sort'Result)
        and then Vectors.Last_Index (Sort'Result) = Vectors.Last_Index (V);
    --  Return a nondecreasing permutation of V.
-   --  @param V Input elements in their original order.
+   --  @param V One-based input vector; element positions are positive.
    --  @return A vector of the same length with the same values in
    --  nondecreasing order.
    function Witness_Permutation (V : Vectors.Vector) return
@@ -80,11 +80,10 @@ package Bubble_Sort with SPARK_Mode is
      with Ghost,
        Post => Is_Permutation (V, Sort (V), Witness_Permutation'Result);
    --  Return the index permutation relating V to its sorted result.
-   --  @param V Input elements in their original order.
+   --  @param V One-based input vector; element positions are positive.
    --  @return Each output element's distinct one-based position in V.
    --  </spec>
 end Bubble_Sort;
-
 package body Bubble_Sort with SPARK_Mode is
    --  <code>
    function Sort (V : Vectors.Vector) return Vectors.Vector is

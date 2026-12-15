@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -111,6 +112,10 @@ def parser(description: str) -> argparse.ArgumentParser:
 def problems(root: Path, selection: list[str] | None) -> list[Path]:
     """Select existing supplied specs, rejecting empty or misspelled inputs."""
     paths = sorted((root / 'algoveri_data').glob('*/spark_spec.ada'))
+    missing = [p.parent.name for p in (root / 'algoveri_data').glob('*/spark.gpr')
+               if not (p.parent / 'spark_spec.ada').is_file()]
+    if len(paths) != 77 or missing:
+        raise ValueError(f'expected 77 SPARK specs, found {len(paths)}; missing: {missing}')
     if selection:
         unknown = set(selection) - {p.parent.name for p in paths}
         if unknown:
@@ -129,8 +134,26 @@ def command(args: list[str], directory: Path, log: Path) -> subprocess.Completed
     return result
 
 
+def safe_output(directory: Path, root: Path = ROOT) -> None:
+    """Refuse repository directories and their ancestors as destructive outputs."""
+    protected = [root.resolve(), ROOT.resolve()]
+    common = subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+                            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if common.returncode == 0:
+        protected.append(Path(common.stdout.strip()).resolve().parent)
+    output = directory.resolve()
+    if any(output == p or output in p.parents or p in output.parents for p in protected):
+        raise ValueError('output must be outside repository directories and their ancestors')
+
+
+def digest(path: Path) -> str:
+    """Compute a file's byte hash for source and evidence provenance."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def prepare(source: Path, directory: Path) -> list[Path]:
     """Split the unchanged spec into a fresh directory with its own project."""
+    safe_output(directory)
     if directory.exists():
         shutil.rmtree(directory)
     directory.mkdir(parents=True)

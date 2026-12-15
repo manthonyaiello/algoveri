@@ -59,7 +59,6 @@ package Gcd with SPARK_Mode is
    --  @param K_B Nonnegative factor relating D to B.
    --  </spec>
 end Gcd;
-
 package body Gcd with SPARK_Mode is
    --  <code>
    function Compute_Gcd (A, B : U64) return U64 is

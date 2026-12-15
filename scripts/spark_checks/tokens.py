@@ -9,6 +9,7 @@ must have a corresponding unused-clause diagnostic from that baseline.
 from __future__ import annotations
 
 from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -17,9 +18,9 @@ import sys
 import time
 
 try:
-    from .common import LOCATION, lex, parser, problems, write_summary
+    from .common import LOCATION, digest, lex, parser, problems, safe_output, write_summary
 except ImportError:
-    from common import LOCATION, lex, parser, problems, write_summary
+    from common import LOCATION, digest, lex, parser, problems, safe_output, write_summary
 
 
 CLAUSE = re.compile(r'(?im)(?:^[ \t]*|(?<=;)[ \t]*)(with|use(?:\s+type)?)\s+'
@@ -40,11 +41,11 @@ def chunks(source: str) -> list[tuple[str, tuple[str, ...]]]:
 
 
 def unused_clauses(directory: Path) -> dict[tuple[str, ...], set[tuple[str, ...]]]:
-    """Identify exact baseline clauses flagged as unused by the compiler."""
+    """Identify exact selected names in use-type clauses diagnosed without effect."""
     result = {}
     for line in (directory / 'build.log').read_text().splitlines():
         match = LOCATION.fullmatch(line)
-        if not match or '[-gnatwu]' not in match[4]:
+        if not match or not re.search(r'^warning: use clause .* has no effect \[-gnatwu\]$', match[4]):
             continue
         unit = directory / Path(match[1]).name
         source = unit.read_text()
@@ -53,8 +54,12 @@ def unused_clauses(directory: Path) -> dict[tuple[str, ...], set[tuple[str, ...]
             last = source.count('\n', 0, clause.end()) + 1
             if first <= int(match[2]) <= last:
                 clause_tokens = tuple(t.text for t in lex(clause[0]))
-                _, names = clause_parts(clause_tokens)
-                quoted = re.findall(r'"([\w.]+)"', match[4])
+                kind, names = clause_parts(clause_tokens)
+                if kind != ('use', 'type'):
+                    continue
+                quoted = re.search(r'(?:private )?type "([\w.]+)"', match[4])
+                if not quoted:
+                    continue
                 instance = re.search(r'instance at line (\d+)', match[4])
                 package = ''
                 if instance:
@@ -62,12 +67,12 @@ def unused_clauses(directory: Path) -> dict[tuple[str, ...], set[tuple[str, ...]
                     package_match = re.search(r'(?i)package\s+(\w+)', declaration)
                     if package_match:
                         package = package_match[1].lower()
-                for name in names:
-                    spelling = ''.join(name)
-                    if any(spelling == q.lower() or
-                           (name[-1] == q.lower() and
-                            (not package or name[0] == package)) for q in quoted):
-                        result.setdefault(clause_tokens, set()).add(name)
+                if instance and not package:
+                    raise ValueError('cannot resolve the diagnosed generic instance')
+                selected = (package + '.' if package else '') + quoted[1]
+                exact = tuple(t.text for t in lex(selected))
+                if exact in names:
+                    result.setdefault(clause_tokens, set()).add(exact)
     return result
 
 
@@ -93,7 +98,7 @@ def compare(before: str, after: str,
         if j < len(new) and new[j] == (kind, tokens):
             j += 1
             continue
-        if kind != 'clause' or tokens not in allowed:
+        if kind != 'clause' or tokens[:2] != ('use', 'type') or tokens not in allowed:
             raise ValueError(f'unapproved token change near {" ".join(tokens)}')
         replacement = ()
         _, old_names = clause_parts(tokens)
@@ -115,6 +120,30 @@ def compare(before: str, after: str,
     return changes
 
 
+def baseline_records(root: Path, base: str, directory: Path) -> dict[str, dict]:
+    """Bind baseline diagnostics and split units to the requested git revision."""
+    revision = subprocess.check_output(['git', 'rev-parse', base + '^{commit}'],
+                                       cwd=root, text=True).strip()
+    summary = json.loads((directory / 'summary.json').read_text())
+    if summary['head'] != revision:
+        raise ValueError('baseline logs refer to a different git revision')
+    records = {}
+    for record in summary['results']:
+        problem = record['problem']
+        for filename, key in [('spark_spec.ada', 'source_sha256'), ('spark.gpr', 'project_sha256')]:
+            original = subprocess.check_output(['git', 'show',
+                f'{revision}:algoveri_data/{problem}/{filename}'], cwd=root)
+            if hashlib.sha256(original).hexdigest() != record[key]:
+                raise ValueError(f'{problem}: baseline input differs from --base')
+        for filename, expected in record['unit_sha256'].items():
+            if digest(directory / problem / filename) != expected:
+                raise ValueError(f'{problem}: baseline split unit changed')
+        if digest(directory / problem / 'build.log') != record['log_sha256']:
+            raise ValueError(f'{problem}: baseline diagnostic log changed')
+        records[problem] = record
+    return records
+
+
 def main() -> int:
     """Check every selected spec and retain each approved token difference."""
     start = time.monotonic()
@@ -124,7 +153,11 @@ def main() -> int:
     args = cli.parse_args()
     results = []
     try:
+        safe_output(args.output, args.root)
+        records = baseline_records(args.root, args.base, args.baseline_logs)
         for source in problems(args.root, args.problem):
+            if source.parent.name not in records:
+                raise ValueError(f'{source.parent.name}: missing baseline evidence')
             relative = source.relative_to(args.root)
             old = subprocess.check_output(['git', 'show', f'{args.base}:{relative}'],
                                           cwd=args.root, text=True)

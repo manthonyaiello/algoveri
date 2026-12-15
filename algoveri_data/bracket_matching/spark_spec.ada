@@ -59,7 +59,6 @@ package Bracket_Matching with SPARK_Mode is
    --  contribute zero.
    --  </spec>
 end Bracket_Matching;
-
 package body Bracket_Matching with SPARK_Mode is
    --  <code>
    function Bracket_Match (S : Vectors.Vector) return Boolean is

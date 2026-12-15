@@ -123,7 +123,6 @@ package Ac_Automata with SPARK_Mode is
    --  @param I Zero-based mathematical start offset of the occurrence.
    --  </spec>
 end Ac_Automata;
-
 package body Ac_Automata with SPARK_Mode is
    --  <code>
    function Ac_Automata_Search

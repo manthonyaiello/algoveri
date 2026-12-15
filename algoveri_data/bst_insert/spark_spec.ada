@@ -16,7 +16,8 @@ package Bst_Insert with SPARK_Mode is
      (if Sets.Contains (S, Value) then S else Sets.Add (S, Value));
    --  Return S with Value included, preserving existing membership.
    --  @param S Input set of stored values.
-   --  @param Value Element value whose membership is selected.
+   --  @param Value Value to include; an existing member remains a single
+   --  member.
    --  @return S with Value present, preserving every existing member.
    type Node;
    --  A tree node completed by its owned children below.
@@ -81,11 +82,10 @@ package Bst_Insert with SPARK_Mode is
          and then Values (T) = Include (Values (T)'Old, Value),
        Always_Terminates;
    --  Replace the owned input tree with a nonempty BST containing Value.
-   --  @param T Root of the subtree; null denotes an empty tree.
-   --  @param Value Element value whose membership is selected.
+   --  @param T Owned root replaced by the result; null is permitted on entry.
+   --  @param Value Key to insert; an existing key remains a single tree value.
    --  </spec>
 end Bst_Insert;
-
 package body Bst_Insert with SPARK_Mode is
    --  <code>
    procedure Insert (T : in out Tree; Value : U64) is

@@ -148,7 +148,6 @@ package Coin_Change with SPARK_Mode is
    --  @param Counts Coin multiplicities in denomination order.
    --  </spec>
 end Coin_Change;
-
 package body Coin_Change with SPARK_Mode is
    --  <code>
    function Min_Coins (Coins : Coin_Vectors.Vector; Amount : U64) return I64 is

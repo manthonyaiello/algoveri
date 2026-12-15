@@ -17,7 +17,8 @@ package Bst_Zigzag with SPARK_Mode is
      with Ghost => SPARKlib_Full;
    --  Return S with Value included.
    --  @param S Input set of stored values.
-   --  @param Value Element value whose membership is selected.
+   --  @param Value Value to include; an existing member remains a single
+   --  member.
    --  @return S with Value present, preserving every existing member.
    type Node;
    --  A tree node completed by its owned children below.
@@ -67,10 +68,10 @@ package Bst_Zigzag with SPARK_Mode is
          and then T.Val = T.Left.Right.Val'Old;
    --  Promote the left child's right child while preserving the BST and
    --  values.
-   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param T Owned root to update; it initially has the child structure
+   --  required by Pre.
    --  </spec>
 end Bst_Zigzag;
-
 package body Bst_Zigzag with SPARK_Mode is
    --  <code>
    procedure Zig_Zag (T : in out Tree) is

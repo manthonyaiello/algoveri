@@ -71,7 +71,6 @@ package Discrete_Logarithm with SPARK_Mode is
    --  exists.
    --  </spec>
 end Discrete_Logarithm;
-
 package body Discrete_Logarithm with SPARK_Mode is
    --  <code>
    function Discrete_Log_Naive (G, H, P : U64) return Optional_Exponent is

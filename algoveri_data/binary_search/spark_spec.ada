@@ -14,7 +14,7 @@ package Binary_Search with SPARK_Mode is
         (for all J in I .. Vectors.Last_Index (Seq) =>
            Vectors.Element (Seq, I) <= Vectors.Element (Seq, J)));
    --  Return whether Seq is nondecreasing.
-   --  @param Seq Elements in their stored order.
+   --  @param Seq One-based input vector; element positions are positive.
    --  @return True for an empty, singleton or nondecreasing sequence.
    --  </preamble>
 
@@ -37,9 +37,10 @@ package Binary_Search with SPARK_Mode is
                then Vectors.Element (Seq, I) < Target
                else Vectors.Element (Seq, I) >= Target));
    --  Return the zero-based boundary between values below and at least Target.
-   --  @param Seq Elements in their stored order.
-   --  @param Target Value whose lower boundary is requested.
-   --  @param Result Number of elements strictly below Target.
+   --  @param Seq Nondecreasing vector indexed from one.
+   --  @param Target Threshold; equal elements belong to the upper partition.
+   --  @param Result Zero-based insertion position; the vector length denotes
+   --  its end.
    --  </spec>
 end Binary_Search;
 package body Binary_Search with SPARK_Mode is

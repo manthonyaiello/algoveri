@@ -14,7 +14,8 @@ package Bst_Search with SPARK_Mode is
      (if Sets.Contains (S, Value) then S else Sets.Add (S, Value));
    --  Return S with Value included.
    --  @param S Input set of stored values.
-   --  @param Value Element value whose membership is selected.
+   --  @param Value Value to include; an existing member remains a single
+   --  member.
    --  @return S with Value present, preserving every existing member.
    type Node;
    --  A node completed by its owned children.
@@ -76,11 +77,10 @@ package Bst_Search with SPARK_Mode is
        Post => Search'Result = Sets.Contains (Values (T), Value);
    --  Return whether Value belongs to the tree's mathematical value set.
    --  @param T Root of the subtree; null denotes an empty tree.
-   --  @param Value Element value whose membership is selected.
+   --  @param Value Key whose membership is tested, including an absent key.
    --  @return True exactly when Value belongs to the stored value set.
    --  </spec>
 end Bst_Search;
-
 package body Bst_Search with SPARK_Mode is
    --  <code>
    function Search (T : access constant Node; Value : U64) return Boolean is

@@ -51,20 +51,23 @@ package Dijkstra with SPARK_Mode is
    function Size (Graph : Weighted_Graph) return Natural is
      (Adjacencies.Last_Index (Graph.Adj));
    --  Return the number of vertices.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
-   --  @return Zero for an empty graph, otherwise its vertex count.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @return Length of Graph.Adj; isolated vertices have their own rows.
    function Out_Degree (Graph : Weighted_Graph; U : Positive) return Natural is
      (Edges.Last_Index (Adjacencies.Element (Graph.Adj, U)))
      with Pre => U <= Size (Graph);
    --  Return the number of edges stored for the vertex at storage index U.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @param U One-based adjacency storage row.
    --  @return Number of edges in storage row U.
    function Edge_At (Graph : Weighted_Graph; U, I : Positive) return Edge is
      (Edges.Element (Adjacencies.Element (Graph.Adj, U), I))
      with Pre => U <= Size (Graph) and then I <= Out_Degree (Graph, U);
    --  Return the I-th edge stored for the vertex at storage index U.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @param U One-based adjacency storage row.
    --  @param I One-based position within the selected edge row.
    --  @return Edge at one-based position I in storage row U.
@@ -81,7 +84,8 @@ package Dijkstra with SPARK_Mode is
                       /= Edge_At (Graph, U, J).Target)))));
    --  Return whether every target is a vertex and no vertex has two edges
    --  to the same target.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @return True when targets are in range and each row has distinct
    --  targets.
    function Has_Edge
@@ -93,7 +97,8 @@ package Dijkstra with SPARK_Mode is
            and then Edge_At (Graph, Natural (U) + 1, I).Weight = W))
      with Ghost;
    --  Return whether U has an edge to V of weight W.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @param U Zero-based source vertex of the edge.
    --  @param V Zero-based destination vertex.
    --  @param W Signed weight required on the edge.
@@ -104,11 +109,12 @@ package Dijkstra with SPARK_Mode is
         (for some I in 1 .. Out_Degree (Graph, Natural (U) + 1) =>
            Edge_At (Graph, Natural (U) + 1, I).Target = V))
      with Ghost;
-   --  Test adjacency of vertices U and V.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  Test whether an edge connects U to V, regardless of its weight.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @param U Zero-based source vertex of the edge.
    --  @param V Zero-based destination vertex.
-   --  @return True when U has an outgoing edge to V.
+   --  @return True when a weight W exists with Has_Edge (Graph, U, V, W).
    function Is_Path
      (Graph : Weighted_Graph; P : Paths.Sequence) return Boolean is
      (Paths.Length (P) > 0
@@ -118,7 +124,8 @@ package Dijkstra with SPARK_Mode is
               Connected (Graph, Paths.Get (P, I), Paths.Get (P, I + 1)))))
      with Ghost;
    --  Return whether P is nonempty and each vertex has an edge to the next.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @param P Vertex sequence in traversal order.
    --  @return True for a nonempty sequence with an edge between adjacent
    --  vertices.
@@ -135,19 +142,23 @@ package Dijkstra with SPARK_Mode is
    --  @param Row Outgoing edges of one vertex.
    --  @param V Zero-based destination vertex.
    --  @param Last Number of leading edges in Row to inspect.
-   --  @return Weight of the last matching edge in the prefix, or zero if
-   --  absent.
+   --  @return Weight at the highest matching index not exceeding Last, or
+   --  zero if the prefix contains no edge to V.
    function Edge_Weight (Graph : Weighted_Graph; U, V : Usize) return I64 is
      (if U < Usize (Size (Graph)) then
          Weight_To (Adjacencies.Element (Graph.Adj, Natural (U) + 1), V,
                     Out_Degree (Graph, Natural (U) + 1))
       else 0)
      with Ghost;
-   --  Read the weight associated with vertices U and V.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  Read the weight of the edge from U to V. A well-formed graph has at
+   --  most one such edge. Without an edge, the weight is unspecified and
+   --  no contract reads it.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @param U Zero-based source vertex of the edge.
    --  @param V Zero-based destination vertex.
-   --  @return Weight of the edge from U to V, or zero if absent.
+   --  @return The unique W satisfying Has_Edge (Graph, U, V, W) when Graph
+   --  is well formed and the edge exists.
    function Path_Weight
      (Graph : Weighted_Graph; P : Paths.Sequence) return Big_Integer is
      (if Paths.Length (P) < 2 then 0
@@ -157,7 +168,8 @@ package Dijkstra with SPARK_Mode is
                           Paths.Get (P, Paths.Last (P)))))
      with Ghost, Subprogram_Variant => (Decreases => Paths.Length (P));
    --  Return the mathematical sum of the weights of the edges along P.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @param P Vertex sequence in traversal order.
    --  @return Sum of edge weights, or zero for fewer than two vertices.
    function Weights_Non_Negative (Graph : Weighted_Graph) return Boolean is
@@ -165,7 +177,8 @@ package Dijkstra with SPARK_Mode is
         (for all I in 1 .. Out_Degree (Graph, U) =>
            Edge_At (Graph, U, I).Weight >= 0));
    --  Return whether every edge weight is nonnegative.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @return True when every stored edge has a nonnegative weight.
    function Weights_And_Size_Bounded (Graph : Weighted_Graph) return Boolean is
      (Size (Graph) <= 100_000
@@ -175,7 +188,8 @@ package Dijkstra with SPARK_Mode is
               Edge_At (Graph, U, I).Weight in -100_000 .. 100_000)));
    --  Return whether the graph has at most 100,000 vertices and every edge
    --  weight has absolute value at most 100,000.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @return True when the vertex count and weight bounds hold.
    --  </preamble>
 
@@ -195,7 +209,8 @@ package Dijkstra with SPARK_Mode is
    --  Return one optional distance per vertex: the weight of a shortest path
    --  from Start, or None for a vertex no path reaches. Witness_Path and
    --  Lemma_No_Shorter state that property of the result.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @param Start Zero-based source vertex.
    --  @return One optional distance per vertex in vertex-index order.
 
@@ -219,7 +234,8 @@ package Dijkstra with SPARK_Mode is
                   (Shortest_Paths (Graph, Start), Natural (V) + 1).Distance);
    --  Return a path from Start to V whose weight is the distance reported
    --  for V: every reported distance is attained.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @param Start Zero-based source vertex.
    --  @param V Zero-based destination vertex.
    --  @return A nonempty path beginning at Start and ending at V.
@@ -246,7 +262,8 @@ package Dijkstra with SPARK_Mode is
    --  Prove that any path from Start ends at a vertex with a reported
    --  distance, and weighs at least that distance: no path is shorter, and
    --  a vertex reported as None is reached by no path.
-   --  @param Graph Directed graph whose vertices use zero-based indices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
    --  @param Start Zero-based source vertex.
    --  @param P Vertex sequence in traversal order.
    --  </spec>
