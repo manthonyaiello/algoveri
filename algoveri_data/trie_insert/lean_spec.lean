@@ -68,8 +68,7 @@ def well_formed (t : Node) : Prop :=
       | none => True
 termination_by sizeOf t
 decreasing_by
-  have hm : some child ∈ children := by simp_all
-  have hs := List.sizeOf_lt_of_mem hm
+  have hs := List.sizeOf_lt_of_mem (by assumption)
   simp_all; omega
 
 -- Precondition definitions

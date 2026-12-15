@@ -39,7 +39,7 @@ termination_by measure uf i
 decreasing_by
   rename_i h_edge
   dsimp only [p] at h_edge
-  simp only [measure, dite_eq_left h.1, dite_eq_left h_edge.2.1]
+  simp only [measure, dif_pos h.1, dif_pos h_edge.2.1]
   omega
 
 -- Precondition definitions

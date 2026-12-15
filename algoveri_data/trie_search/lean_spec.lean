@@ -76,10 +76,8 @@ def well_formed (t : Node) : Prop :=
       !is_empty_node child
 termination_by sizeOf t
 decreasing_by
-  have h : sizeOf (some child) < sizeOf children :=
-    List.sizeOf_lt_of_mem (by assumption)
-  simp at h ⊢
-  omega
+  have hs := List.sizeOf_lt_of_mem (by assumption)
+  simp_all; omega
 
 -- Precondition definitions
 @[reducible, simp]
