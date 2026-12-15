@@ -6,10 +6,6 @@ with SPARK.Containers.Functional.Infinite_Sequences;
 package Knapsack_Unbounded with SPARK_Mode is
    --  An attainable maximum value with unlimited copies of each item.
 
-   --  Candidate acceptance requires a complete termination proof, with
-   --  functions subject to their implicit termination obligation.
-   --  Every termination check must be proved.
-
    --  <preamble>
    subtype U64 is Interfaces.Unsigned_64;
    --  Machine weights, values, capacity and result, matching Verus u64.

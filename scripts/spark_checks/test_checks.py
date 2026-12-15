@@ -76,6 +76,19 @@ class DocumentationFindings(unittest.TestCase):
             self.assertTrue(docs.classify('sample', log + '<unexpected AST>\n', [unit], [allowance]))
             self.assertTrue(docs.classify('sample', log + log, [unit], [allowance]))
 
+    def test_package_renaming_is_named_and_stale(self):
+        """Recognize one exact named AST report and reject disappeared reports."""
+        with tempfile.TemporaryDirectory() as directory:
+            unit = Path(directory) / 'sample.ads'
+            unit.write_text('package Alias renames Original;\n--  A documented alias.\n')
+            allowance = dict(problem='sample', unit=unit.name, entity='alias',
+                             diagnostic=docs.RENAMING, reason='Package-renaming fixture.')
+            log = '<PackageRenamingDecl ["Alias"] sample.ads:1:1-1:32>\n'
+            self.assertEqual(docs.classify('sample', log, [unit], [allowance]), [])
+            self.assertTrue(docs.classify('sample', '', [unit], [allowance]))
+            self.assertTrue(docs.classify('sample', log, [unit], []))
+            self.assertTrue(docs.classify('sample', log.replace('Alias', 'Other'), [unit], [allowance]))
+
 
 class TokenProtection(unittest.TestCase):
     """Distinguish comment/layout edits from changed contracts and clauses."""
@@ -235,6 +248,12 @@ class GateSafety(unittest.TestCase):
             with patch.object(tokens.subprocess, 'check_output', return_value='requested\n'):
                 with self.assertRaisesRegex(ValueError, 'different git revision'):
                     tokens.baseline_records(ROOT, 'requested', path)
+
+    def test_missing_tools_fail_the_suite(self):
+        """A missing required executable raises an error instead of skipping."""
+        with patch.object(shutil, 'which', return_value=None):
+            with self.assertRaisesRegex(RuntimeError, 'required tool is absent'):
+                PlantedToolFindings.setUpClass()
 
 
 if __name__ == '__main__':

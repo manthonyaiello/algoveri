@@ -18,7 +18,7 @@ vertices; outgoing flow sums over the adjacency list.
 Fill the code block, adding helpers and proofs in the tagged blocks, while
 preserving the preamble and contract. Candidate acceptance requires complete
 termination proofs for every entry and helper. Functions must terminate;
-procedure entries are checked with Always_Terminates => True. Supply proved
+procedure entries carry Always_Terminates in their specs. Supply proved
 variants for unbounded loops and recursion; finite discrete for loops may
 terminate structurally. Every unproved check rejects the candidate.
 

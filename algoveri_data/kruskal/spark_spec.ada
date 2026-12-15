@@ -6,9 +6,6 @@ with SPARK.Containers.Functional.Infinite_Sequences;
 package Kruskal with SPARK_Mode is
    --  Minimum spanning trees of simple weighted directed adjacency graphs.
 
-   --  Candidate acceptance requires a complete termination proof.
-   --  Functions must terminate; every termination check must be proved.
-
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  The full Verus usize range for zero-based vertices.

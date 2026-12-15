@@ -56,7 +56,7 @@ package Bubble_Sort with SPARK_Mode is
    --  Return whether P maps each output element to its distinct input
    --  position.
    --  @param Before Original input elements.
-   --  @param After Candidate output elements.
+   --  @param After Proposed output vector paired with Before through P.
    --  @param P One-based input positions in output order.
    --  @return True when P bijectively relates equal-length input and output
    --  vectors.

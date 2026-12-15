@@ -5,9 +5,6 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 package Longest_Common_Subsequence with SPARK_Mode is
    --  Longest common subsequence length for Unicode scalar sequences.
 
-   --  Candidate acceptance requires a complete termination proof.
-   --  SPARK functions require termination without an additional aspect.
-
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  The full 64-bit Verus usize range.
@@ -40,11 +37,11 @@ package Longest_Common_Subsequence with SPARK_Mode is
      with Ghost,
        Pre => N <= Sequences.Last (S) and then M <= Sequences.Last (T),
        Subprogram_Variant => (Decreases => N, Decreases => M);
-   --  Measure the longest common subsequence of two byte prefixes.
-   --  @param S First byte sequence, indexed from one.
-   --  @param T Second byte sequence, indexed from one.
-   --  @param N Number of leading bytes of S included in the specification.
-   --  @param M Number of leading bytes of T included in the specification.
+   --  Measure the longest common subsequence of two scalar prefixes.
+   --  @param S First Unicode scalar sequence, indexed from one.
+   --  @param T Second Unicode scalar sequence, indexed from one.
+   --  @param N Number of leading scalars of S included in the specification.
+   --  @param M Number of leading scalars of T included in the specification.
    --  @return Longest common-subsequence length of the chosen prefixes; zero
    --  for an empty prefix.
    --  </preamble>
@@ -63,9 +60,10 @@ package Longest_Common_Subsequence with SPARK_Mode is
                      Vectors.Formal_Model.Model (T),
                      Vectors.Last_Index (S), Vectors.Last_Index (T));
    --  Return the length of a longest common subsequence of S and T.
-   --  @param S First byte sequence, indexed from one.
-   --  @param T Second byte sequence, indexed from one.
-   --  @return Greatest number of bytes common to S and T in subsequence order.
+   --  @param S First Unicode scalar sequence, indexed from one.
+   --  @param T Second Unicode scalar sequence, indexed from one.
+   --  @return Greatest number of scalars common to S and T in subsequence
+   --  order.
    --  </spec>
 end Longest_Common_Subsequence;
 

@@ -224,6 +224,8 @@ def read_allowances(path: Path) -> list[dict]:
                 or not all(isinstance(v, str) and v.strip() and '\n' not in v for v in entry.values())
                 or entry['diagnostic'] not in (CRASH, RENAMING)):
             raise ValueError('invalid documentation allowance')
+        if not (ROOT / 'algoveri_data' / entry['problem'] / 'spark_spec.ada').is_file():
+            raise ValueError('documentation allowance names an absent problem')
         key = (entry['problem'], entry['unit'], entry['entity'])
         if key in seen:
             raise ValueError(f'duplicate documentation allowance: {key}')

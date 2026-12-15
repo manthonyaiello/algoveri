@@ -4,9 +4,6 @@ with SPARK.Containers.Functional.Vectors;
 package Unionfind_Linkroots with SPARK_Mode is
    --  Linking two roots in a rank-ordered union-find forest.
 
-   --  Candidate acceptance requires a complete termination proof.
-   --  Functions must terminate; every termination check must be proved.
-
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  Unsigned 64-bit machine indices and ranks, matching Verus usize.

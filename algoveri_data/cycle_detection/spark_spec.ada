@@ -6,9 +6,6 @@ with SPARK.Containers.Functional.Infinite_Sequences;
 package Cycle_Detection with SPARK_Mode is
    --  Detection of directed cycles, including self-loops.
 
-   --  Functions require termination implicitly. Acceptance also requires
-   --  termination of every ghost lemma and every candidate helper.
-
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  The full machine-sized vertex domain of Verus usize.

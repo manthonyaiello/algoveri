@@ -97,7 +97,7 @@ package Polymul_Karatsuba with SPARK_Mode is
    --  degree I - 1.
    --  @param B Second polynomial's coefficients in the same ascending-degree
    --  convention.
-   --  @return Length A'Length + B'Length - 1 in ascending degree order,
+   --  @return Sum of the input lengths minus one in ascending degree order,
    --  retaining zero coefficients.
    --  </spec>
 end Polymul_Karatsuba;
