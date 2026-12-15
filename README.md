@@ -93,6 +93,7 @@ The image build requires Linux x86-64 and Apptainer with fakeroot support.
 For local execution, select `local`, put the FSF 16.1.0 tools on `PATH`, and set
 `spark.local.sparklib_path` to the SPARKlib 16.1.0 source directory containing
 `sparklib.gpr`. The adapter uses each problem's unchanged `spark.gpr` switches.
+The verifier timeout defaults to 3600 seconds because some problems take GNATprove more than ten minutes at their pinned switches.
 
 Run the parser, assembly and source-check tests without launching GNATprove:
 
