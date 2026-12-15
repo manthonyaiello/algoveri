@@ -40,8 +40,9 @@ package Knapsack_Unbounded with SPARK_Mode is
    --  @return Sum of each item weight multiplied by its multiplicity.
    function Total_Value
      (Counts, Values : Int_Seqs.Sequence) return Big_Integer is
-     (if Int_Seqs.Length (Counts) = 0 or else Int_Seqs.Length (Values) = 0
-       then 0
+     (if Int_Seqs.Length (Counts) = 0
+        or else Int_Seqs.Length (Values) = 0
+      then 0
       else Int_Seqs.Get (Counts, 1) * Int_Seqs.Get (Values, 1)
         + Total_Value
             (Int_Seqs.Remove (Counts, 1), Int_Seqs.Remove (Values, 1)))
@@ -85,8 +86,8 @@ package Knapsack_Unbounded with SPARK_Mode is
    --  @param Last Number of leading elements to include.
    --  @return The first Last values as an integer sequence, or empty when Last
    --  is zero.
-   function Seq_U64_To_Int (Items : Vectors.Sequence) return
-     Int_Seqs.Sequence is
+   function Seq_U64_To_Int
+     (Items : Vectors.Sequence) return Int_Seqs.Sequence is
      (Prefix_To_Int (Items, Vectors.Last (Items))) with Ghost;
    --  Convert all entries to mathematical integers.
    --  @param Items Machine values indexed from one; conversion preserves every

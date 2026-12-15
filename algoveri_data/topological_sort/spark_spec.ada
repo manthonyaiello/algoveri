@@ -48,8 +48,8 @@ package Topological_Sort with SPARK_Mode is
    --  @return True when every stored target names a graph vertex.
    function Has_Edge (G : Graph; U, V : Usize) return Boolean is
      (U < Usize (Size (G)) and then
-        (for some I in 1 .. Vertices.Last (Adjacencies.Get (G.Adj, Count (U)
-          + 1)) =>
+        (for some I in
+           1 .. Vertices.Last (Adjacencies.Get (G.Adj, Count (U) + 1)) =>
            Vertices.Get (Adjacencies.Get (G.Adj, Count (U) + 1), I) = V))
      with Ghost;
    --  Return whether an adjacency entry gives the directed edge U to V.
@@ -100,8 +100,8 @@ package Topological_Sort with SPARK_Mode is
            Vertices.Get (Order, I) /= Vertices.Get (Order, J)))
       and then (for all I in 1 .. Vertices.Last (Order) =>
         (for all J in 1 .. I - 1 =>
-           not Has_Edge (G, Vertices.Get (Order, I), Vertices.Get (Order,
-             J)))))
+           not Has_Edge
+             (G, Vertices.Get (Order, I), Vertices.Get (Order, J)))))
      with Ghost;
    --  Return whether Order contains each vertex once and has no backward edge.
    --  @param G Vertex identifiers start at zero; adjacency storage starts at

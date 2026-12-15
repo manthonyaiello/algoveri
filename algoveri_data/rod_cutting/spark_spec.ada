@@ -33,8 +33,8 @@ package Rod_Cutting with SPARK_Mode is
 
    function Get_Price
      (Prices : Price_Vectors.Vector; Index : Big_Integer) return Big_Integer is
-     (if 0 <= Index and then Index < To_Big_Integer (Price_Vectors.Last_Index
-       (Prices))
+     (if 0 <= Index
+        and then Index < To_Big_Integer (Price_Vectors.Last_Index (Prices))
       then Numbers.To_Big_Integer
         (Price_Vectors.Element (Prices, To_Integer (Index + 1)))
       else 0)
@@ -47,8 +47,8 @@ package Rod_Cutting with SPARK_Mode is
    --  vector.
 
    function Calculate_Revenue
-     (Pieces : Cuts.Sequence; Prices : Price_Vectors.Vector) return
-       Big_Integer is
+     (Pieces : Cuts.Sequence; Prices : Price_Vectors.Vector)
+     return Big_Integer is
      (if Cuts.Length (Pieces) = 0 then 0
       else Get_Price (Prices, Cuts.Get (Pieces, 1) - 1)
         + Calculate_Revenue (Cuts.Remove (Pieces, 1), Prices))
@@ -66,8 +66,8 @@ package Rod_Cutting with SPARK_Mode is
      ((for all I in Pieces => Cuts.Get (Pieces, I) > 0)
       and then
         (for all I in Pieces =>
-           Cuts.Get (Pieces, I) - 1 < To_Big_Integer
-             (Price_Vectors.Last_Index (Prices)))
+           Cuts.Get (Pieces, I) - 1
+             < To_Big_Integer (Price_Vectors.Last_Index (Prices)))
       and then Sum_Lengths (Pieces) = N)
      with Ghost;
    --  Return whether positive, priced pieces have total length N.
@@ -124,8 +124,8 @@ package Rod_Cutting with SPARK_Mode is
          and then
            (for all I in 1 .. Price_Vectors.Last_Index (Prices) =>
               Price_Vectors.Element (Prices, I) <= 10_000)
-         and then Is_Valid_Strategy (Pieces, Numbers.To_Big_Integer (N),
-           Prices),
+         and then Is_Valid_Strategy
+           (Pieces, Numbers.To_Big_Integer (N), Prices),
        Post => Calculate_Revenue (Pieces, Prices)
          <= Numbers.To_Big_Integer (Rod_Cutting (N, Prices));
    --  Prove that every valid strategy earns at most the reported revenue.
@@ -139,8 +139,8 @@ end Rod_Cutting;
 
 package body Rod_Cutting with SPARK_Mode is
    --  <code>
-   function Rod_Cutting (N : Usize; Prices : Price_Vectors.Vector) return U64
-     is
+   function Rod_Cutting
+     (N : Usize; Prices : Price_Vectors.Vector) return U64 is
    begin
       raise Program_Error;
       return 0;

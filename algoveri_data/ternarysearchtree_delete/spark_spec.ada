@@ -21,8 +21,8 @@ package Ternarysearchtree_Delete with SPARK_Mode is
       Enable_Handling_Of_Equivalence => False);
    --  Mathematical sets of byte sequences.
    use type Sets.Set;
-   package Bytes is new SPARK.Containers.Functional.Sets (Element_Type =>
-     Byte);
+   package Bytes is new SPARK.Containers.Functional.Sets
+     (Element_Type => Byte);
    --  Finite sets of first characters.
 
    function Include (S : Sets.Set; K : Keys.Sequence) return Sets.Set is

@@ -11,8 +11,8 @@ package Unionfind_Find with SPARK_Mode is
    type Index is range 1 .. 2 ** 64 - 1;
    --  One-based storage indices spanning every possible usize vector length.
    package Vectors is new SPARK.Containers.Functional.Vectors
-     (Index_Type => Index, Element_Type => Usize, Use_Logical_Equality =>
-       True);
+     (Index_Type => Index, Element_Type => Usize,
+      Use_Logical_Equality => True);
    --  One-based storage for the zero-based parent and rank vectors.
    use type Vectors.Sequence;
    type Union_Find is record
@@ -32,8 +32,8 @@ package Unionfind_Find with SPARK_Mode is
              (if Vectors.Get (UF.Parent, J) /= Usize (J - 1) then
                 Vectors.Get (UF.Rank, J)
                   < Vectors.Get
-                      (UF.Rank, Index'Base (Vectors.Get (UF.Parent, J)) +
-                        1))));
+                      (UF.Rank,
+                       Index'Base (Vectors.Get (UF.Parent, J)) + 1))));
    --  Return whether lengths and bounds agree and nonroot edges increase rank.
    --  @param UF One-based parent and rank vectors representing zero-based
    --  nodes.
@@ -60,8 +60,8 @@ package Unionfind_Find with SPARK_Mode is
         and then Vectors.Get (UF.Rank, Index'Base (I) + 1)
           < Usize (Vectors.Last (UF.Parent))
       then
-        (declare P : constant Usize := Vectors.Get (UF.Parent, Index'Base (I)
-          + 1);
+        (declare P : constant Usize :=
+           Vectors.Get (UF.Parent, Index'Base (I) + 1);
          --  Parent selected by the model's outer guards.
          begin
            (if P /= I and then P < Usize (Vectors.Last (UF.Rank))
@@ -97,8 +97,8 @@ package Unionfind_Find with SPARK_Mode is
          and then Root = Spec_Find (UF, I)
          and then
            (for all J in 1 .. Vectors.Last (UF.Parent) =>
-              Spec_Find (UF, Usize (J - 1)) = Spec_Find (UF'Old, Usize (J -
-                1)))
+              Spec_Find (UF, Usize (J - 1))
+                = Spec_Find (UF'Old, Usize (J - 1)))
          and then Vectors.Last (UF.Parent) = Vectors.Last (UF'Old.Parent)
          and then UF.Rank = UF'Old.Rank;
    --  Return the representative in Root, keeping UF valid and every set and

@@ -75,8 +75,8 @@ package Lca with SPARK_Mode is
      (if T = null then -1
       elsif T.Val = Target then 0
       elsif Get_Depth (T.Left, Target) >= 0 then Get_Depth (T.Left, Target) + 1
-      elsif Get_Depth (T.Right, Target) >= 0 then Get_Depth (T.Right, Target)
-        + 1
+      elsif Get_Depth (T.Right, Target) >= 0 then
+        Get_Depth (T.Right, Target) + 1
       else -1)
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return the depth of the first Target in root-left-right order, or -1 if
@@ -87,8 +87,8 @@ package Lca with SPARK_Mode is
    function Get_Subtree (T : access constant Node; Target : U64)
      return access constant Node is
      (if T = null or else T.Val = Target then T
-      elsif Get_Subtree (T.Left, Target) /= null then Get_Subtree (T.Left,
-        Target)
+      elsif Get_Subtree (T.Left, Target) /= null then
+        Get_Subtree (T.Left, Target)
       else Get_Subtree (T.Right, Target))
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return the first subtree rooted at Target in root-left-right order.

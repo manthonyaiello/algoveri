@@ -46,8 +46,8 @@ package Cycle_Detection with SPARK_Mode is
    --  @return True when every stored target names a graph vertex.
    function Has_Edge (G : Graph; U, V : Usize) return Boolean is
      (U < Usize (Size (G)) and then
-        (for some I in 1 .. Vertices.Last (Adjacencies.Get (G.Adj, Count (U)
-          + 1)) =>
+        (for some I in
+           1 .. Vertices.Last (Adjacencies.Get (G.Adj, Count (U) + 1)) =>
            Vertices.Get (Adjacencies.Get (G.Adj, Count (U) + 1), I) = V))
      with Ghost;
    --  Return whether an adjacency entry gives the directed edge U to V.

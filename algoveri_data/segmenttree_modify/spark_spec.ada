@@ -68,14 +68,14 @@ package Segmenttree_Modify with SPARK_Mode is
          else T.Left = null and then T.Right = null
            and then T.High - T.Low = 1)
       and then
-        (for all K of Maps.Iterate (View (T)) => K >= T.Low and then K <
-          T.High)
+        (for all K of Maps.Iterate (View (T)) =>
+           K >= T.Low and then K < T.High)
       and then
         (for all K in U64 range T.Low .. T.High - 1 =>
            Maps.Has_Key (View (T), K))
       and then
-        (for all K of Maps.Iterate (View (T)) => Maps.Get (View (T), K) <=
-          T.Val))
+        (for all K of Maps.Iterate (View (T)) =>
+           Maps.Get (View (T), K) <= T.Val))
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return whether the ranges, children, maxima and leaf map agree.
    --  @param T Candidate subtree root; null makes the predicate False.

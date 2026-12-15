@@ -49,8 +49,8 @@ package Maxheap_Push with SPARK_Mode is
         (View (Binary_Max_Heap'(Storage => Heap.Storage, Len => Heap.Len - 1)),
          Sequences.Get (Heap.Storage, Storage_Index (Heap.Len))))
      with Pre => Heap.Len <= Max_Capacity
-         and then Storage_Index'Base (Heap.Len) <= Sequences.Last
-           (Heap.Storage),
+         and then Storage_Index'Base (Heap.Len)
+           <= Sequences.Last (Heap.Storage),
        Subprogram_Variant => (Decreases => Heap.Len);
    --  Return the multiset of active heap elements.
    --  @param Heap Storage and active Len; backing entries beyond Len are
@@ -68,8 +68,8 @@ package Maxheap_Push with SPARK_Mode is
      with Always_Terminates,
        Pre => Is_Heap (Heap)
          and then Heap.Len < Max_Capacity
-         and then Sequences.Last (Heap.Storage) > Storage_Index'Base
-           (Heap.Len),
+         and then Sequences.Last (Heap.Storage)
+           > Storage_Index'Base (Heap.Len),
        Post => Is_Heap (Heap)
          and then Heap.Len = Heap'Old.Len + 1
          and then View (Heap) = Bags.Add (View (Heap'Old), Value);

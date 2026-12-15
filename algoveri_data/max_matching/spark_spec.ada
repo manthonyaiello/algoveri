@@ -42,8 +42,8 @@ package Max_Matching with SPARK_Mode is
    --  The Verus Set<(int, int)> matching representation.
    subtype Matching is Matchings.Set;
    --  A finite set of edges.
-   function Degree (Graph : Bipartite_Graph; U : Positive) return Big_Natural
-     is
+   function Degree
+     (Graph : Bipartite_Graph; U : Positive) return Big_Natural is
      (Neighbors.Length (Adjacencies.Element (Graph.Adj, U)))
      with Pre => U <= Adjacencies.Last_Index (Graph.Adj);
    --  Return the length of the adjacency list at storage index U.

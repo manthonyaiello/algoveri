@@ -11,8 +11,8 @@ package Unionfind_Linkroots with SPARK_Mode is
    type Index is range 1 .. 2 ** 64 - 1;
    --  One-based storage indices spanning every possible usize vector length.
    package Vectors is new SPARK.Containers.Functional.Vectors
-     (Index_Type => Index, Element_Type => Usize, Use_Logical_Equality =>
-       True);
+     (Index_Type => Index, Element_Type => Usize,
+      Use_Logical_Equality => True);
    --  One-based storage for the zero-based parent and rank vectors.
 
    type Union_Find is record
@@ -32,8 +32,8 @@ package Unionfind_Linkroots with SPARK_Mode is
              (if Vectors.Get (UF.Parent, J) /= Usize (J - 1) then
                 Vectors.Get (UF.Rank, J)
                   < Vectors.Get
-                      (UF.Rank, Index'Base (Vectors.Get (UF.Parent, J)) +
-                        1))));
+                      (UF.Rank,
+                       Index'Base (Vectors.Get (UF.Parent, J)) + 1))));
    --  Return whether lengths and bounds agree and nonroot edges increase rank.
    --  @param UF One-based parent and rank vectors representing zero-based
    --  nodes.
@@ -60,8 +60,8 @@ package Unionfind_Linkroots with SPARK_Mode is
         and then Vectors.Get (UF.Rank, Index'Base (I) + 1)
           < Usize (Vectors.Last (UF.Parent))
       then
-        (declare P : constant Usize := Vectors.Get (UF.Parent, Index'Base (I)
-          + 1);
+        (declare P : constant Usize :=
+           Vectors.Get (UF.Parent, Index'Base (I) + 1);
          --  Parent selected by the model's outer guards.
          begin
            (if P /= I and then P < Usize (Vectors.Last (UF.Rank))
@@ -97,16 +97,16 @@ package Unionfind_Linkroots with SPARK_Mode is
          and then Vectors.Get (UF.Parent, Index'Base (Root_I) + 1) = Root_I
          and then Vectors.Get (UF.Parent, Index'Base (Root_J) + 1) = Root_J,
        Post => Is_Valid (Link_Roots'Result)
-         and then Vectors.Last (Link_Roots'Result.Parent) = Vectors.Last
-           (UF.Parent)
+         and then Vectors.Last (Link_Roots'Result.Parent)
+           = Vectors.Last (UF.Parent)
          and then Spec_Find (Link_Roots'Result, Root_I)
            = Spec_Find (Link_Roots'Result, Root_J)
          and then
            (for all K in 1 .. Vectors.Last (Link_Roots'Result.Parent) =>
               (if Usize (K - 1) /= Root_I and then Usize (K - 1) /= Root_J
                  and then Vectors.Get (UF.Parent, K) = Usize (K - 1)
-               then Vectors.Get (Link_Roots'Result.Parent, K) = Usize (K -
-                 1)));
+               then Vectors.Get (Link_Roots'Result.Parent, K)
+                 = Usize (K - 1)));
    --  Return a valid forest merging the input roots and preserving every other
    --  root.
    --  @param UF One-based parent and rank vectors representing zero-based

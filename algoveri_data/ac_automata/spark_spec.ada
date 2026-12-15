@@ -81,8 +81,8 @@ package Ac_Automata with SPARK_Mode is
               (Haystack,
                Pattern_Vectors.Element
                  (Patterns,
-                  Natural (Results.Get (Ac_Automata_Search'Result, K).Pid) +
-                    1),
+                  Natural
+                    (Results.Get (Ac_Automata_Search'Result, K).Pid) + 1),
                Sizes.To_Big_Integer
                  (Results.Get (Ac_Automata_Search'Result, K).Idx)));
    --  Return matching (pattern identifier, start offset) pairs.
@@ -105,8 +105,8 @@ package Ac_Automata with SPARK_Mode is
          and then Pid >= 0
          and then Pid < To_Big_Integer (Pattern_Vectors.Last_Index (Patterns))
          and then Matches_At
-           (Haystack, Pattern_Vectors.Element (Patterns, To_Integer (Pid) +
-             1), I),
+           (Haystack,
+            Pattern_Vectors.Element (Patterns, To_Integer (Pid) + 1), I),
        Post =>
          (for some K in
             1 .. Results.Last (Ac_Automata_Search (Haystack, Patterns)) =>

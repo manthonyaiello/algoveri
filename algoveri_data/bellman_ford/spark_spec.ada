@@ -91,8 +91,8 @@ package Bellman_Ford with SPARK_Mode is
            (for all I in 1 .. Out_Degree (Graph, U) =>
               (for all J in 1 .. Out_Degree (Graph, U) =>
                  (if I /= J then
-                    Edge_At (Graph, U, I).Target /= Edge_At (Graph, U,
-                      J).Target)))));
+                    Edge_At (Graph, U, I).Target
+                      /= Edge_At (Graph, U, J).Target)))));
    --  Return whether every target is a vertex and no vertex has two edges
    --  to the same target.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
@@ -128,8 +128,8 @@ package Bellman_Ford with SPARK_Mode is
    --  False.
    --  @param V Target identifier to match against stored edges.
    --  @return True when U has an outgoing edge to V.
-   function Is_Path (Graph : Weighted_Graph; P : Paths.Sequence) return
-     Boolean is
+   function Is_Path
+     (Graph : Weighted_Graph; P : Paths.Sequence) return Boolean is
      (Paths.Length (P) > 0
       and then
         (for all I in P =>
@@ -145,8 +145,8 @@ package Bellman_Ford with SPARK_Mode is
    function Weight_To
      (Row : Edges.Vector; V : Usize; Last : Natural) return I64 is
      (if Last = 0 then 0
-      elsif Edges.Element (Row, Last).Target = V then Edges.Element (Row,
-        Last).Weight
+      elsif Edges.Element (Row, Last).Target = V then
+        Edges.Element (Row, Last).Weight
       else Weight_To (Row, V, Last - 1))
      with Ghost,
        Pre => Last <= Edges.Last_Index (Row),
@@ -211,8 +211,8 @@ package Bellman_Ford with SPARK_Mode is
          and then Start < Usize (Size (Graph))
          and then Weights_And_Size_Bounded (Graph),
        Post => (if Shortest_Paths'Result.Present then
-                  Distances.Last_Index (Shortest_Paths'Result.Dists) = Size
-                    (Graph));
+                  Distances.Last_Index (Shortest_Paths'Result.Dists)
+                    = Size (Graph));
    --  Return shortest distances or None when a negative cycle exists.
    --  Witness_Path, Witness_Negative_Cycle and Lemma_No_Shorter specify
    --  the path properties of this result.
@@ -239,8 +239,8 @@ package Bellman_Ford with SPARK_Mode is
          and then Path_Weight (Graph, Witness_Path'Result)
            = Integers.To_Big_Integer
                (Distances.Element
-                  (Shortest_Paths (Graph, Start).Dists, Natural (V) +
-                    1).Distance);
+                  (Shortest_Paths (Graph, Start).Dists,
+                   Natural (V) + 1).Distance);
    --  Return a path attaining the reported distance from Start to V.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.

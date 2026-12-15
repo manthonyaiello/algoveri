@@ -39,8 +39,8 @@ package String_Search_Naive with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Naive_Search (Haystack, Needle : Bytes.Vector) return
-     Offsets.Vector
+   function Naive_Search
+     (Haystack, Needle : Bytes.Vector) return Offsets.Vector
      with Pre => Bytes.Last_Index (Haystack) < 1_000_000
        and then Bytes.Last_Index (Needle) < 1_000_000,
        Post =>
@@ -50,8 +50,8 @@ package String_Search_Naive with SPARK_Mode is
          and then
            (for all I in 0 .. Bytes.Last_Index (Haystack) =>
               (if Matches_At (Haystack, Needle, Usize (I)) then
-                 (for some K in 1 .. Offsets.Last_Index (Naive_Search'Result)
-                   =>
+                 (for some K in
+                    1 .. Offsets.Last_Index (Naive_Search'Result) =>
                     Offsets.Element (Naive_Search'Result, K) = Usize (I))));
    --  Return exactly the matching offsets, allowing arbitrary order and
    --  duplicates.
@@ -64,8 +64,8 @@ end String_Search_Naive;
 
 package body String_Search_Naive with SPARK_Mode is
    --  <code>
-   function Naive_Search (Haystack, Needle : Bytes.Vector) return
-     Offsets.Vector is
+   function Naive_Search
+     (Haystack, Needle : Bytes.Vector) return Offsets.Vector is
    begin
       raise Program_Error;
       return Offsets.Empty_Vector;

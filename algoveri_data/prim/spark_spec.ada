@@ -61,8 +61,8 @@ package Prim with SPARK_Mode is
    --  at one.
    --  @param U One-based adjacency storage row.
    --  @return Number of edges stored in one-based adjacency row U.
-   function Edge_At (Graph : Weighted_Graph; U, I : Positive) return Neighbor
-     is
+   function Edge_At
+     (Graph : Weighted_Graph; U, I : Positive) return Neighbor is
      (Neighbors.Element (Adjacencies.Element (Graph.Adj, U), I))
      with Pre => U <= Size (Graph) and then I <= Out_Degree (Graph, U);
    --  Return entry I from storage row U.
@@ -80,8 +80,8 @@ package Prim with SPARK_Mode is
            (for all I in 1 .. Out_Degree (Graph, U) =>
               (for all J in 1 .. Out_Degree (Graph, U) =>
                  (if I /= J then
-                    Edge_At (Graph, U, I).Target /= Edge_At (Graph, U,
-                      J).Target)))));
+                    Edge_At (Graph, U, I).Target
+                      /= Edge_At (Graph, U, J).Target)))));
    --  Return whether targets are vertices and each row has distinct targets.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
@@ -178,8 +178,8 @@ package Prim with SPARK_Mode is
    --  satisfy it.
 
    function Graph_Reachable
-     (Graph : Weighted_Graph; U, V : Usize; Through : Natural) return Boolean
-       is
+     (Graph : Weighted_Graph; U, V : Usize; Through : Natural)
+     return Boolean is
      (U = V
       or else Graph_Has_Any_Edge (Graph, U, V)
       or else
@@ -299,8 +299,8 @@ package Prim with SPARK_Mode is
        Post => Paths.Length (Witness_Graph_Path'Result) > 0
          and then Paths.Get (Witness_Graph_Path'Result, 1) = U
          and then Paths.Get
-           (Witness_Graph_Path'Result, Paths.Last
-             (Witness_Graph_Path'Result)) = V
+           (Witness_Graph_Path'Result,
+            Paths.Last (Witness_Graph_Path'Result)) = V
          and then Path_Follows_Graph (Graph, Witness_Graph_Path'Result);
    --  Return a directed path witnessing the input connectivity precondition.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts

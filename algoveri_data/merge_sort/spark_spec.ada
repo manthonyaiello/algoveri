@@ -29,8 +29,8 @@ package Merge_Sort with SPARK_Mode is
       and then
         (for all I in 1 .. N =>
            Permutations.Get (P, To_Big_Integer (I)) >= 1
-           and then Permutations.Get (P, To_Big_Integer (I)) <=
-             To_Big_Integer (N))
+           and then Permutations.Get (P, To_Big_Integer (I))
+             <= To_Big_Integer (N))
       and then
         (for all I in 1 .. N =>
            (for all J in I .. N =>
@@ -45,8 +45,8 @@ package Merge_Sort with SPARK_Mode is
    --  @return True when P contains each position from 1 through N exactly
    --  once.
    function Is_Permutation
-     (Before, After : Vectors.Vector; P : Permutations.Sequence) return
-       Boolean is
+     (Before, After : Vectors.Vector; P : Permutations.Sequence)
+     return Boolean is
      (Is_Valid_Index_Permutation (P, Vectors.Last_Index (Before))
       and then Vectors.Last_Index (Before) = Vectors.Last_Index (After)
       and then
@@ -77,8 +77,8 @@ package Merge_Sort with SPARK_Mode is
    --  @param V One-based input vector; equal values occupy distinct positions.
    --  @return A vector of the same length with the same values in
    --  nondecreasing order.
-   function Witness_Permutation (V : Vectors.Vector) return
-     Permutations.Sequence
+   function Witness_Permutation
+     (V : Vectors.Vector) return Permutations.Sequence
      with Ghost,
        Post => Is_Permutation (V, Sort (V), Witness_Permutation'Result);
    --  Return the index permutation relating V to its sorted result.
@@ -95,8 +95,8 @@ package body Merge_Sort with SPARK_Mode is
       return Vectors.Empty_Vector;
    end Sort;
 
-   function Witness_Permutation (V : Vectors.Vector) return
-     Permutations.Sequence is
+   function Witness_Permutation
+     (V : Vectors.Vector) return Permutations.Sequence is
    begin
       raise Program_Error;
       return Permutations.Empty_Sequence;

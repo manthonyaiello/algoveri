@@ -17,12 +17,12 @@ package Bipartite_Check with SPARK_Mode is
    package Counts is new Signed_Conversions (Index'Base);
    --  Mathematical interpretation of storage lengths and indices.
    package Vertices is new SPARK.Containers.Functional.Vectors
-     (Index_Type => Index, Element_Type => Usize, Use_Logical_Equality =>
-       True);
+     (Index_Type => Index, Element_Type => Usize,
+      Use_Logical_Equality => True);
    --  An adjacency list of zero-based vertex identifiers.
    package Adjacencies is new SPARK.Containers.Functional.Vectors
-     (Index_Type => Index, Element_Type => Vertices.Sequence, "=" =>
-       Vertices."=",
+     (Index_Type => Index, Element_Type => Vertices.Sequence,
+      "=" => Vertices."=",
       Use_Logical_Equality => True);
    --  One adjacency list per vertex.
    type Graph is record

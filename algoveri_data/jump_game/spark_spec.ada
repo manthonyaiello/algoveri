@@ -35,8 +35,8 @@ package Jump_Game with SPARK_Mode is
               Paths.Get (Path, I + 1) > Paths.Get (Path, I)
               and then Paths.Get (Path, I + 1) <= Paths.Get (Path, I)
                 + Numbers.To_Big_Integer
-                    (Vectors.Element (Nums, To_Integer (Paths.Get (Path, I))
-                      + 1)))))
+                    (Vectors.Element
+                       (Nums, To_Integer (Paths.Get (Path, I)) + 1)))))
      with Ghost;
    --  Return whether Path starts at zero, ends at the final input index,
    --  stays in bounds, and takes strictly forward jumps of allowed length.

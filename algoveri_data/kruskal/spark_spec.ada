@@ -84,8 +84,8 @@ package Kruskal with SPARK_Mode is
         (for all I in 1 .. Index'Base (Out_Degree (Graph, Usize (U - 1))) =>
            Edge_At (Graph, Usize (U - 1), I).Target < Size (Graph)
            and then
-             (for all J in 1 .. Index'Base (Out_Degree (Graph, Usize (U -
-               1))) =>
+             (for all J in
+                1 .. Index'Base (Out_Degree (Graph, Usize (U - 1))) =>
                 (if I /= J then
                    Edge_At (Graph, Usize (U - 1), I).Target
                      /= Edge_At (Graph, Usize (U - 1), J).Target))));
@@ -135,11 +135,11 @@ package Kruskal with SPARK_Mode is
    function Edge_In_Set
      (Edges : Edge_Lists.Sequence; U, V : Usize) return Boolean is
      (for some K in 1 .. Edge_Lists.Last (Edges) =>
-        (Edge_Lists.Get (Edges, K).U = U and then Edge_Lists.Get (Edges, K).V
-          = V)
+        (Edge_Lists.Get (Edges, K).U = U
+         and then Edge_Lists.Get (Edges, K).V = V)
         or else
-        (Edge_Lists.Get (Edges, K).U = V and then Edge_Lists.Get (Edges, K).V
-          = U));
+        (Edge_Lists.Get (Edges, K).U = V
+         and then Edge_Lists.Get (Edges, K).V = U));
    --  Return whether a triple connects U and V in either orientation.
    --  @param Edges Candidate weighted triples with ordered endpoints.
    --  @param U Zero-based source vertex of the edge.
@@ -191,8 +191,8 @@ package Kruskal with SPARK_Mode is
    function Graph_Is_Connected (Graph : Weighted_Graph) return Boolean is
      (for all U in 1 .. Adjacencies.Last (Graph.Adj) =>
         (for all V in 1 .. Adjacencies.Last (Graph.Adj) =>
-           Graph_Reachable (Graph, Usize (U - 1), Usize (V - 1), Size
-             (Graph))));
+           Graph_Reachable
+             (Graph, Usize (U - 1), Usize (V - 1), Size (Graph))));
    --  Return whether every ordered vertex pair has a directed path.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
@@ -221,8 +221,8 @@ package Kruskal with SPARK_Mode is
      (for all U in 1 .. Adjacencies.Last (Graph.Adj) =>
         (for all V in 1 .. Adjacencies.Last (Graph.Adj) =>
            Edges_Reachable
-             (Edges, Size (Graph), Usize (U - 1), Usize (V - 1), Size
-               (Graph))));
+             (Edges, Size (Graph), Usize (U - 1), Usize (V - 1),
+              Size (Graph))));
    --  Return whether selected edges connect every graph vertex pair.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
@@ -265,8 +265,8 @@ package Kruskal with SPARK_Mode is
       and then
         (for all U in 1 .. Adjacencies.Last (Graph.Adj) =>
            (for all I in 1 .. Index'Base (Out_Degree (Graph, Usize (U - 1))) =>
-              Edge_At (Graph, Usize (U - 1), I).Weight in -100_000 ..
-                100_000)));
+              Edge_At (Graph, Usize (U - 1), I).Weight
+                in -100_000 .. 100_000)));
    --  Return whether the original vertex-count and edge-weight bounds hold.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
    --  at one.
@@ -299,8 +299,8 @@ package Kruskal with SPARK_Mode is
        Post => Paths.Length (Witness_Graph_Path'Result) > 0
          and then Paths.Get (Witness_Graph_Path'Result, 1) = U
          and then Paths.Get
-           (Witness_Graph_Path'Result, Paths.Last
-             (Witness_Graph_Path'Result)) = V
+           (Witness_Graph_Path'Result,
+            Paths.Last (Witness_Graph_Path'Result)) = V
          and then Path_Follows_Graph (Graph, Witness_Graph_Path'Result);
    --  Return a directed input path witnessing the connectivity precondition.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts

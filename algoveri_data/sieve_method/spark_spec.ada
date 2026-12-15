@@ -35,10 +35,10 @@ package Sieve_Method with SPARK_Mode is
      with Pre => N <= 100_000,
        Post => Vectors.Last_Index (Sieve_Of_Eratosthenes'Result) = Natural (N)
          and then
-           (for all I in 1 .. Vectors.Last_Index
-             (Sieve_Of_Eratosthenes'Result) =>
-              Vectors.Element (Sieve_Of_Eratosthenes'Result, I) = Is_Prime (I
-                - 1));
+           (for all I in
+              1 .. Vectors.Last_Index (Sieve_Of_Eratosthenes'Result) =>
+              Vectors.Element (Sieve_Of_Eratosthenes'Result, I)
+                = Is_Prime (I - 1));
    --  Return one flag per integer below N, true exactly at prime integers.
    --  @param N Exclusive upper bound on the integers represented by the
    --  output.

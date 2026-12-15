@@ -63,8 +63,8 @@ package Longest_Palindrome_Substring with SPARK_Mode is
            (for all L in 0 .. Vectors.Last_Index (S) =>
               (for all A in 0 .. Vectors.Last_Index (S) - L =>
                  (if Is_Palindrome (S, Usize (A), Usize (L)) then
-                    Usize (L) <=
-                      Longest_Palindromic_Substring'Result.Length)));
+                    Usize (L)
+                      <= Longest_Palindromic_Substring'Result.Length)));
    --  Return a longest palindromic substring, allowing any maximizing start.
    --  @param S One-based byte vector; substring offsets are zero based.
    --  @return Start and Length of a longest palindrome; any maximizing start
@@ -74,8 +74,8 @@ end Longest_Palindrome_Substring;
 
 package body Longest_Palindrome_Substring with SPARK_Mode is
    --  <code>
-   function Longest_Palindromic_Substring (S : Vectors.Vector) return
-     Substring is
+   function Longest_Palindromic_Substring
+     (S : Vectors.Vector) return Substring is
    begin
       raise Program_Error;
       return (Start => 0, Length => 0);

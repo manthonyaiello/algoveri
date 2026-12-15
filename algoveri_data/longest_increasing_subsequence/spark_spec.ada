@@ -41,8 +41,8 @@ package Longest_Increasing_Subsequence with SPARK_Mode is
                  and then Vectors.Get
                    (Seq, Positions.From_Big_Integer (Indices.Get (Sub, K)) + 1)
                    < Vectors.Get
-                   (Seq, Positions.From_Big_Integer (Indices.Get (Sub, M)) +
-                     1)))))
+                   (Seq,
+                    Positions.From_Big_Integer (Indices.Get (Sub, M)) + 1)))))
      with Ghost;
    --  Return whether Sub has increasing in-range indices and strictly
    --  increasing input values at every ordered pair of its positions.

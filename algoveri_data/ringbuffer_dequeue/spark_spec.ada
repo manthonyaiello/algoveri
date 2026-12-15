@@ -31,8 +31,8 @@ package Ringbuffer_Dequeue with SPARK_Mode is
    --  Circular storage and its machine-sized metadata.
    function Is_Valid (Buffer : Ring_Buffer) return Boolean is
      (Buffer.Capacity > 0
-      and then Sequences.Length (Buffer.Data) = Sizes.To_Big_Integer
-        (Buffer.Capacity)
+      and then Sequences.Length (Buffer.Data)
+        = Sizes.To_Big_Integer (Buffer.Capacity)
       and then Buffer.Len <= Buffer.Capacity
       and then Buffer.Head < Buffer.Capacity);
    --  Return whether the metadata describes the backing storage.
@@ -49,8 +49,8 @@ package Ringbuffer_Dequeue with SPARK_Mode is
    --  @param Offset Zero-based displacement strictly below Capacity.
    --  @param Capacity Positive backing length used as the circular modulus.
    --  @return Zero-based remainder of Head + Offset modulo Capacity.
-   function Element_At (Buffer : Ring_Buffer; Offset : Usize) return
-     Element_Type
+   function Element_At
+     (Buffer : Ring_Buffer; Offset : Usize) return Element_Type
      is (Sequences.Get
            (Buffer.Data,
             Sizes.To_Big_Integer

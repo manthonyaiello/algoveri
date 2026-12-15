@@ -74,8 +74,8 @@ package Polymul_Naive with SPARK_Mode is
            = Vectors.Last_Index (A) + Vectors.Last_Index (B) - 1
          and then
            (for all K in 1 .. Vectors.Last_Index (Poly_Multiply'Result) =>
-              Numbers.To_Big_Integer (Vectors.Element (Poly_Multiply'Result,
-                K))
+              Numbers.To_Big_Integer
+                (Vectors.Element (Poly_Multiply'Result, K))
                 = Poly_Mul_Coeff (A, B, K - 1));
    --  Return the polynomial product in ascending degree order.
    --  @param A First polynomial's coefficients; storage position I represents

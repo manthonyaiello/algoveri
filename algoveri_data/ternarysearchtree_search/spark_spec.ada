@@ -13,8 +13,8 @@ package Ternarysearchtree_Search with SPARK_Mode is
    package Keys is new SPARK.Containers.Functional.Infinite_Sequences
      (Element_Type => Byte, Use_Logical_Equality => True);
    --  Unbounded byte sequences with one-based mathematical indices.
-   package Bytes is new SPARK.Containers.Functional.Sets (Element_Type =>
-     Byte);
+   package Bytes is new SPARK.Containers.Functional.Sets
+     (Element_Type => Byte);
    --  Sets of first characters represented by a subtree.
    type Node;
    --  A node completed by its owned children.
@@ -107,8 +107,8 @@ package Ternarysearchtree_Search with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Search (T : access constant Node; Key : Keys.Sequence) return
-     Boolean
+   function Search
+     (T : access constant Node; Key : Keys.Sequence) return Boolean
      with Pre => Optional_Well_Formed (T),
        Post => Search'Result = Contains (T, Key);
    --  Return whether Key belongs to the optional tree's view.
@@ -120,8 +120,8 @@ package Ternarysearchtree_Search with SPARK_Mode is
 end Ternarysearchtree_Search;
 package body Ternarysearchtree_Search with SPARK_Mode is
    --  <code>
-   function Search (T : access constant Node; Key : Keys.Sequence) return
-     Boolean is
+   function Search
+     (T : access constant Node; Key : Keys.Sequence) return Boolean is
    begin
       raise Program_Error;
       return False;

@@ -28,8 +28,8 @@ package K_Smallest with SPARK_Mode is
    --  Functional result of the mutable Verus operation.
    function Is_Sorted (S : Values.Sequence) return Boolean is
      (for all I in S =>
-        (for all J in S => (if I < J then Values.Get (S, I) <= Values.Get (S,
-          J))))
+        (for all J in S =>
+           (if I < J then Values.Get (S, I) <= Values.Get (S, J))))
      with Ghost;
    --  Return whether all increasing index pairs are ordered.
    --  @param S Sequence indexed from one; ordering compares its stored values.
@@ -37,11 +37,11 @@ package K_Smallest with SPARK_Mode is
    function Is_Valid_Index_Permutation
      (P : Indices.Sequence; N : Big_Natural) return Boolean is
      (Indices.Length (P) = N
-      and then (for all I in P => Indices.Get (P, I) >= 0 and then
-        Indices.Get (P, I) < N)
       and then (for all I in P =>
-        (for all J in P => (if I < J then Indices.Get (P, I) /= Indices.Get
-          (P, J)))))
+                  Indices.Get (P, I) >= 0 and then Indices.Get (P, I) < N)
+      and then (for all I in P =>
+        (for all J in P =>
+           (if I < J then Indices.Get (P, I) /= Indices.Get (P, J)))))
      with Ghost;
    --  Return whether P lists distinct zero-based indices of a sequence of
    --  length N.
@@ -88,8 +88,8 @@ package K_Smallest with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Quick_Select (V : Values.Sequence; K : Usize) return
-     Selection_Result
+   function Quick_Select
+     (V : Values.Sequence; K : Usize) return Selection_Result
      with Pre => Sizes.To_Big_Integer (K) < Values.Length (V),
        Post => Values.Length (Quick_Select'Result.Data) = Values.Length (V);
    --  Rearrange V and return its zero-based kth smallest element.
@@ -102,21 +102,21 @@ package K_Smallest with SPARK_Mode is
      (V : Values.Sequence; K : Usize) return Indices.Sequence
      with Ghost,
        Pre => Sizes.To_Big_Integer (K) < Values.Length (V),
-       Post => Is_Permutation (V, Quick_Select (V, K).Data,
-         Witness_Output_Permutation'Result);
+       Post => Is_Permutation
+         (V, Quick_Select (V, K).Data, Witness_Output_Permutation'Result);
    --  Return the index permutation certifying preservation of the input.
    --  @param V Input sequence indexed from one; K uses zero-based rank.
    --  @param K Zero-based rank; duplicates occupy separate ranks.
    --  @return Zero-based source positions certifying Quick_Select.Data.
 
-   function Witness_Sorted (V : Values.Sequence; K : Usize) return
-     Values.Sequence
+   function Witness_Sorted
+     (V : Values.Sequence; K : Usize) return Values.Sequence
      with Ghost,
        Pre => Sizes.To_Big_Integer (K) < Values.Length (V),
        Post => Values.Length (Witness_Sorted'Result) = Values.Length (V)
          and then Is_Sorted (Witness_Sorted'Result)
-         and then Values.Get (Witness_Sorted'Result, Sizes.To_Big_Integer (K)
-           + 1)
+         and then Values.Get
+           (Witness_Sorted'Result, Sizes.To_Big_Integer (K) + 1)
            = Quick_Select (V, K).Value;
    --  Return a sorted sequence attaining the selected value at index K.
    --  @param V Input sequence indexed from one; K uses zero-based rank.
@@ -128,8 +128,8 @@ package K_Smallest with SPARK_Mode is
      (V : Values.Sequence; K : Usize) return Indices.Sequence
      with Ghost,
        Pre => Sizes.To_Big_Integer (K) < Values.Length (V),
-       Post => Is_Permutation (V, Witness_Sorted (V, K),
-         Witness_Sorted_Permutation'Result);
+       Post => Is_Permutation
+         (V, Witness_Sorted (V, K), Witness_Sorted_Permutation'Result);
    --  Return the index permutation certifying the sorted witness.
    --  @param V Input sequence indexed from one; K uses zero-based rank.
    --  @param K Zero-based rank; duplicates occupy separate ranks.
@@ -139,8 +139,8 @@ end K_Smallest;
 
 package body K_Smallest with SPARK_Mode is
    --  <code>
-   function Quick_Select (V : Values.Sequence; K : Usize) return
-     Selection_Result is
+   function Quick_Select
+     (V : Values.Sequence; K : Usize) return Selection_Result is
    begin
       raise Program_Error;
       return (V, 0);
@@ -153,8 +153,8 @@ package body K_Smallest with SPARK_Mode is
       return Indices.Empty_Sequence;
    end Witness_Output_Permutation;
 
-   function Witness_Sorted (V : Values.Sequence; K : Usize) return
-     Values.Sequence is
+   function Witness_Sorted
+     (V : Values.Sequence; K : Usize) return Values.Sequence is
    begin
       raise Program_Error;
       return Values.Empty_Sequence;

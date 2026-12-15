@@ -78,8 +78,8 @@ package Edmond_Karp with SPARK_Mode is
            (for all I in 1 .. Out_Degree (Graph, U) =>
               (for all J in 1 .. Out_Degree (Graph, U) =>
                  (if I /= J then
-                    Edge_At (Graph, U, I).Target /= Edge_At (Graph, U,
-                      J).Target)))));
+                    Edge_At (Graph, U, I).Target
+                      /= Edge_At (Graph, U, J).Target)))));
    --  Return whether every target is a vertex and no vertex has two edges
    --  to the same target.
    --  @param Graph Vertex identifiers start at zero; adjacency storage starts
@@ -133,8 +133,8 @@ package Edmond_Karp with SPARK_Mode is
       else Sum_Flow_Out (Graph, F, U, Idx - 1)
         + Get_Flow
             (F, To_Big_Integer (U),
-             Vertex_Numbers.To_Big_Integer (Edge_At (Graph, U + 1,
-               Idx).Target)))
+             Vertex_Numbers.To_Big_Integer
+               (Edge_At (Graph, U + 1, Idx).Target)))
      with Ghost,
        Pre => U < Size (Graph) and then Idx <= Out_Degree (Graph, U + 1),
        Subprogram_Variant => (Decreases => Idx);

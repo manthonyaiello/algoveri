@@ -46,8 +46,8 @@ package Bst_Search with SPARK_Mode is
    --  @param T Root of the subtree; null denotes an empty tree.
    --  @param Limit Strict bound on the stored values.
    --  @return True when every value in T is strictly below Limit.
-   function All_Greater (T : access constant Node; Limit : U64) return
-     Boolean is
+   function All_Greater
+     (T : access constant Node; Limit : U64) return Boolean is
      (T = null or else
         (T.Val > Limit and then All_Greater (T.Left, Limit)
          and then All_Greater (T.Right, Limit)))

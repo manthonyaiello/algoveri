@@ -22,8 +22,8 @@ package BFS with SPARK_Mode is
       Use_Logical_Equality => True);
    --  Outgoing zero-based destinations, including repeated destinations.
    package Adjacencies is new SPARK.Containers.Formal.Unbounded_Vectors
-     (Index_Type => Positive, Element_Type => Edges.Sequence, "=" =>
-       Edges."=");
+     (Index_Type => Positive, Element_Type => Edges.Sequence,
+      "=" => Edges."=");
    --  One-based adjacency storage for zero-based graph vertices.
    type Graph is record
       Adj : Adjacencies.Vector;

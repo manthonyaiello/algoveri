@@ -100,8 +100,8 @@ package Trie_Search with SPARK_Mode is
    --  terminal root.
    function Child_Views (Children : Child_Array) return Key_Set_Array is
      (Key_Set_Array'(for I in Byte => Prefix (View (Children (I)), I)))
-     with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural =>
-       Children);
+     with Ghost => SPARKlib_Full,
+       Subprogram_Variant => (Structural => Children);
    --  Return each child's view with its byte prepended.
    --  @param Children One owned subtree for each of the 256 possible next
    --  bytes.
@@ -109,10 +109,10 @@ package Trie_Search with SPARK_Mode is
    function View (T : access constant Node) return Key_Sets.Set is
      (if T = null then Key_Sets.Empty_Set
       else Key_Sets.Union
-        ((if T.Is_End then Key_Sets.Add (Key_Sets.Empty_Set,
-          Keys.Empty_Sequence)
-          else Key_Sets.Empty_Set), Union_First (Child_Views (T.Children),
-            256)));
+        ((if T.Is_End then
+            Key_Sets.Add (Key_Sets.Empty_Set, Keys.Empty_Sequence)
+          else Key_Sets.Empty_Set),
+         Union_First (Child_Views (T.Children), 256)));
    --  Return the set of keys stored in T; empty for an absent subtree.
    --  @param T Root of the subtree; null denotes an empty tree.
    --  @return All represented byte keys, including the empty key for a
@@ -125,8 +125,8 @@ package Trie_Search with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   procedure Search (T : in out Tree; Key : Keys.Sequence; Result : out
-     Boolean)
+   procedure Search
+     (T : in out Tree; Key : Keys.Sequence; Result : out Boolean)
      with Always_Terminates,
        Pre => Opt_Well_Formed (T),
        Post => Result = Key_Sets.Contains (View (T)'Old, Key);
@@ -140,8 +140,8 @@ package Trie_Search with SPARK_Mode is
 end Trie_Search;
 package body Trie_Search with SPARK_Mode is
    --  <code>
-   procedure Search (T : in out Tree; Key : Keys.Sequence; Result : out
-     Boolean) is
+   procedure Search
+     (T : in out Tree; Key : Keys.Sequence; Result : out Boolean) is
    begin
       raise Program_Error;
    end Search;
