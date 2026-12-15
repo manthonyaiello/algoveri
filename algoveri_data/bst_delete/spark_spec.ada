@@ -1,4 +1,4 @@
-with Ada.Unchecked_Deallocation;
+
 with Interfaces;
 with SPARK.Containers.Functional.Sets;
 
@@ -17,6 +17,9 @@ package Bst_Delete with SPARK_Mode is
      (if Sets.Contains (S, Value) then S else Sets.Add (S, Value))
      with Ghost => SPARKlib_Full;
    --  Return S with Value included.
+   --  @param S Input set of stored values.
+   --  @param Value Element value whose membership is selected.
+   --  @return S with Value present, preserving every existing member.
    type Node;
    --  A tree node completed by its owned children below.
    type Tree is access Node;
@@ -35,6 +38,8 @@ package Bst_Delete with SPARK_Mode is
       else Include (Sets.Union (Values (T.Left), Values (T.Right)), T.Val))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return the set of stored values; empty for null.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Distinct values stored in T, or the empty set for null.
    function Is_Bst (T : access constant Node) return Boolean is
      (T = null or else
         ((for all X of Values (T.Left) => X < T.Val)
@@ -43,6 +48,8 @@ package Bst_Delete with SPARK_Mode is
          and then Is_Bst (T.Right)))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return whether every subtree satisfies strict BST ordering.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True when every subtree has strict search-tree ordering.
    --  </preamble>
 
    --  <helpers>
@@ -60,6 +67,8 @@ package Bst_Delete with SPARK_Mode is
             then Sets.Remove (Values (T)'Old, Value)
             else Values (T)'Old);
    --  Replace T with a BST containing exactly its old values except Value.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param Value Element value whose membership is selected.
    --  </spec>
 end Bst_Delete;
 

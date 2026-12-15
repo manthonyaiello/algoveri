@@ -17,10 +17,12 @@ package Bipartite_Check with SPARK_Mode is
    package Counts is new Signed_Conversions (Index'Base);
    --  Mathematical interpretation of storage lengths and indices.
    package Vertices is new SPARK.Containers.Functional.Vectors
-     (Index_Type => Index, Element_Type => Usize, Use_Logical_Equality => True);
+     (Index_Type => Index, Element_Type => Usize, Use_Logical_Equality =>
+       True);
    --  An adjacency list of zero-based vertex identifiers.
    package Adjacencies is new SPARK.Containers.Functional.Vectors
-     (Index_Type => Index, Element_Type => Vertices.Sequence, "=" => Vertices."=",
+     (Index_Type => Index, Element_Type => Vertices.Sequence, "=" =>
+       Vertices."=",
       Use_Logical_Equality => True);
    --  One adjacency list per vertex.
    type Graph is record
@@ -39,18 +41,27 @@ package Bipartite_Check with SPARK_Mode is
          when False => null;
       end case;
    end record;
-   --  Some(colors) or None.
+   --  An optional vertex coloring.
+   --  @field Present True when Colors is available.
    function Size (G : Graph) return Adjacencies.Extended_Index is
      (Adjacencies.Last (G.Adj));
    --  Return the vertex count.
+   --  @param G Graph with zero-based vertex identifiers.
+   --  @return Number of graph vertices, including isolated vertices.
    function Well_Formed (G : Graph) return Boolean is
      (for all U in 1 .. Size (G) =>
         (for all V of Adjacencies.Get (G.Adj, U) => V < Usize (Size (G))));
    --  Return whether every adjacency entry names a vertex.
+   --  @param G Graph with zero-based vertex identifiers.
+   --  @return True when every stored target names a graph vertex.
    function Has_Edge (G : Graph; U, V : Usize) return Boolean is
      (U < Usize (Size (G)) and then
         (for some W of Adjacencies.Get (G.Adj, Index'Base (U) + 1) => W = V));
    --  Return whether an outgoing edge connects U to V.
+   --  @param G Graph with zero-based vertex identifiers.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V Zero-based destination vertex.
+   --  @return True when the requested outgoing edge exists.
    function Is_Valid_Coloring (G : Graph; Colors : Colorings.Sequence)
      return Boolean is
      (Colorings.Length (Colors) = Counts.To_Big_Integer (Size (G)) and then
@@ -61,6 +72,10 @@ package Bipartite_Check with SPARK_Mode is
                    /= Colorings.Get (Colors, Counts.To_Big_Integer (V))))))
      with Pre => Well_Formed (G);
    --  Return whether every directed edge has differently colored endpoints.
+   --  @param G Graph with zero-based vertex identifiers.
+   --  @param Colors Boolean vertex colors in vertex-index order.
+   --  @return True when the color count matches Size and every edge changes
+   --  color.
    --  </preamble>
 
    --  <helpers>
@@ -74,6 +89,8 @@ package Bipartite_Check with SPARK_Mode is
        Post => (if Check_Bipartite'Result.Present then
                   Is_Valid_Coloring (G, Check_Bipartite'Result.Colors));
    --  Return a valid coloring when one exists; otherwise return None.
+   --  @param G Graph with zero-based vertex identifiers.
+   --  @return A valid coloring, or an absent coloring when none exists.
 
    procedure Lemma_No_Coloring (G : Graph; Colors : Colorings.Sequence)
      with Ghost, Always_Terminates,
@@ -81,6 +98,8 @@ package Bipartite_Check with SPARK_Mode is
        Post => (if not Check_Bipartite (G).Present then
                   not Is_Valid_Coloring (G, Colors));
    --  Prove that rejection excludes every candidate coloring.
+   --  @param G Graph with zero-based vertex identifiers.
+   --  @param Colors Boolean vertex colors in vertex-index order.
    --  </spec>
 end Bipartite_Check;
 
