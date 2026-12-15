@@ -1,0 +1,34 @@
+Bootstrap: docker
+From: ubuntu:24.04
+
+%post
+    set -eu
+    apt-get update
+    apt-get install -y ca-certificates curl unzip git build-essential
+    mkdir -p /opt/alire /opt/downloads
+    curl -fL https://github.com/alire-project/alire/releases/download/v2.1.0/alr-2.1.0-bin-x86_64-linux.zip -o /opt/downloads/alire.zip
+    unzip /opt/downloads/alire.zip -d /opt/alire
+    export PATH=/opt/alire/bin:$PATH
+    export ALIRE_SETTINGS_DIR=/opt/alire/settings
+    export XDG_DATA_HOME=/opt/alire/data
+    alr -n toolchain --select gnat_native=16.1.0 gprbuild=26.0.1
+    cd /opt/downloads
+    alr -n get --only gnatprove=16.1.0
+    alr -n get --only sparklib=16.1.0
+    mv gnatprove_16.1.0_* /opt/gnatprove
+    mv sparklib_16.1.0_* /opt/sparklib
+    find /opt/alire/data -type d -name 'gnat_native_16.1.0_*' -exec ln -s '{}' /opt/gnat \;
+    find /opt/alire/data -type d -name 'gprbuild_26.0.1_*' -exec ln -s '{}' /opt/gprbuild \;
+    chmod -R a+rX /opt
+    PATH=/opt/gnatprove/bin:/opt/gnat/bin:/opt/gprbuild/bin:$PATH gnatprove --version
+    grep 'version = "16.1.0"' /opt/sparklib/alire.toml
+
+%environment
+    export PATH=/opt/gnatprove/bin:/opt/gnat/bin:/opt/gprbuild/bin:$PATH
+    export GPR_PROJECT_PATH=/opt/sparklib
+    export SPARKLIB_INSTALLED=False
+
+%test
+    gnatprove --version | grep 'FSF 16.1'
+    gnatchop --version
+    test -f /opt/sparklib/sparklib.gpr

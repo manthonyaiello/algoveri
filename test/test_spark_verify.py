@@ -3,7 +3,8 @@
 import json
 from pathlib import Path
 import re
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import pytest
 import yaml
@@ -102,6 +103,8 @@ def result_file(directory, **updates):
     {"proof": []}, {"proof": [{"severity": "high"}]},
     {"proof": [{"severity": "info", "suppressed": {}}]},
     {"proof": [{"severity": "unknown"}]}, {"proof": None},
+    {"skip_proof": [1]}, {"skip_flow_proof": [1]},
+    {"stop_reason": "STOP_REASON_ERROR"},
 ])
 def test_failed_result_documents(tmp_path, updates):
     """Reject skipped, assumed, empty, unproved, justified and malformed results."""
@@ -138,3 +141,66 @@ def test_runner_and_refinement_feedback(tmp_path):
     feedback = evaler.parse_verifier_response({"ok": False, "reason": "Unproved check",
                                              "raw": {"stdout": "details"}})
     assert not feedback["verified"] and "details" in evaler.make_revision_prompt(feedback["feedback"])
+
+
+def test_refinement_retries_missing_code():
+    """Send a parse error back to the model before checking its repaired answer."""
+    chat = Mock()
+    chat.send_message.side_effect = [{"text": "-- <helpers>\n-- </helpers>"},
+                                    {"text": answer("null;")}]
+    llm, verifier = Mock(), Mock()
+    llm.new_chat.return_value = chat
+    verifier.verify.return_value = {"ok": True, "reason": "Verified 1 checks", "raw": {}}
+    result = SparkEval(llm, verifier, 2).run_single("search", TEMPLATE, "test", "test", "binary_search")
+    assert result["verified"] and verifier.verify.call_count == 1
+    assert "Missing code" in chat.send_message.call_args_list[1].args[0]
+
+
+def test_extra_unit_rejected_before_proof(tmp_path):
+    """Reject a library unit injected through a slot after Ada splitting."""
+    library = tmp_path / "library"
+    library.mkdir()
+    (library / "alire.toml").write_text('version = "16.1.0"\n')
+    verifier = SparkVerifier()
+    verifier.results_dir = tmp_path
+    verifier.cfg = {"local": {"sparklib_path": str(library)}}
+    verifier.method = "local"
+    source = assemble_answer(TEMPLATE, answer("end Binary_Search; package Extra is"))
+
+    def split(argv, cwd, **kwargs):
+        """Represent a successful split that exposes an extra compilation unit."""
+        assert argv[0] == "gnatchop"
+        directory = cwd / argv[-1]
+        for name in ("binary_search.ads", "binary_search.adb"):
+            (directory / name).touch()
+        if argv[-1] == "src":
+            (directory / "extra.ads").touch()
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    with patch("subprocess.run", side_effect=split) as run:
+        result = verifier.verify(source, "binary_search")
+    assert not result["ok"] and "Separate compilation units" in result["reason"]
+    assert run.call_count == 2
+
+
+@pytest.mark.parametrize("language,name", [("verus", "VerusEval"), ("dafny", "DafnyEval"), ("lean", "LeanEval")])
+def test_existing_language_dispatch(tmp_path, language, name):
+    """Keep existing evaluator selection and file loading intact."""
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text(yaml.safe_dump({"results_dir": str(tmp_path)}))
+    runner = Runner(None, language, str(cfg), str(tmp_path))
+    assert type(runner._make_evaluator(language, 1)).__name__ == name
+    data = runner._read_problem_files(ROOT / "algoveri_data/binary_search")
+    assert data["spec"] and data["natural"]
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Verify the public SPARK binary-search solution")
+    parser.add_argument("--config", default="test/config_test.yaml")
+    args = parser.parse_args()
+    solution = (ROOT / "test/binary_search_solution.ada").read_text()
+    verdict = SparkVerifier(args.config).verify(assemble_answer(TEMPLATE, solution), "binary_search")
+    print(json.dumps(verdict, indent=2))
+    raise SystemExit(0 if verdict["ok"] else 1)

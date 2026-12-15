@@ -40,3 +40,13 @@ dafny:
   method: apptainer # or 'local'
   apptainer:
     image_path: "apptainer_test/dafny.sif" # The image we just pulled
+
+spark:
+  method: apptainer
+  timeout: 600
+  apptainer:
+    image_path: "apptainer_imgs/spark.sif"
+  local:
+    gnatprove_path: "gnatprove"
+    gnatchop_path: "gnatchop"
+    sparklib_path: "sparklib"

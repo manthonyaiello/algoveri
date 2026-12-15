@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -28,6 +29,8 @@ def proof_results(directory, units):
                 errors.append(f"Skipped or unanalyzed entities in {unit}")
             if doc.get("skip_proof") or doc.get("skip_flow_proof"):
                 errors.append(f"Skipped proof or flow in {unit}")
+            if doc.get("stop_reason", "STOP_REASON_NONE") != "STOP_REASON_NONE":
+                errors.append(f"Incomplete analysis in {unit}")
             if doc.get("pragma_assume"):
                 errors.append(f"Assumptions in {unit}")
             for kind in ("flow", "proof"):
@@ -106,8 +109,12 @@ class SparkVerifier(BaseVerifier):
             shutil.copyfile(problem / "spark.gpr", work / "spark.gpr")
             env = {**os.environ, "SPARK_SOURCE_DIR": str(work / "src"), "SPARKLIB_INSTALLED": "False"}
             library = self.cfg.get("local", {}).get("sparklib_path")
-            if library and self.method == "local":
-                env["GPR_PROJECT_PATH"] = str(Path(library).resolve()) + os.pathsep + env.get("GPR_PROJECT_PATH", "")
+            if self.method == "local":
+                library = Path(library or "sparklib").resolve()
+                if not re.search(r'^version\s*=\s*"16\.1\.0"\s*$',
+                                 (library / "alire.toml").read_text(), re.M):
+                    raise ValueError("SPARKlib 16.1.0 source directory is required")
+                env["GPR_PROJECT_PATH"] = str(library) + os.pathsep + env.get("GPR_PROJECT_PATH", "")
             output, stderr = [], []
 
             def run(argv):
@@ -145,6 +152,4 @@ class SparkVerifier(BaseVerifier):
 
 def re_version(output):
     """Recognize the pinned FSF GNATprove release banner."""
-    import re
-
     return bool(re.search(r"\bFSF\s+16\.1(?:\.0)?\b", output))

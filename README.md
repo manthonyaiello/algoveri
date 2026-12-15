@@ -27,7 +27,7 @@ We use the following specific verifiers:
 * Dafny: 4.11
 * Verus: 0.2025.01.13.da1c777
 * Lean: 4.25.0-rc2
-* SPARK pilot (five problems): FSF GNATprove 16.1.0 and SPARKlib 16.1.0
+* SPARK (77 problems): FSF GNATprove 16.1.0 and SPARKlib 16.1.0
 
 ### Install verifiers
 
@@ -46,6 +46,7 @@ cd apptainer_imgs
 bash ../scripts/apptainer_setup/dafny.sh
 bash ../scripts/apptainer_setup/verus.sh
 bash ../scripts/apptainer_setup/lean.sh
+bash ../scripts/apptainer_setup/spark.sh
 ```
 
 Refer to VERIFIER_README.md for more details if you encounter environment errors.
@@ -65,6 +66,7 @@ Run the Python verifier tests (after configuring `config/config.yaml`):
 python -m test.test_dafny_verify.py
 python -m test.test_lean_verify.py
 python -m test.test_verus_verify.py
+python -m test.test_spark_verify --config config/config.yaml
 ```
 
 These tests exercise the verifier harnesses and confirm that the verifier images are reachable from your environment.
@@ -81,9 +83,31 @@ For most users the simplest way to run the dataset verification harnesses is to 
 python -m test.test_dafny_verify.py
 python -m test.test_lean_verify.py
 python -m test.test_verus_verify.py
+python -m test.test_spark_verify --config config/config.yaml
 ```
 
 These runners exercise the verifier harnesses for the corresponding languages and are the recommended entry point for reproducing experiments or testing your environment.
+
+For SPARK, set `spark.method` to `apptainer` and configure `spark.apptainer.image_path`.
+The image build requires Linux x86-64 and Apptainer with fakeroot support.
+For local execution, select `local`, put the FSF 16.1.0 tools on `PATH`, and set
+`spark.local.sparklib_path` to the SPARKlib 16.1.0 source directory containing
+`sparklib.gpr`. The adapter uses each problem's unchanged `spark.gpr` switches.
+
+Run the parser, assembly and source-check tests without launching GNATprove:
+
+```bash
+pytest -q test/test_spark_verify.py
+```
+
+Select `--language spark` when invoking `python -m src.run_task`. The runner
+reads `spark_nl.txt` and `spark_spec.ada`. Answers fill only the comment-tagged
+`helpers`, `proofs` and `code` sections. Nested packages are allowed inside
+these sections; context clauses and separate compilation units are rejected.
+The verifier checks source constructs, then requires GNATprove results for
+every submission unit, at least one proved check, and no unproved or justified
+checks, assumptions or skipped entities. The public binary-search solution is
+in `test/binary_search_solution.ada`.
 
 # Run AlgoVeri Benchmark
 
