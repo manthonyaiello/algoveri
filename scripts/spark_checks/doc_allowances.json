@@ -740,5 +740,61 @@
     "entity": "well_formed",
     "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
     "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "trie_insert",
+    "unit": "trie_insert.ads",
+    "entity": "is_empty",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "trie_insert",
+    "unit": "trie_insert.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "trie_search",
+    "unit": "trie_search.ads",
+    "entity": "is_empty",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "trie_search",
+    "unit": "trie_search.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "unionfind_find",
+    "unit": "unionfind_find.ads",
+    "entity": "is_valid",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "unionfind_find",
+    "unit": "unionfind_find.ads",
+    "entity": "spec_find",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "unionfind_linkroots",
+    "unit": "unionfind_linkroots.ads",
+    "entity": "is_valid",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "unionfind_linkroots",
+    "unit": "unionfind_linkroots.ads",
+    "entity": "spec_find",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
   }
 ]
