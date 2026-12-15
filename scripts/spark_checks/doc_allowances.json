@@ -266,6 +266,118 @@
     "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
   },
   {
+    "problem": "insertion_sort",
+    "unit": "insertion_sort.ads",
+    "entity": "is_permutation",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "insertion_sort",
+    "unit": "insertion_sort.ads",
+    "entity": "is_sorted",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "insertion_sort",
+    "unit": "insertion_sort.ads",
+    "entity": "is_valid_index_permutation",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "jump_game",
+    "unit": "jump_game.ads",
+    "entity": "is_valid_jump_path",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "k_smallest",
+    "unit": "k_smallest.ads",
+    "entity": "is_permutation",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "k_smallest",
+    "unit": "k_smallest.ads",
+    "entity": "is_sorted",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "k_smallest",
+    "unit": "k_smallest.ads",
+    "entity": "is_valid_index_permutation",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "kmp",
+    "unit": "kmp.ads",
+    "entity": "matches_at",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "knapsack_unbounded",
+    "unit": "knapsack_unbounded.ads",
+    "entity": "is_valid_strategy",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "kruskal",
+    "unit": "kruskal.ads",
+    "entity": "graph_has_any_edge",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "kruskal",
+    "unit": "kruskal.ads",
+    "entity": "graph_is_connected",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "kruskal",
+    "unit": "kruskal.ads",
+    "entity": "has_edge",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "kruskal",
+    "unit": "kruskal.ads",
+    "entity": "is_spanning",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "kruskal",
+    "unit": "kruskal.ads",
+    "entity": "weights_bounded",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "kruskal",
+    "unit": "kruskal.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "linear_search",
+    "unit": "linear_search.ads",
+    "entity": "is_sorted",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
     "problem": "llrbt_delete",
     "unit": "llrbt_delete.ads",
     "entity": "is_bst",

@@ -18,6 +18,9 @@ package Linear_Search with SPARK_Mode is
         (for all J in I .. Vectors.Last_Index (Seq) =>
            Vectors.Element (Seq, I) <= Vectors.Element (Seq, J)));
    --  Return whether Seq is nondecreasing.
+   --  @param Seq One-based vector of input values; Lower_Bound requires
+   --  nondecreasing order.
+   --  @return True for nondecreasing values, including empty input.
    --  </preamble>
 
    --  <helpers>
@@ -39,6 +42,11 @@ package Linear_Search with SPARK_Mode is
               (if Usize (I) > Lower_Bound'Result then
                  Vectors.Element (Seq, I) >= Target));
    --  Return the zero-based boundary between values below and at least Target.
+   --  @param Seq One-based vector of input values; Lower_Bound requires
+   --  nondecreasing order.
+   --  @param Target Threshold; equal elements belong to the upper partition.
+   --  @return Zero-based insertion position; the vector length denotes
+   --  insertion at its end.
    --  </spec>
 end Linear_Search;
 

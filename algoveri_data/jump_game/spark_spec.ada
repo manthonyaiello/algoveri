@@ -35,10 +35,16 @@ package Jump_Game with SPARK_Mode is
               Paths.Get (Path, I + 1) > Paths.Get (Path, I)
               and then Paths.Get (Path, I + 1) <= Paths.Get (Path, I)
                 + Numbers.To_Big_Integer
-                    (Vectors.Element (Nums, To_Integer (Paths.Get (Path, I)) + 1)))))
+                    (Vectors.Element (Nums, To_Integer (Paths.Get (Path, I))
+                      + 1)))))
      with Ghost;
    --  Return whether Path starts at zero, ends at the final input index,
    --  stays in bounds, and takes strictly forward jumps of allowed length.
+   --  @param Path Zero-based visited positions; the first position must be
+   --  zero.
+   --  @param Nums Maximum forward jump lengths at zero-based positions.
+   --  @return True for an in-range path reaching the last position with
+   --  permitted forward jumps.
    --  </preamble>
 
    --  <helpers>
@@ -52,6 +58,8 @@ package Jump_Game with SPARK_Mode is
        and then (for all I in 1 .. Vectors.Last_Index (Nums) =>
                    Vectors.Element (Nums, I) <= 10_000);
    --  Return whether the final input index is reachable from zero.
+   --  @param Nums Maximum forward jump lengths at zero-based positions.
+   --  @return True exactly when a valid jump path reaches the final position.
 
    function Witness_Path (Nums : Vectors.Vector) return Paths.Sequence
      with Ghost,
@@ -61,6 +69,8 @@ package Jump_Game with SPARK_Mode is
          and then Can_Jump (Nums),
        Post => Is_Valid_Jump_Path (Witness_Path'Result, Nums);
    --  Return a valid jump path whenever Can_Jump reports reachability.
+   --  @param Nums Maximum forward jump lengths at zero-based positions.
+   --  @return A nonempty valid path from position zero to the final position.
 
    procedure Lemma_Reachable (Nums : Vectors.Vector; Path : Paths.Sequence)
      with Ghost,
@@ -71,6 +81,9 @@ package Jump_Game with SPARK_Mode is
          and then Is_Valid_Jump_Path (Path, Nums),
        Post => Can_Jump (Nums);
    --  Prove reachability from any valid jump path.
+   --  @param Nums Maximum forward jump lengths at zero-based positions.
+   --  @param Path Zero-based visited positions; the first position must be
+   --  zero.
    --  </spec>
 end Jump_Game;
 
