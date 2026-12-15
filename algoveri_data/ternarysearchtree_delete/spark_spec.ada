@@ -29,16 +29,14 @@ package Ternarysearchtree_Delete with SPARK_Mode is
      (if Sets.Contains (S, K) then S else Sets.Add (S, K))
      with Ghost => SPARKlib_Full;
    --  Return S with K included.
-   --  @param S Finite set before the operation; existing members retain their
-   --  values.
-   --  @param K Byte-sequence key; existing membership is preserved by Include.
+   --  @param S Finite set of byte-sequence keys before inclusion.
+   --  @param K Key to include; duplicate inclusion preserves membership.
    --  @return S with K present, retaining every other key.
    function Include_Byte (S : Bytes.Set; C : Byte) return Bytes.Set is
      (if Bytes.Contains (S, C) then S else Bytes.Add (S, C))
      with Ghost => SPARKlib_Full;
    --  Return S with C included.
-   --  @param S Finite set before the operation; existing members retain their
-   --  values.
+   --  @param S Finite set of first bytes before C is included.
    --  @param C Byte prepended to keys or included as a first character.
    --  @return S with C present, retaining every other byte.
    function Prefix (S : Sets.Set; C : Byte) return Sets.Set is
@@ -49,8 +47,7 @@ package Ternarysearchtree_Delete with SPARK_Mode is
      with Ghost => SPARKlib_Full,
        Subprogram_Variant => (Decreases => Sets.Length (S));
    --  Return the image of S under prepending C.
-   --  @param S Finite set before the operation; existing members retain their
-   --  values.
+   --  @param S Input key set; prepending also applies to an empty key.
    --  @param C Byte prepended to keys or included as a first character.
    --  @return Exactly the keys C followed by K for each K in S.
    type Node;
@@ -87,7 +84,7 @@ package Ternarysearchtree_Delete with SPARK_Mode is
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Test represented key membership; null and an empty key give False.
    --  @param T Root of the subtree; null denotes an empty tree.
-   --  @param K Byte-sequence key; existing membership is preserved by Include.
+   --  @param K Byte-sequence key to test; an empty key gives False.
    --  @return True for a represented nonempty key; False for null or an empty
    --  key.
    function Has_Key (T : access constant Node) return Boolean is
@@ -163,7 +160,6 @@ package Ternarysearchtree_Delete with SPARK_Mode is
    --  represented key set.
    --  </spec>
 end Ternarysearchtree_Delete;
-
 package body Ternarysearchtree_Delete with SPARK_Mode is
    --  <code>
    procedure Delete (T : in out Tree; Key : Keys.Sequence) is

@@ -35,8 +35,8 @@ package Ringbuffer_Enqueue with SPARK_Mode is
       and then Buffer.Len <= Buffer.Capacity
       and then Buffer.Head < Buffer.Capacity);
    --  Return whether the metadata describes the backing storage.
-   --  @param Buffer Buffer updated in place; a full buffer drops its oldest
-   --  element.
+   --  @param Buffer Backing sequence and metadata; logical position zero is
+   --  the oldest element.
    --  @return True for positive matching capacity, bounded length and an
    --  in-range head.
    function Circular_Index (Head, Offset, Capacity : Usize) return Usize is
@@ -45,7 +45,7 @@ package Ringbuffer_Enqueue with SPARK_Mode is
      with Pre => Head < Capacity and then Offset < Capacity;
    --  Compute (Head + Offset) modulo Capacity without machine overflow.
    --  @param Head Zero-based backing position, strictly below Capacity.
-   --  @param Offset Zero-based offset; logical accesses require it below Len.
+   --  @param Offset Zero-based displacement strictly below Capacity.
    --  @param Capacity Positive backing length used as the circular modulus.
    --  @return Zero-based remainder of Head + Offset modulo Capacity.
    function Element_At (Buffer : Ring_Buffer; Offset : Usize) return
@@ -56,9 +56,9 @@ package Ringbuffer_Enqueue with SPARK_Mode is
               (Circular_Index (Buffer.Head, Offset, Buffer.Capacity)) + 1))
      with Pre => Is_Valid (Buffer) and then Offset < Buffer.Len;
    --  Return the element at a zero-based logical offset.
-   --  @param Buffer Buffer updated in place; a full buffer drops its oldest
-   --  element.
-   --  @param Offset Zero-based offset; logical accesses require it below Len.
+   --  @param Buffer Backing sequence and metadata; logical position zero is
+   --  the oldest element.
+   --  @param Offset Zero-based logical position strictly below Buffer.Len.
    --  @return Stored element at logical position Offset, counting forward from
    --  Head.
    --  </preamble>
@@ -94,7 +94,6 @@ package Ringbuffer_Enqueue with SPARK_Mode is
    --  full.
    --  </spec>
 end Ringbuffer_Enqueue;
-
 package body Ringbuffer_Enqueue with SPARK_Mode is
    --  <code>
    procedure Enqueue (Buffer : in out Ring_Buffer; Value : Element_Type) is

@@ -35,7 +35,8 @@ package Knapsack_Unbounded with SPARK_Mode is
    --  Sum each count times the weight at the same position.
    --  @param Counts Nonnegative item multiplicities paired with item
    --  positions.
-   --  @param Weights Positive item weights; each item may be used repeatedly.
+   --  @param Weights Item weights paired with Counts; solving requires
+   --  positive weights.
    --  @return Sum of each item weight multiplied by its multiplicity.
    function Total_Value
      (Counts, Values : Int_Seqs.Sequence) return Big_Integer is
@@ -62,7 +63,8 @@ package Knapsack_Unbounded with SPARK_Mode is
    --  Test that nonnegative counts fit the supplied capacity.
    --  @param Counts Nonnegative item multiplicities paired with item
    --  positions.
-   --  @param Weights Positive item weights; each item may be used repeatedly.
+   --  @param Weights Item weights paired with Counts; solving requires
+   --  positive weights.
    --  @param Capacity Inclusive bound on the mathematical sum of selected item
    --  weights.
    --  @return True for one nonnegative count per item with total weight at
@@ -168,7 +170,6 @@ package Knapsack_Unbounded with SPARK_Mode is
    --  positions.
    --  </spec>
 end Knapsack_Unbounded;
-
 package body Knapsack_Unbounded with SPARK_Mode is
    --  <code>
    function Solve_Knapsack_Unbounded

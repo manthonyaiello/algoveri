@@ -46,7 +46,7 @@ package Ringbuffer_Dequeue with SPARK_Mode is
      with Pre => Head < Capacity and then Offset < Capacity;
    --  Compute (Head + Offset) modulo Capacity without machine overflow.
    --  @param Head Zero-based backing position, strictly below Capacity.
-   --  @param Offset Zero-based offset; logical accesses require it below Len.
+   --  @param Offset Zero-based displacement strictly below Capacity.
    --  @param Capacity Positive backing length used as the circular modulus.
    --  @return Zero-based remainder of Head + Offset modulo Capacity.
    function Element_At (Buffer : Ring_Buffer; Offset : Usize) return
@@ -59,7 +59,7 @@ package Ringbuffer_Dequeue with SPARK_Mode is
    --  Return the element at the zero-based logical offset.
    --  @param Buffer Backing sequence and metadata; logical position zero is
    --  the oldest element.
-   --  @param Offset Zero-based offset; logical accesses require it below Len.
+   --  @param Offset Zero-based logical position strictly below Buffer.Len.
    --  @return Stored element at logical position Offset, counting forward from
    --  Head.
    --  </preamble>
@@ -86,7 +86,6 @@ package Ringbuffer_Dequeue with SPARK_Mode is
    --  @param Value Oldest logical element removed from the buffer.
    --  </spec>
 end Ringbuffer_Dequeue;
-
 package body Ringbuffer_Dequeue with SPARK_Mode is
    --  <code>
    procedure Dequeue (Buffer : in out Ring_Buffer; Value : out Element_Type) is

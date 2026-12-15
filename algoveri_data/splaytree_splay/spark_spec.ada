@@ -17,8 +17,7 @@ package Splaytree_Splay with SPARK_Mode is
      with Ghost => SPARKlib_Full;
    --  Return S with Value included.
    --  @param S Input set of stored values.
-   --  @param Value Key to promote when present; an absent key leaves some
-   --  stored value at the root.
+   --  @param Value Set member to include; an existing member is retained once.
    --  @return S with Value present, preserving every existing member.
    type Node;
    --  A tree node completed by its owned children below.
@@ -74,7 +73,6 @@ package Splaytree_Splay with SPARK_Mode is
    --  stored value at the root.
    --  </spec>
 end Splaytree_Splay;
-
 package body Splaytree_Splay with SPARK_Mode is
    --  <code>
    procedure Splay (T : in out Tree; Value : U64) is

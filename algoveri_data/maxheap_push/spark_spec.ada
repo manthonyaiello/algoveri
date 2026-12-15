@@ -39,8 +39,8 @@ package Maxheap_Push with SPARK_Mode is
              <= Sequences.Get (Heap.Storage, I / 2)));
    --  Return whether the active prefix fits and every child is at most its
    --  parent.
-   --  @param Heap Heap updated in place; its active length must leave room
-   --  below Max_Capacity.
+   --  @param Heap Storage and active Len; backing entries beyond Len are
+   --  excluded.
    --  @return True when Len fits both bounds and each active child is at most
    --  its parent.
    function View (Heap : Binary_Max_Heap) return Bags.Multiset is
@@ -53,8 +53,8 @@ package Maxheap_Push with SPARK_Mode is
            (Heap.Storage),
        Subprogram_Variant => (Decreases => Heap.Len);
    --  Return the multiset of active heap elements.
-   --  @param Heap Heap updated in place; its active length must leave room
-   --  below Max_Capacity.
+   --  @param Heap Storage and active Len; backing entries beyond Len are
+   --  excluded.
    --  @return Active values with their multiplicities; empty when Len is zero.
    --  </preamble>
 
@@ -74,13 +74,12 @@ package Maxheap_Push with SPARK_Mode is
          and then Heap.Len = Heap'Old.Len + 1
          and then View (Heap) = Bags.Add (View (Heap'Old), Value);
    --  Insert Value into Heap and increase its active length by one.
-   --  @param Heap Heap updated in place; its active length must leave room
-   --  below Max_Capacity.
+   --  @param Heap Heap updated in place; Len must initially be below
+   --  Max_Capacity.
    --  @param Value Value to add once; existing equal values retain their
    --  multiplicities.
    --  </spec>
 end Maxheap_Push;
-
 package body Maxheap_Push with SPARK_Mode is
    --  <code>
    procedure Push (Heap : in out Binary_Max_Heap; Value : U32) is

@@ -65,8 +65,7 @@ package Trie_Delete with SPARK_Mode is
      with Subprogram_Variant => (Decreases => Keys.Length (Key));
    --  Return whether following Key reaches a terminal marker in T.
    --  @param T Root of the subtree; null denotes an empty tree.
-   --  @param Key Byte-sequence key to remove; the empty key selects the root's
-   --  terminal marker.
+   --  @param Key Key to test; an empty key selects the root terminal marker.
    --  @return True for a stored key, including an empty key when the root is
    --  terminal.
    function Prefix (S : Key_Sets.Set; B : Byte) return Key_Sets.Set is
@@ -78,7 +77,7 @@ package Trie_Delete with SPARK_Mode is
      with Ghost => SPARKlib_Full,
        Subprogram_Variant => (Decreases => Key_Sets.Length (S));
    --  Return the image of S under prepending B to every key.
-   --  @param S Key sets before prefixing or union; keys may be empty.
+   --  @param S Input key set; an empty key receives the same leading byte.
    --  @param B Byte to prepend as the first element of every key.
    --  @return Exactly the keys B followed by K for every key K in S.
    type Key_Set_Array is array (Byte) of Key_Sets.Set;
@@ -90,7 +89,7 @@ package Trie_Delete with SPARK_Mode is
      with Ghost => SPARKlib_Full, Pre => Count <= 256,
        Subprogram_Variant => (Decreases => Count);
    --  Return the union of the first Count sets in byte order.
-   --  @param S Key sets before prefixing or union; keys may be empty.
+   --  @param S Byte-indexed array of key sets in ascending byte order.
    --  @param Count Number of byte-indexed sets included, starting with byte
    --  zero.
    --  @return Union of sets indexed by bytes zero through Count - 1.
@@ -140,7 +139,6 @@ package Trie_Delete with SPARK_Mode is
    --  terminal marker.
    --  </spec>
 end Trie_Delete;
-
 package body Trie_Delete with SPARK_Mode is
    --  <code>
    procedure Delete (T : in out Tree; Key : Keys.Sequence) is

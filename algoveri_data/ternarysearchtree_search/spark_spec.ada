@@ -50,7 +50,7 @@ package Ternarysearchtree_Search with SPARK_Mode is
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return membership in the optional view, excluding the empty key.
    --  @param T Root of the subtree; null denotes an empty tree.
-   --  @param Key Byte key to test; an empty key must give False.
+   --  @param Key Byte-sequence key to test; an empty key gives False.
    --  @return True for a represented nonempty key; False for null or an empty
    --  key.
    function Has_Key (T : access constant Node) return Boolean is
@@ -65,7 +65,7 @@ package Ternarysearchtree_Search with SPARK_Mode is
      (if Bytes.Contains (S, C) then S else Bytes.Add (S, C))
      with Ghost;
    --  Return S with C included.
-   --  @param S Set of first bytes before C is included.
+   --  @param S Finite set of first bytes before C is included.
    --  @param C First byte whose membership is included in S.
    --  @return S with C present, retaining every other byte.
    function Heads (T : access constant Node) return Bytes.Set is
@@ -117,7 +117,6 @@ package Ternarysearchtree_Search with SPARK_Mode is
    --  False.
    --  </spec>
 end Ternarysearchtree_Search;
-
 package body Ternarysearchtree_Search with SPARK_Mode is
    --  <code>
    function Search (T : access constant Node; Key : Keys.Sequence) return
