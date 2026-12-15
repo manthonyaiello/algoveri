@@ -11,7 +11,7 @@ package Edmond_Karp with SPARK_Mode is
    --  The full 64-bit machine vertex-index range.
    subtype I64 is Interfaces.Integer_64;
    --  Signed 64-bit capacities and the returned flow value.
-   use type Usize, I64;
+   use type Usize;
    package Vertex_Numbers is new Unsigned_Conversions (Usize);
    --  Mathematical interpretation of machine vertex indices.
    package Amounts is new Signed_Conversions (I64);
@@ -49,14 +49,23 @@ package Edmond_Karp with SPARK_Mode is
    function Size (Graph : Capacity_Graph) return Natural is
      (Adjacencies.Last_Index (Graph.Adj));
    --  Return the number of vertices.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @return Number of graph vertices, including isolated vertices.
    function Out_Degree (Graph : Capacity_Graph; U : Positive) return Natural is
      (Edges.Last_Index (Adjacencies.Element (Graph.Adj, U)))
      with Pre => U <= Size (Graph);
    --  Return the number of edges stored for the vertex at storage index U.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param U One-based adjacency storage row.
+   --  @return Number of edges in storage row U.
    function Edge_At (Graph : Capacity_Graph; U, I : Positive) return Edge is
      (Edges.Element (Adjacencies.Element (Graph.Adj, U), I))
      with Pre => U <= Size (Graph) and then I <= Out_Degree (Graph, U);
    --  Return the I-th edge stored for the vertex at storage index U.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param U One-based adjacency storage row.
+   --  @param I One-based position within the selected edge row.
+   --  @return Edge entry at one-based position I in storage row U.
    function Well_Formed (Graph : Capacity_Graph) return Boolean is
      ((for all U in 1 .. Size (Graph) =>
          (for all I in 1 .. Out_Degree (Graph, U) =>
@@ -66,9 +75,13 @@ package Edmond_Karp with SPARK_Mode is
            (for all I in 1 .. Out_Degree (Graph, U) =>
               (for all J in 1 .. Out_Degree (Graph, U) =>
                  (if I /= J then
-                    Edge_At (Graph, U, I).Target /= Edge_At (Graph, U, J).Target)))));
+                    Edge_At (Graph, U, I).Target /= Edge_At (Graph, U,
+                      J).Target)))));
    --  Return whether every target is a vertex and no vertex has two edges
    --  to the same target.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @return True when targets are in range and each row has distinct
+   --  targets.
    function Fits_Capacity
      (Graph : Capacity_Graph; U, V, Amount : Big_Integer) return Boolean is
      (0 <= U and then U < To_Big_Integer (Size (Graph))
@@ -80,12 +93,19 @@ package Edmond_Karp with SPARK_Mode is
              (Edge_At (Graph, To_Integer (U) + 1, I).Capacity)))
      with Ghost;
    --  Return whether U has an edge to V whose capacity is at least Amount.
-   --  Verus quantifies over a capacity C with has_capacity (g, u, v, C) and
-   --  Amount <= C; the edge found here supplies it.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V Zero-based destination vertex.
+   --  @param Amount Flow amount to compare with the edge capacity.
+   --  @return True when U has an edge to V with capacity at least Amount.
    function Get_Flow (F : Flow_Map; U, V : Big_Integer) return Big_Integer is
      (if Flow_Maps.Has_Key (F, (U, V)) then Flow_Maps.Get (F, (U, V)) else 0)
      with Ghost;
    --  Return the flow F assigns to (U, V), zero where F has no entry.
+   --  @param F Finite flow assignment; missing entries contribute zero.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V Zero-based destination vertex.
+   --  @return Assigned flow at (U, V), or zero for a missing map entry.
    function Respects_Capacity
      (Graph : Capacity_Graph; F : Flow_Map) return Boolean is
      (for all K of F =>
@@ -94,6 +114,10 @@ package Edmond_Karp with SPARK_Mode is
      with Ghost;
    --  Return whether every positive entry of F lies on an edge and is at
    --  most its capacity.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param F Finite flow assignment; missing entries contribute zero.
+   --  @return True when every positive assigned flow is on an edge within
+   --  capacity.
    function Sum_Flow_Out
      (Graph : Capacity_Graph; F : Flow_Map; U, Idx : Natural)
       return Big_Integer is
@@ -101,11 +125,17 @@ package Edmond_Karp with SPARK_Mode is
       else Sum_Flow_Out (Graph, F, U, Idx - 1)
         + Get_Flow
             (F, To_Big_Integer (U),
-             Vertex_Numbers.To_Big_Integer (Edge_At (Graph, U + 1, Idx).Target)))
+             Vertex_Numbers.To_Big_Integer (Edge_At (Graph, U + 1,
+               Idx).Target)))
      with Ghost,
        Pre => U < Size (Graph) and then Idx <= Out_Degree (Graph, U + 1),
        Subprogram_Variant => (Decreases => Idx);
    --  Return the flow F sends from vertex U along its first Idx edges.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param F Finite flow assignment; missing entries contribute zero.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param Idx Number of outgoing edges included in the sum.
+   --  @return Total assigned flow on the first Idx edges leaving U.
    function Sum_Flow_In
      (F : Flow_Map; U, V_Idx : Natural) return Big_Integer is
      (if V_Idx = 0 then 0
@@ -113,16 +143,28 @@ package Edmond_Karp with SPARK_Mode is
         + Get_Flow (F, To_Big_Integer (V_Idx - 1), To_Big_Integer (U)))
      with Ghost, Subprogram_Variant => (Decreases => V_Idx);
    --  Return the flow F sends into vertex U from the vertices below V_Idx.
+   --  @param F Finite flow assignment; missing entries contribute zero.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V_Idx Exclusive upper bound on incoming source vertex indices.
+   --  @return Total assigned flow into U from vertices below V_Idx.
    function Total_Flow_Out
      (Graph : Capacity_Graph; F : Flow_Map; U : Natural) return Big_Integer is
      (Sum_Flow_Out (Graph, F, U, Out_Degree (Graph, U + 1)))
      with Ghost, Pre => U < Size (Graph);
    --  Return the flow F sends out of vertex U along its edges.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param F Finite flow assignment; missing entries contribute zero.
+   --  @param U Zero-based source vertex of the edge.
+   --  @return Sum of assigned flow on the outgoing edges of U.
    function Total_Flow_In
      (Graph : Capacity_Graph; F : Flow_Map; U : Natural) return Big_Integer is
      (Sum_Flow_In (F, U, Size (Graph)))
      with Ghost;
    --  Return the flow F sends into vertex U from every vertex.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param F Finite flow assignment; missing entries contribute zero.
+   --  @param U Zero-based source vertex of the edge.
+   --  @return Sum of assigned flow into U from all graph vertices.
    function Is_Conserved
      (Graph : Capacity_Graph; F : Flow_Map; S, T : Natural) return Boolean is
      (for all U in 0 .. Size (Graph) - 1 =>
@@ -130,6 +172,11 @@ package Edmond_Karp with SPARK_Mode is
            Total_Flow_In (Graph, F, U) = Total_Flow_Out (Graph, F, U)))
      with Ghost;
    --  Return whether flow in equals flow out at every vertex but S and T.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param F Finite flow assignment; missing entries contribute zero.
+   --  @param S Zero-based source vertex of the flow.
+   --  @param T Zero-based sink vertex of the flow.
+   --  @return True when flow balances at every vertex other than S and T.
    function Is_Valid_Flow
      (Graph : Capacity_Graph; F : Flow_Map; S, T : Natural) return Boolean is
      (Respects_Capacity (Graph, F)
@@ -138,11 +185,21 @@ package Edmond_Karp with SPARK_Mode is
      with Ghost;
    --  Return whether F is a flow from S to T: within capacity, conserved
    --  and nonnegative.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param F Finite flow assignment; missing entries contribute zero.
+   --  @param S Zero-based source vertex of the flow.
+   --  @param T Zero-based sink vertex of the flow.
+   --  @return True for a nonnegative capacity-respecting flow conserved
+   --  outside S and T.
    function Flow_Val
      (Graph : Capacity_Graph; F : Flow_Map; S : Natural) return Big_Integer is
      (Total_Flow_Out (Graph, F, S) - Total_Flow_In (Graph, F, S))
      with Ghost, Pre => S < Size (Graph);
    --  Return the net flow F sends out of S.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param F Finite flow assignment; missing entries contribute zero.
+   --  @param S Zero-based source vertex of the flow.
+   --  @return Outgoing flow minus incoming flow at S.
    function Capacities_Bounded (Graph : Capacity_Graph) return Boolean is
      (Size (Graph) <= 1000
       and then
@@ -151,6 +208,9 @@ package Edmond_Karp with SPARK_Mode is
               Edge_At (Graph, U, I).Capacity in 0 .. 100_000)));
    --  Return whether the graph has at most 1,000 vertices and every edge
    --  capacity is between 0 and 100,000.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @return True for at most 1,000 vertices and capacities from 0 through
+   --  100,000.
    --  </preamble>
 
    --  <helpers>
@@ -168,6 +228,10 @@ package Edmond_Karp with SPARK_Mode is
          and then S /= T;
    --  Return the value of a maximum flow from S to T. Witness_Flow and
    --  Lemma_No_Larger_Flow state that property of the result.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param S Zero-based source vertex of the flow.
+   --  @param T Zero-based sink vertex of the flow.
+   --  @return Greatest attainable net flow from S to T.
 
    function Witness_Flow
      (Graph : Capacity_Graph; S, T : Usize) return Flow_Map
@@ -183,6 +247,10 @@ package Edmond_Karp with SPARK_Mode is
            = Amounts.To_Big_Integer (Max_Flow_Value (Graph, S, T));
    --  Return a valid flow from S to T whose value is the reported value:
    --  the reported value is attained.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param S Zero-based source vertex of the flow.
+   --  @param T Zero-based sink vertex of the flow.
+   --  @return A feasible flow whose value equals Max_Flow_Value.
 
    procedure Lemma_No_Larger_Flow
      (Graph : Capacity_Graph; S, T : Usize; Other : Flow_Map)
@@ -198,6 +266,11 @@ package Edmond_Karp with SPARK_Mode is
          <= Amounts.To_Big_Integer (Max_Flow_Value (Graph, S, T));
    --  Prove that any valid flow from S to T has at most the reported value:
    --  no flow is larger.
+   --  @param Graph Directed graph with zero-based vertex identifiers.
+   --  @param S Zero-based source vertex of the flow.
+   --  @param T Zero-based sink vertex of the flow.
+   --  @param Other Arbitrary feasible flow to compare with the reported
+   --  maximum.
    --  </spec>
 end Edmond_Karp;
 

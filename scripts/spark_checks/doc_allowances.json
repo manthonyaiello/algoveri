@@ -105,6 +105,90 @@
     "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
   },
   {
+    "problem": "bst_zigzig",
+    "unit": "bst_zigzig.ads",
+    "entity": "is_bst",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "bubble_sort",
+    "unit": "bubble_sort.ads",
+    "entity": "is_permutation",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "bubble_sort",
+    "unit": "bubble_sort.ads",
+    "entity": "is_sorted",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "bubble_sort",
+    "unit": "bubble_sort.ads",
+    "entity": "is_valid_index_permutation",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "coin_change",
+    "unit": "coin_change.ads",
+    "entity": "is_valid_change",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "cycle_detection",
+    "unit": "cycle_detection.ads",
+    "entity": "has_edge",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "cycle_detection",
+    "unit": "cycle_detection.ads",
+    "entity": "is_path",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "cycle_detection",
+    "unit": "cycle_detection.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "dfs",
+    "unit": "dfs.ads",
+    "entity": "has_edge",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "dfs",
+    "unit": "dfs.ads",
+    "entity": "is_path",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "dfs",
+    "unit": "dfs.ads",
+    "entity": "machine_sized",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "dfs",
+    "unit": "dfs.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
     "problem": "dijkstra",
     "unit": "dijkstra.ads",
     "entity": "connected",
@@ -145,6 +229,41 @@
     "entity": "well_formed",
     "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
     "reason": "GNATdoc 26.0.0 treats quantified expression binders as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "edmond_karp",
+    "unit": "edmond_karp.ads",
+    "entity": "capacities_bounded",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "edmond_karp",
+    "unit": "edmond_karp.ads",
+    "entity": "fits_capacity",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "edmond_karp",
+    "unit": "edmond_karp.ads",
+    "entity": "is_valid_flow",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "edmond_karp",
+    "unit": "edmond_karp.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "house_robber",
+    "unit": "house_robber.ads",
+    "entity": "is_valid_robbery",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 traverses expression-body defining names as callable names and crashes while extracting trailing comments."
   },
   {
     "problem": "llrbt_delete",

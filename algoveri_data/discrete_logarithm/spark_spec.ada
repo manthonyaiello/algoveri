@@ -20,6 +20,7 @@ package Discrete_Logarithm with SPARK_Mode is
       end case;
    end record;
    --  An exponent or the absence of a solution.
+   --  @field Present True when Value is available.
    function Spec_Pow_Mod (G, E, P : U64) return Valid_Big_Integer is
      (if E = 0 then 1
       else (Numbers.To_Big_Integer (G) * Spec_Pow_Mod (G, E - 1, P))
@@ -27,11 +28,20 @@ package Discrete_Logarithm with SPARK_Mode is
      with Ghost, Pre => P > 1,
        Subprogram_Variant => (Decreases => E);
    --  Return the recursively defined mathematical modular power.
+   --  @param G Base of the modular power.
+   --  @param E Nonnegative exponent.
+   --  @param P Modulus, greater than one.
+   --  @return G raised to E modulo P, with the zeroth power equal to one.
    function Is_Discrete_Log (G, H, P, X : U64) return Boolean is
      (Spec_Pow_Mod (G, X, P)
         = Numbers.To_Big_Integer (H) mod Numbers.To_Big_Integer (P))
      with Ghost, Pre => P > 1;
    --  Return whether X solves the modular-power equation.
+   --  @param G Base of the modular power.
+   --  @param H Target residue modulo P.
+   --  @param P Modulus, greater than one.
+   --  @param X Candidate exponent.
+   --  @return True when G raised to X equals H modulo P.
    --  </preamble>
 
    --  <helpers>
@@ -54,6 +64,11 @@ package Discrete_Logarithm with SPARK_Mode is
             (for all K in U64 range 0 .. P - 1 =>
                not Is_Discrete_Log (G, H, P, K)));
    --  Return the least solution below P, or None when none exists there.
+   --  @param G Base of the modular power.
+   --  @param H Target residue modulo P.
+   --  @param P Modulus, greater than one.
+   --  @return Least exponent in 0 through P - 1, or an absent exponent if none
+   --  exists.
    --  </spec>
 end Discrete_Logarithm;
 

@@ -23,6 +23,9 @@ package Gcd with SPARK_Mode is
        (if A = 0 and then B = 0 then Compute_Gcd'Result = 0
         else Compute_Gcd'Result > 0);
    --  Return the greatest common divisor, with zero for two zero inputs.
+   --  @param A First nonnegative input integer.
+   --  @param B Second nonnegative input integer.
+   --  @return Greatest common divisor, with zero for A = B = 0.
 
    function Witness_Factor
      (A, B : U64; First : Boolean) return Big_Integer
@@ -33,6 +36,11 @@ package Gcd with SPARK_Mode is
            = Numbers.To_Big_Integer (if First then A else B);
    --  Return a nonnegative factor expressing either input as a multiple
    --  of the reported divisor.
+   --  @param A First nonnegative input integer.
+   --  @param B Second nonnegative input integer.
+   --  @param First True selects A; False selects B.
+   --  @return A nonnegative multiplier expressing the selected input as a
+   --  multiple of the result.
 
    procedure Lemma_Greatest (A, B : U64; D, K_A, K_B : Big_Integer)
      with Ghost, Always_Terminates,
@@ -44,6 +52,11 @@ package Gcd with SPARK_Mode is
           then D <= Numbers.To_Big_Integer (Compute_Gcd (A, B)));
    --  Prove that a natural divisor with factors K_A and K_B for the inputs
    --  is at most the result when at least one input is nonzero.
+   --  @param A First nonnegative input integer.
+   --  @param B Second nonnegative input integer.
+   --  @param D Arbitrary nonnegative candidate common divisor.
+   --  @param K_A Nonnegative factor relating D to A.
+   --  @param K_B Nonnegative factor relating D to B.
    --  </spec>
 end Gcd;
 
