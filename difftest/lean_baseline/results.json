@@ -75,11 +75,11 @@
     "topological_sort": "0e5f56922b7920e99bc35e6a2c4a88bcda5700e543e6cade070653638e8d4b0b",
     "trial_division_naive": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
     "trial_division_optimized": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
-    "trie_delete": "7232b6e21ed3648b3afa5244905a5581a38b989e13627d766d295bc09a4b1e42",
-    "trie_insert": "109c41b25237a97d2c39a144de84323c5b3be164b5fb99bab003a244cccd098d",
-    "trie_search": "eed45adecf0488f184b2c6b359e8b320a845dce50ecd6e104d4b00362dd65b57",
-    "unionfind_find": "8d41a08146744f2a360e390b91f504c3a2f7c39ca85afeb2467afd84d0c651c6",
-    "unionfind_linkroots": "177b8561f5124c18ecef7f0648011cc03cddc03295128e74db45608c0537ddd3"
+    "trie_delete": "ea2e036a52af3f67c0e67e45ee03ff6dedc0b510034729b819c1f0fd816df004",
+    "trie_insert": "bf06d40fd78ef9d4a9d44c11c5d7342c5c014be5549d79829299b3fea0923128",
+    "trie_search": "6bf6bf9cc6ea73fb37366799514d5d0bbec723662d6639dfc19b0049036e05a0",
+    "unionfind_find": "924683dbad8bc86e2718c747a0a255b977d201777f468fa80175891659aa243f",
+    "unionfind_linkroots": "bea418c03166b4a2d67179924920beb45b5b698f299fd2ea10488770debda140"
   },
   "jobs": {
     "ac_automata": [
@@ -3011,6 +3011,38 @@
           "status": "sorry_only",
           "wall_seconds": 4.494
         }
+      },
+      {
+        "job_id": "job-61c47efd-98f7-48ab-8eb6-895d4f01c83f",
+        "submission": {
+          "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "result": {
+          "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 3.03,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 5.712,
+          "problem": "trie_delete",
+          "source_sha256": "ea2e036a52af3f67c0e67e45ee03ff6dedc0b510034729b819c1f0fd816df004",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/trie_delete/lean_spec.lean:88:4: warning: declaration uses `sorry`\nalgoveri_data/trie_delete/lean_spec.lean:116:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 2.895
+        }
       }
     ],
     "trie_insert": [
@@ -3075,6 +3107,38 @@
           "stderr": "",
           "status": "sorry_only",
           "wall_seconds": 4.54
+        }
+      },
+      {
+        "job_id": "job-e640254a-dd78-4de9-867d-462c22912eec",
+        "submission": {
+          "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "result": {
+          "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 2.894,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 5.069,
+          "problem": "trie_insert",
+          "source_sha256": "bf06d40fd78ef9d4a9d44c11c5d7342c5c014be5549d79829299b3fea0923128",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/trie_insert/lean_spec.lean:88:4: warning: declaration uses `sorry`\nalgoveri_data/trie_insert/lean_spec.lean:114:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 2.787
         }
       }
     ],
@@ -3141,6 +3205,38 @@
           "status": "sorry_only",
           "wall_seconds": 4.14
         }
+      },
+      {
+        "job_id": "job-9cc2d26a-d803-46ae-bcea-68d5967d2616",
+        "submission": {
+          "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "result": {
+          "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 4.129,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 4.583,
+          "problem": "trie_search",
+          "source_sha256": "6bf6bf9cc6ea73fb37366799514d5d0bbec723662d6639dfc19b0049036e05a0",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/trie_search/lean_spec.lean:96:4: warning: declaration uses `sorry`\nalgoveri_data/trie_search/lean_spec.lean:120:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "sorry_only",
+          "wall_seconds": 3.996
+        }
       }
     ],
     "unionfind_find": [
@@ -3205,6 +3301,38 @@
           "status": "warnings",
           "wall_seconds": 1.343
         }
+      },
+      {
+        "job_id": "job-2e0e48cc-e18e-4196-baf6-4028302f44d4",
+        "submission": {
+          "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "result": {
+          "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 2.377,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 5.474,
+          "problem": "unionfind_find",
+          "source_sha256": "924683dbad8bc86e2718c747a0a255b977d201777f468fa80175891659aa243f",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/unionfind_find/lean_spec.lean:23:5: warning: Variable name `h` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\nalgoveri_data/unionfind_find/lean_spec.lean:42:22: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead\n\nHint: Replace the deprecated name:\n  d\u0335i\u0335f\u0335_\u0335p\u0335o\u0335s\u0335d\u0332i\u0332t\u0332e\u0332_\u0332e\u0332q\u0332_\u0332l\u0332e\u0332f\u0332t\u0332\nalgoveri_data/unionfind_find/lean_spec.lean:42:35: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead\n\nHint: Replace the deprecated name:\n  d\u0335i\u0335f\u0335_\u0335p\u0335o\u0335s\u0335d\u0332i\u0332t\u0332e\u0332_\u0332e\u0332q\u0332_\u0332l\u0332e\u0332f\u0332t\u0332\nalgoveri_data/unionfind_find/lean_spec.lean:29:5: warning: Variable name `h` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\nalgoveri_data/unionfind_find/lean_spec.lean:56:4: warning: declaration uses `sorry`\nalgoveri_data/unionfind_find/lean_spec.lean:65:5: warning: Variable name `pre` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _pre\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\nalgoveri_data/unionfind_find/lean_spec.lean:83:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "warnings",
+          "wall_seconds": 2.177
+        }
       }
     ],
     "unionfind_linkroots": [
@@ -3268,6 +3396,38 @@
           "stderr": "",
           "status": "warnings",
           "wall_seconds": 1.432
+        }
+      },
+      {
+        "job_id": "job-90b5fede-3f25-4a56-a60e-e5a39346e601",
+        "submission": {
+          "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+          "clean_worktree": true,
+          "git_status_porcelain": ""
+        },
+        "result": {
+          "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+          "clean_worktree": true,
+          "grid_environment": "lean",
+          "grid_revision": "1.0.0",
+          "toolchain": {
+            "lake": "5.0.0",
+            "lean": "4.36.0"
+          },
+          "action_wall_seconds": 3.451,
+          "cached_result": false,
+          "collection_returncode": 0,
+          "exit_code": 0,
+          "submission_wall_seconds": 4.089,
+          "problem": "unionfind_linkroots",
+          "source_sha256": "bea418c03166b4a2d67179924920beb45b5b698f299fd2ea10488770debda140",
+          "lean_version": "Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+          "mathlib_version": "v4.36.0",
+          "returncode": 0,
+          "stdout": "algoveri_data/unionfind_linkroots/lean_spec.lean:25:5: warning: Variable name `h` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\nalgoveri_data/unionfind_linkroots/lean_spec.lean:45:22: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead\n\nHint: Replace the deprecated name:\n  d\u0335i\u0335f\u0335_\u0335p\u0335o\u0335s\u0335d\u0332i\u0332t\u0332e\u0332_\u0332e\u0332q\u0332_\u0332l\u0332e\u0332f\u0332t\u0332\nalgoveri_data/unionfind_linkroots/lean_spec.lean:45:35: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead\n\nHint: Replace the deprecated name:\n  d\u0335i\u0335f\u0335_\u0335p\u0335o\u0335s\u0335d\u0332i\u0332t\u0332e\u0332_\u0332e\u0332q\u0332_\u0332l\u0332e\u0332f\u0332t\u0332\nalgoveri_data/unionfind_linkroots/lean_spec.lean:32:5: warning: Variable name `h` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _h\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\nalgoveri_data/unionfind_linkroots/lean_spec.lean:63:4: warning: declaration uses `sorry`\nalgoveri_data/unionfind_linkroots/lean_spec.lean:88:8: warning: declaration uses `sorry`\n",
+          "stderr": "",
+          "status": "warnings",
+          "wall_seconds": 3.246
         }
       }
     ]
@@ -3403,6 +3563,17 @@
       "new_actions": 0,
       "newly_collected": 1,
       "cost_logged": true
+    },
+    {
+      "phase": "source-refresh",
+      "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+      "clean_worktree": true,
+      "git_status_porcelain": "",
+      "wall_seconds": 10.576,
+      "new_actions": 5,
+      "newly_collected": 5,
+      "cost_logged": true,
+      "cost_step": "issue-331:baseline-refresh"
     }
   ],
   "smoke": {
@@ -4314,6 +4485,178 @@
       },
       "changed": [
         "ternarysearchtree_search"
+      ]
+    },
+    {
+      "before": {
+        "ac_automata": "f9c1192174c86dd93b3072d8372195481d2b1a21ced132c9808ffed6d85146ff",
+        "bellman_ford": "4373ce362d82e10d0f79928c1f9e40de6a2bddd12897d6a7e091547a7c689eb6",
+        "bfs": "fc06c4031c12397b153c743350cc225bab7aec653a4a635e357880c0a73b6a16",
+        "binary_search": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "bipartite_check": "daa6b150360675e6a4baef98cbf574e1e9a0d407a58ae4b282ffafe9e81b14af",
+        "bracket_matching": "37fa6ec41a102607902160ed2de0a8a8e440e01a498d177ed47400c2a83e7dfa",
+        "bst_delete": "c84086ce544335b2b2554b7f6d23fa1239204f3c5a4cbfbaa69194c1143df4cb",
+        "bst_insert": "933ee6e938d392522ce1f71ec25f2f0bfefd04051fa2797df3d242d38b63cd03",
+        "bst_search": "c1cc688257974889e89ce67f7b59d35e970c3c917a147b325fe3550133ce066b",
+        "bst_zig": "e8926a7e6e8af4e37b5d6c8dd9e5740dde7623e1b23a02e6ffb91b9851345d86",
+        "bst_zigzag": "99940c58299735f7b42241fa6f9c870a2df68af500d324ce8debf29742b18424",
+        "bst_zigzig": "037f4eab3c6087f824d79812c9dd30fb2e007bfd60e285a4ea60dd7402373bbd",
+        "bubble_sort": "04ebd78f2e3c4ab250baedc675551becc88ba2920b714e94bdf33719f152e617",
+        "coin_change": "ae0e31883b3b90c4afd3f59b44350a82731272910ffca4d29d3ae59064cbd883",
+        "cycle_detection": "262b28cbfe17543f8157de65c4e61324ba0978488f2b387e8b04dab161bc225f",
+        "dfs": "1a13f1f0afc11989cbd59928233c63d46dd2f1067d7e34ad27e6bb57669710c0",
+        "dijkstra": "2c5f812288b7f38488c20b468c317749882b87e3c99c209fbd6500abe7fa256b",
+        "discrete_logarithm": "f28e6e9239c47373a8b28616f930496a0e1fa5d49f98f9879961d69579148cf9",
+        "edmond_karp": "b0806fd9e5395cdc5c320e0750a09f0b4fd24a4976aa2e166a569468a2cea6ca",
+        "fast_exponential": "d22f61e0746004ca59cf022125ea1fcc3564bae748ce13767bf3cba7056f8494",
+        "gcd": "2aca949b1ad0ffe16e6f68b7cb4d9e1f397f0339afa7f218f705b4427f117376",
+        "house_robber": "53b8f423754f05f41aa808861d278de30e5203f8853d1bb2bf97acbbeedd84ba",
+        "insertion_sort": "538549844bfb180c4db06aa0e8f0ced03d681184408a661cee54718efd76fb19",
+        "integer_exponential": "af14960f989df54d7770db00531b9f4c8ec5cd76d9bf6647dbd3200958211590",
+        "jump_game": "99904f16d213f1c2968eaee1496e6977911646ce37f0fc777a6847ed40a4aa41",
+        "k_smallest": "225594783a6a4b02a7fbfb478f39bd590a2302d96f75d3d11c9d83b097afe7b6",
+        "kmp": "3768dcc06dc4504df5548bdd4939637db9e79c897fa4312fbe0057ed56c907d9",
+        "knapsack_01": "f2ac42412ef29fec035b895b49b74cbeb05a7b9b2cfd9bb428a864839f88da79",
+        "knapsack_unbounded": "707620f6b0765c9b317bb35705e0144f2251c3a1cd653c11170a0775dfde43f4",
+        "kruskal": "5d113897367eab13dcafd39f60958ee1b9214a9d84ea9e1722486def30fe9a70",
+        "lca": "a608141a22dcea341332096b73be83b8190ac802a2c59735ffa0afd0d6d47a32",
+        "linear_search": "ccda7338ecfeabfa913632bd1a078797a7a367e68eca466c70c9c919bdd7ac74",
+        "linearsys_gf2": "7d0b993a18b7905bea069bf41d4669a75fb4f84979bbc528748dd4264e002e0b",
+        "llrbt_delete": "ec39c981285f1dbe96d5cdb48d076907a627ca73f5ac96cb68a7a4f28eb92a8b",
+        "llrbt_flipcolor": "0bad2fb1362565ef2cf93489f121c3584e5464d3c50e55bbc0daa7c62657798f",
+        "llrbt_insert": "f10a8963ffa2188b25fde5dd97262970734fcec7cbd2f41ec4df705065efbd83",
+        "llrbt_rotateleft": "71d874237f0d30369ca870b35cf787a8276e6e3fd70a883e21e5503a641925cb",
+        "llrbt_rotateright": "1dc7a614cd5a2bbcf44ac28199dc771993d6d819e48cb77c0775095332fbddf8",
+        "longest_common_subsequence": "fadcc6d5ab7cd2325f50c55e74e20b4dc751856a0ba4cba81e0cf91fd987c6a7",
+        "longest_increasing_subsequence": "2d65fae2def583775c57c84a2cd63ebf72de265e7ba57275e37284a5c280fc2f",
+        "longest_palindrome_substring": "6044c929288ef470bb865b7a6822203340994cc8fbf45c9016ae5d654c577f08",
+        "matrix_multiplication": "e0932fabca087b9262dd618f6d18917028fca1cd23cd4f9fa5f663bb769eb795",
+        "max_matching": "d6695c97be4acfb0a3118e02756f4c81da3886f49718a112ed1a41226c2f1894",
+        "maxheap_popmax": "7a019d9a920cc7a5a9374a9f24b22036954f15f231a9293b3809a2151e551339",
+        "maxheap_push": "c57fe65a093ff5a58a1612366ef4560337bd433e242a9dbd29f7c50ed99eaa1d",
+        "maximum_subarray_sum": "b4056ad3abdb1ea9184411d43c884f2da2369c1d06f676f1f77f0983c46aa25e",
+        "merge_sort": "7affc4763d8a4e39787bb28447523f364e0cd3b5898dcc3d4de0c4daf138da4a",
+        "polymul_karatsuba": "78fb8cc0d383bf4bb81983315278f9ce88b83abef4fb198126e9b4a09be2f923",
+        "polymul_naive": "73e72bc462dfdce82862f0dbc83e5115471ea8555085514e7af7f211efd24827",
+        "prim": "2105e8569106fb9b9e6d434853e95d997de6b2dcaabf8aaf743efe0815fae649",
+        "push_relabel": "b0806fd9e5395cdc5c320e0750a09f0b4fd24a4976aa2e166a569468a2cea6ca",
+        "queue_dequeue": "19ed87f560e2edc2d05dcba395be7425c426b9fd26397b0eaa400634fb979126",
+        "queue_enqueue": "edf4b33c3792afa89fdc8b51ba60d220d3c471b4d521cab6c77c7e827bc680e9",
+        "quick_sort": "e8c8ca674fa3f74eff14d4068f20827f08f148f39d9e3b4e031f62c552650d4c",
+        "ringbuffer_dequeue": "ec9f8d1b08e30f5fd16f71c6de945f9c628e70c20922de46aae9738d06f45352",
+        "ringbuffer_enqueue": "c06b578bd44017cb768e7884badcaacf6cacfbcbc84cd03857fbef7a70ed0ba2",
+        "rod_cutting": "d4c751b6ac41f0a7b83748d423dccee6e68d31b6d3b0baf75301414acfc48556",
+        "scc_tarjan": "45b6638df7acf20f36222448dc721441211e83baa4b8e063d50baab0b7d96c7b",
+        "segmenttree_build": "dc39a880a5c71bb28bb66913999c4559937e107d58316c003cbe0e0ce4fd2d05",
+        "segmenttree_modify": "c97c97aa0fad2fc4549e80c76fcd2c6943c9b18d056e8df7692ddef1f422c539",
+        "segmenttree_query": "0736456ccca83eedb3e3ac5d55b58daddfbff3a6f16bed489ce89e4f9e4c51ab",
+        "sieve_method": "82d564e0d482c8cb03e1faddd3014fabd8c55c2d81db0857302acc0f03145eeb",
+        "splaytree_splay": "3d78eb5cd92b0b783e26bc3b5eae267019b80844c919144a3688e6a0d8720665",
+        "stack_pop": "58fc5190b1c6dd528a2d18b60119c06cce52ba29f3524221bdcb67087aac6d3c",
+        "stack_push": "8de0bdf0878f77344bd11348fe4a853a54a21721023f735781ad83c36bb6407a",
+        "string_search_naive": "129b6b56a6a837aa2aa4753d7533df7db2d1e3f6f6c6d5d4be2385bcfc3e87d2",
+        "ternarysearchtree_delete": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+        "ternarysearchtree_insert": "a162590930102c840fc64ba3665d0a9b00da7407caa162d45fba3dfd9f067608",
+        "ternarysearchtree_search": "8ba3639897ee45b524dfca0646e91801476c88d724cc9a8b6ecc3a3fde05e2e6",
+        "topological_sort": "0e5f56922b7920e99bc35e6a2c4a88bcda5700e543e6cade070653638e8d4b0b",
+        "trial_division_naive": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
+        "trial_division_optimized": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
+        "trie_delete": "7232b6e21ed3648b3afa5244905a5581a38b989e13627d766d295bc09a4b1e42",
+        "trie_insert": "109c41b25237a97d2c39a144de84323c5b3be164b5fb99bab003a244cccd098d",
+        "trie_search": "eed45adecf0488f184b2c6b359e8b320a845dce50ecd6e104d4b00362dd65b57",
+        "unionfind_find": "8d41a08146744f2a360e390b91f504c3a2f7c39ca85afeb2467afd84d0c651c6",
+        "unionfind_linkroots": "177b8561f5124c18ecef7f0648011cc03cddc03295128e74db45608c0537ddd3"
+      },
+      "after": {
+        "ac_automata": "f9c1192174c86dd93b3072d8372195481d2b1a21ced132c9808ffed6d85146ff",
+        "bellman_ford": "4373ce362d82e10d0f79928c1f9e40de6a2bddd12897d6a7e091547a7c689eb6",
+        "bfs": "fc06c4031c12397b153c743350cc225bab7aec653a4a635e357880c0a73b6a16",
+        "binary_search": "446d02be5c380c4a3e37d9ae87f0ad42dbfabd00da468a3ec1dd1a48d8a5e4d5",
+        "bipartite_check": "daa6b150360675e6a4baef98cbf574e1e9a0d407a58ae4b282ffafe9e81b14af",
+        "bracket_matching": "37fa6ec41a102607902160ed2de0a8a8e440e01a498d177ed47400c2a83e7dfa",
+        "bst_delete": "c84086ce544335b2b2554b7f6d23fa1239204f3c5a4cbfbaa69194c1143df4cb",
+        "bst_insert": "933ee6e938d392522ce1f71ec25f2f0bfefd04051fa2797df3d242d38b63cd03",
+        "bst_search": "c1cc688257974889e89ce67f7b59d35e970c3c917a147b325fe3550133ce066b",
+        "bst_zig": "e8926a7e6e8af4e37b5d6c8dd9e5740dde7623e1b23a02e6ffb91b9851345d86",
+        "bst_zigzag": "99940c58299735f7b42241fa6f9c870a2df68af500d324ce8debf29742b18424",
+        "bst_zigzig": "037f4eab3c6087f824d79812c9dd30fb2e007bfd60e285a4ea60dd7402373bbd",
+        "bubble_sort": "04ebd78f2e3c4ab250baedc675551becc88ba2920b714e94bdf33719f152e617",
+        "coin_change": "ae0e31883b3b90c4afd3f59b44350a82731272910ffca4d29d3ae59064cbd883",
+        "cycle_detection": "262b28cbfe17543f8157de65c4e61324ba0978488f2b387e8b04dab161bc225f",
+        "dfs": "1a13f1f0afc11989cbd59928233c63d46dd2f1067d7e34ad27e6bb57669710c0",
+        "dijkstra": "2c5f812288b7f38488c20b468c317749882b87e3c99c209fbd6500abe7fa256b",
+        "discrete_logarithm": "f28e6e9239c47373a8b28616f930496a0e1fa5d49f98f9879961d69579148cf9",
+        "edmond_karp": "b0806fd9e5395cdc5c320e0750a09f0b4fd24a4976aa2e166a569468a2cea6ca",
+        "fast_exponential": "d22f61e0746004ca59cf022125ea1fcc3564bae748ce13767bf3cba7056f8494",
+        "gcd": "2aca949b1ad0ffe16e6f68b7cb4d9e1f397f0339afa7f218f705b4427f117376",
+        "house_robber": "53b8f423754f05f41aa808861d278de30e5203f8853d1bb2bf97acbbeedd84ba",
+        "insertion_sort": "538549844bfb180c4db06aa0e8f0ced03d681184408a661cee54718efd76fb19",
+        "integer_exponential": "af14960f989df54d7770db00531b9f4c8ec5cd76d9bf6647dbd3200958211590",
+        "jump_game": "99904f16d213f1c2968eaee1496e6977911646ce37f0fc777a6847ed40a4aa41",
+        "k_smallest": "225594783a6a4b02a7fbfb478f39bd590a2302d96f75d3d11c9d83b097afe7b6",
+        "kmp": "3768dcc06dc4504df5548bdd4939637db9e79c897fa4312fbe0057ed56c907d9",
+        "knapsack_01": "f2ac42412ef29fec035b895b49b74cbeb05a7b9b2cfd9bb428a864839f88da79",
+        "knapsack_unbounded": "707620f6b0765c9b317bb35705e0144f2251c3a1cd653c11170a0775dfde43f4",
+        "kruskal": "5d113897367eab13dcafd39f60958ee1b9214a9d84ea9e1722486def30fe9a70",
+        "lca": "a608141a22dcea341332096b73be83b8190ac802a2c59735ffa0afd0d6d47a32",
+        "linear_search": "ccda7338ecfeabfa913632bd1a078797a7a367e68eca466c70c9c919bdd7ac74",
+        "linearsys_gf2": "7d0b993a18b7905bea069bf41d4669a75fb4f84979bbc528748dd4264e002e0b",
+        "llrbt_delete": "ec39c981285f1dbe96d5cdb48d076907a627ca73f5ac96cb68a7a4f28eb92a8b",
+        "llrbt_flipcolor": "0bad2fb1362565ef2cf93489f121c3584e5464d3c50e55bbc0daa7c62657798f",
+        "llrbt_insert": "f10a8963ffa2188b25fde5dd97262970734fcec7cbd2f41ec4df705065efbd83",
+        "llrbt_rotateleft": "71d874237f0d30369ca870b35cf787a8276e6e3fd70a883e21e5503a641925cb",
+        "llrbt_rotateright": "1dc7a614cd5a2bbcf44ac28199dc771993d6d819e48cb77c0775095332fbddf8",
+        "longest_common_subsequence": "fadcc6d5ab7cd2325f50c55e74e20b4dc751856a0ba4cba81e0cf91fd987c6a7",
+        "longest_increasing_subsequence": "2d65fae2def583775c57c84a2cd63ebf72de265e7ba57275e37284a5c280fc2f",
+        "longest_palindrome_substring": "6044c929288ef470bb865b7a6822203340994cc8fbf45c9016ae5d654c577f08",
+        "matrix_multiplication": "e0932fabca087b9262dd618f6d18917028fca1cd23cd4f9fa5f663bb769eb795",
+        "max_matching": "d6695c97be4acfb0a3118e02756f4c81da3886f49718a112ed1a41226c2f1894",
+        "maxheap_popmax": "7a019d9a920cc7a5a9374a9f24b22036954f15f231a9293b3809a2151e551339",
+        "maxheap_push": "c57fe65a093ff5a58a1612366ef4560337bd433e242a9dbd29f7c50ed99eaa1d",
+        "maximum_subarray_sum": "b4056ad3abdb1ea9184411d43c884f2da2369c1d06f676f1f77f0983c46aa25e",
+        "merge_sort": "7affc4763d8a4e39787bb28447523f364e0cd3b5898dcc3d4de0c4daf138da4a",
+        "polymul_karatsuba": "78fb8cc0d383bf4bb81983315278f9ce88b83abef4fb198126e9b4a09be2f923",
+        "polymul_naive": "73e72bc462dfdce82862f0dbc83e5115471ea8555085514e7af7f211efd24827",
+        "prim": "2105e8569106fb9b9e6d434853e95d997de6b2dcaabf8aaf743efe0815fae649",
+        "push_relabel": "b0806fd9e5395cdc5c320e0750a09f0b4fd24a4976aa2e166a569468a2cea6ca",
+        "queue_dequeue": "19ed87f560e2edc2d05dcba395be7425c426b9fd26397b0eaa400634fb979126",
+        "queue_enqueue": "edf4b33c3792afa89fdc8b51ba60d220d3c471b4d521cab6c77c7e827bc680e9",
+        "quick_sort": "e8c8ca674fa3f74eff14d4068f20827f08f148f39d9e3b4e031f62c552650d4c",
+        "ringbuffer_dequeue": "ec9f8d1b08e30f5fd16f71c6de945f9c628e70c20922de46aae9738d06f45352",
+        "ringbuffer_enqueue": "c06b578bd44017cb768e7884badcaacf6cacfbcbc84cd03857fbef7a70ed0ba2",
+        "rod_cutting": "d4c751b6ac41f0a7b83748d423dccee6e68d31b6d3b0baf75301414acfc48556",
+        "scc_tarjan": "45b6638df7acf20f36222448dc721441211e83baa4b8e063d50baab0b7d96c7b",
+        "segmenttree_build": "dc39a880a5c71bb28bb66913999c4559937e107d58316c003cbe0e0ce4fd2d05",
+        "segmenttree_modify": "c97c97aa0fad2fc4549e80c76fcd2c6943c9b18d056e8df7692ddef1f422c539",
+        "segmenttree_query": "0736456ccca83eedb3e3ac5d55b58daddfbff3a6f16bed489ce89e4f9e4c51ab",
+        "sieve_method": "82d564e0d482c8cb03e1faddd3014fabd8c55c2d81db0857302acc0f03145eeb",
+        "splaytree_splay": "3d78eb5cd92b0b783e26bc3b5eae267019b80844c919144a3688e6a0d8720665",
+        "stack_pop": "58fc5190b1c6dd528a2d18b60119c06cce52ba29f3524221bdcb67087aac6d3c",
+        "stack_push": "8de0bdf0878f77344bd11348fe4a853a54a21721023f735781ad83c36bb6407a",
+        "string_search_naive": "129b6b56a6a837aa2aa4753d7533df7db2d1e3f6f6c6d5d4be2385bcfc3e87d2",
+        "ternarysearchtree_delete": "7d2731a3254f1917a98708084c6928ae3361106d0c96840a4963fa8760f9480f",
+        "ternarysearchtree_insert": "a162590930102c840fc64ba3665d0a9b00da7407caa162d45fba3dfd9f067608",
+        "ternarysearchtree_search": "8ba3639897ee45b524dfca0646e91801476c88d724cc9a8b6ecc3a3fde05e2e6",
+        "topological_sort": "0e5f56922b7920e99bc35e6a2c4a88bcda5700e543e6cade070653638e8d4b0b",
+        "trial_division_naive": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
+        "trial_division_optimized": "9f7e3a38fd3d81b79e62f0e0286753f4cfebfb557e33b0f88f5dd724ce0036cb",
+        "trie_delete": "ea2e036a52af3f67c0e67e45ee03ff6dedc0b510034729b819c1f0fd816df004",
+        "trie_insert": "bf06d40fd78ef9d4a9d44c11c5d7342c5c014be5549d79829299b3fea0923128",
+        "trie_search": "6bf6bf9cc6ea73fb37366799514d5d0bbec723662d6639dfc19b0049036e05a0",
+        "unionfind_find": "924683dbad8bc86e2718c747a0a255b977d201777f468fa80175891659aa243f",
+        "unionfind_linkroots": "bea418c03166b4a2d67179924920beb45b5b698f299fd2ea10488770debda140"
+      },
+      "submission": {
+        "head_sha": "4605ff8a675d1256da32814e8a0de356d4028ae5",
+        "clean_worktree": true,
+        "git_status_porcelain": ""
+      },
+      "changed": [
+        "trie_search",
+        "unionfind_linkroots",
+        "trie_delete",
+        "trie_insert",
+        "unionfind_find"
       ]
     }
   ],

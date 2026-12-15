@@ -3,7 +3,7 @@
 Latest results: 77/77 elaborate successfully. sorry_only=37, warnings=40.
 Grid environment selector: `lean@1`; Lean/Mathlib: `v4.36.0`.
 Recorded environment resolutions: `lean` revision `1.0.0`.
-One unpinned action per original, 1 vCPU. Historical baseline actions use 120 s action limits; source-refresh actions use the confirmed 300 s limit. The worker Lean limit is 90 s.
+One action per original, 1 vCPU. Recorded action limits are 120 or 300 s; Lean limit 90 s.
 Wall seconds measure Lean elaboration, or the action when the worker cannot return a measurement.
 Action seconds include worker startup and version checks.
 `sorry_only` means only sorry warnings; `warnings` means successful elaboration with other diagnostics.
@@ -92,11 +92,11 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 | topological_sort | sorry_only | 2.184 | 2.306 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | trial_division_naive | warnings | 1.334 | 1.417 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
 | trial_division_optimized | warnings | 1.291 | 1.361 | 8178084d700097cfe5f8f295dd590010e5e373ba | True |
-| trie_delete | sorry_only | 4.494 | 4.691 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
-| trie_insert | sorry_only | 4.54 | 4.937 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
-| trie_search | sorry_only | 4.14 | 4.57 | 0dcefe33527fe190c4f5327564435220ad84f3c7 | True |
-| unionfind_find | warnings | 1.343 | 1.517 | f0e8162317f1d233ab4db73b108f16024c7197a1 | True |
-| unionfind_linkroots | warnings | 1.432 | 1.506 | f0e8162317f1d233ab4db73b108f16024c7197a1 | True |
+| trie_delete | sorry_only | 2.895 | 3.03 | 4605ff8a675d1256da32814e8a0de356d4028ae5 | True |
+| trie_insert | sorry_only | 2.787 | 2.894 | 4605ff8a675d1256da32814e8a0de356d4028ae5 | True |
+| trie_search | sorry_only | 3.996 | 4.129 | 4605ff8a675d1256da32814e8a0de356d4028ae5 | True |
+| unionfind_find | warnings | 2.177 | 2.377 | 4605ff8a675d1256da32814e8a0de356d4028ae5 | True |
+| unionfind_linkroots | warnings | 3.246 | 3.451 | 4605ff8a675d1256da32814e8a0de356d4028ae5 | True |
 
 ## Run wall times
 
@@ -116,6 +116,7 @@ Temporary-copy diagnostic line numbers include the inserted prelude.
 - batch: 0.997 s; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; submitted 0; collected 9; cost logged: under ten seconds.
 - source-refresh-submit: 1.017 s; head `f5aba2005b3fe738e70e747f16e48a501e4d049e`; clean `True`; submitted 1; collected 0; cost logged: under ten seconds.
 - batch: 48.856 s; head `f5aba2005b3fe738e70e747f16e48a501e4d049e`; clean `True`; submitted 0; collected 1; cost logged: True.
+- source-refresh: 10.576 s; head `4605ff8a675d1256da32814e8a0de356d4028ae5`; clean `True`; submitted 5; collected 5; cost logged: True.
 
 ## Regression checks
 
@@ -174,6 +175,7 @@ OK
 - `lean-baseline-batch`: 79.684 s.
 - `lean-baseline-source-refresh-submit`: 13.855 s.
 - `lean-baseline-batch`: 48.856 s.
+- `issue-331:baseline-refresh`: 10.576 s.
 - `lean-baseline-action:ac_automata`, attempt 1: 22.836 s.
 - `lean-baseline-action:bracket_matching`, attempt 1: 21.06 s.
 - `lean-baseline-action:bst_insert`, attempt 1: 19.255 s.
@@ -1278,6 +1280,11 @@ Prelude: none.
 Job `job-ab794aa3-d898-441c-8082-702ba81900e2`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 4.494 s; action 4.691 s.
 Prelude: none.
 
+## trie_delete: attempt 3
+
+Job `job-61c47efd-98f7-48ab-8eb6-895d4f01c83f`; status `sorry_only`; head `4605ff8a675d1256da32814e8a0de356d4028ae5`; clean `True`; wall 2.895 s; action 3.03 s.
+Prelude: none.
+
 ## trie_insert: attempt 1
 
 Job `job-ff3f6f4c-975f-4e0d-8045-a3e1c3aa6efa`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 2.215 s; action 2.341 s.
@@ -1288,6 +1295,11 @@ Prelude: none.
 Job `job-e945de4e-e4ba-45a7-bc7d-b1c75f48d689`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 4.54 s; action 4.937 s.
 Prelude: none.
 
+## trie_insert: attempt 3
+
+Job `job-e640254a-dd78-4de9-867d-462c22912eec`; status `sorry_only`; head `4605ff8a675d1256da32814e8a0de356d4028ae5`; clean `True`; wall 2.787 s; action 2.894 s.
+Prelude: none.
+
 ## trie_search: attempt 1
 
 Job `job-fe0e0246-3000-435e-b2bb-49bfac6b11e0`; status `sorry_only`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 1.458 s; action 1.545 s.
@@ -1296,6 +1308,11 @@ Prelude: none.
 ## trie_search: attempt 2
 
 Job `job-9a401246-ac9c-4f7d-b717-ec1742dbcf5b`; status `sorry_only`; head `0dcefe33527fe190c4f5327564435220ad84f3c7`; clean `True`; wall 4.14 s; action 4.57 s.
+Prelude: none.
+
+## trie_search: attempt 3
+
+Job `job-9cc2d26a-d803-46ae-bcea-68d5967d2616`; status `sorry_only`; head `4605ff8a675d1256da32814e8a0de356d4028ae5`; clean `True`; wall 3.996 s; action 4.129 s.
 Prelude: none.
 
 ## unionfind_find: attempt 1
@@ -1350,6 +1367,42 @@ Note: This linter can be disabled with `set_option linter.unusedVariables false`
 algoveri_data/unionfind_find/lean_spec.lean:83:8: warning: declaration uses `sorry`
 ```
 
+## unionfind_find: attempt 3
+
+Job `job-2e0e48cc-e18e-4196-baf6-4028302f44d4`; status `warnings`; head `4605ff8a675d1256da32814e8a0de356d4028ae5`; clean `True`; wall 2.177 s; action 2.377 s.
+Prelude: none.
+
+```text
+algoveri_data/unionfind_find/lean_spec.lean:23:5: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_find/lean_spec.lean:42:22: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+algoveri_data/unionfind_find/lean_spec.lean:42:35: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+algoveri_data/unionfind_find/lean_spec.lean:29:5: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_find/lean_spec.lean:56:4: warning: declaration uses `sorry`
+algoveri_data/unionfind_find/lean_spec.lean:65:5: warning: Variable name `pre` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _pre
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_find/lean_spec.lean:83:8: warning: declaration uses `sorry`
+```
+
 ## unionfind_linkroots: attempt 1
 
 Job `job-85a88a95-39fb-406a-8641-430a6fa31f14`; status `warnings`; head `8178084d700097cfe5f8f295dd590010e5e373ba`; clean `True`; wall 2.617 s; action 2.749 s.
@@ -1380,6 +1433,36 @@ Hint: The binding can be removed (if unused) or named `_` (if used implicitly). 
   [apply] _h
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_linkroots/lean_spec.lean:32:5: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_linkroots/lean_spec.lean:63:4: warning: declaration uses `sorry`
+algoveri_data/unionfind_linkroots/lean_spec.lean:88:8: warning: declaration uses `sorry`
+```
+
+## unionfind_linkroots: attempt 3
+
+Job `job-90b5fede-3f25-4a56-a60e-e5a39346e601`; status `warnings`; head `4605ff8a675d1256da32814e8a0de356d4028ae5`; clean `True`; wall 3.246 s; action 3.451 s.
+Prelude: none.
+
+```text
+algoveri_data/unionfind_linkroots/lean_spec.lean:25:5: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+algoveri_data/unionfind_linkroots/lean_spec.lean:45:22: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+algoveri_data/unionfind_linkroots/lean_spec.lean:45:35: warning: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
 algoveri_data/unionfind_linkroots/lean_spec.lean:32:5: warning: Variable name `h` is not explicitly referenced.
 
 Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
