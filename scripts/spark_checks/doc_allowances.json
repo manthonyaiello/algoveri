@@ -1,0 +1,58 @@
+[
+  {
+    "problem": "binary_search",
+    "unit": "binary_search.ads",
+    "entity": "is_sorted",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 treats quantified expression binders as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "dijkstra",
+    "unit": "dijkstra.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 treats quantified expression binders as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "dijkstra",
+    "unit": "dijkstra.ads",
+    "entity": "has_edge",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 treats quantified expression binders as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "dijkstra",
+    "unit": "dijkstra.ads",
+    "entity": "connected",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 treats quantified expression binders as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "dijkstra",
+    "unit": "dijkstra.ads",
+    "entity": "is_path",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 treats quantified expression binders as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "dijkstra",
+    "unit": "dijkstra.ads",
+    "entity": "weights_non_negative",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 treats quantified expression binders as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "dijkstra",
+    "unit": "dijkstra.ads",
+    "entity": "weights_and_size_bounded",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 treats quantified expression binders as callable names and crashes while extracting trailing comments."
+  },
+  {
+    "problem": "llrbt_delete",
+    "unit": "llrbt_delete.ads",
+    "entity": "is_bst",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 treats quantified expression binders as callable names and crashes while extracting trailing comments."
+  }
+]

@@ -17,10 +17,16 @@ package Llrbt_Delete with SPARK_Mode is
      (if Sets.Contains (S, Value) then S else Sets.Add (S, Value))
      with Ghost => SPARKlib_Full;
    --  Return S with Value included, preserving existing membership.
+   --  @param S Input set of stored values.
+   --  @param Value Element whose membership is selected.
+   --  @return A set containing Value and every element of S.
    function Exclude (S : Sets.Set; Value : U64) return Sets.Set is
      (if Sets.Contains (S, Value) then Sets.Remove (S, Value) else S)
      with Ghost => SPARKlib_Full;
    --  Return S with Value removed.
+   --  @param S Input set of stored values.
+   --  @param Value Element whose membership is selected.
+   --  @return A set containing precisely the elements of S unequal to Value.
    type Node;
    --  A tree node completed by its owned children below.
    type Tree is access Node;
@@ -41,6 +47,8 @@ package Llrbt_Delete with SPARK_Mode is
       else Include (Sets.Union (Values (T.Left), Values (T.Right)), T.Val))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return the mathematical set of values in T; empty for null.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return The distinct stored values, or the empty set for null.
    function Is_Bst (T : access constant Node) return Boolean is
      (T = null or else
         ((for all X of Values (T.Left) => X < T.Val)
@@ -49,6 +57,8 @@ package Llrbt_Delete with SPARK_Mode is
          and then Is_Bst (T.Right)))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return whether every subtree satisfies strict BST ordering.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for strict subtree ordering, including the empty tree.
    function Black_Height (T : access constant Node) return Big_Integer is
      (if T = null then 1
       elsif Black_Height (T.Left) /= -1
@@ -61,10 +71,15 @@ package Llrbt_Delete with SPARK_Mode is
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return the number of black nodes on every path from T down to null,
    --  counting null as one, or -1 where two such paths differ.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Common black-node count including null, or -1 for unequal
+   --  counts.
    function Is_Red (T : access constant Node) return Boolean is
      (T /= null and then T.Is_Red)
      with Ghost => SPARKlib_Full;
    --  Return whether T is a red node; null is black.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for a nonnull red node; False for null.
    function Satisfies_Red_Props (T : access constant Node) return Boolean is
      (T = null or else
         (Satisfies_Red_Props (T.Left)
@@ -74,6 +89,8 @@ package Llrbt_Delete with SPARK_Mode is
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return whether no node of T has a red right child, or a red left
    --  child that itself has a red left child.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True when every subtree satisfies the red-link restrictions.
    function Is_Llrbt (T : access constant Node) return Boolean is
      (Is_Bst (T)
       and then Black_Height (T) /= -1
@@ -81,6 +98,8 @@ package Llrbt_Delete with SPARK_Mode is
      with Ghost => SPARKlib_Full;
    --  Return whether T is a left-leaning red-black tree. The root may be
    --  red or black.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True when ordering, black height and red-link restrictions hold.
    --  </preamble>
 
    --  <helpers>
@@ -96,11 +115,10 @@ package Llrbt_Delete with SPARK_Mode is
          and then Is_Llrbt (T);
    --  Replace T with a left-leaning red-black tree containing exactly its
    --  old values other than Value.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param Value Value to remove from the tree.
    --  </spec>
 end Llrbt_Delete;
-
-with Ada.Unchecked_Deallocation;
-
 package body Llrbt_Delete with SPARK_Mode is
    --  <code>
    procedure Delete (T : in out Tree; Value : U64) is
