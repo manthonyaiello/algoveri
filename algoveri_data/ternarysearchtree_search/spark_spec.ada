@@ -13,7 +13,8 @@ package Ternarysearchtree_Search with SPARK_Mode is
    package Keys is new SPARK.Containers.Functional.Infinite_Sequences
      (Element_Type => Byte, Use_Logical_Equality => True);
    --  Unbounded byte sequences with one-based mathematical indices.
-   package Bytes is new SPARK.Containers.Functional.Sets (Element_Type => Byte);
+   package Bytes is new SPARK.Containers.Functional.Sets (Element_Type =>
+     Byte);
    --  Sets of first characters represented by a subtree.
    type Node;
    --  A node completed by its owned children.
@@ -36,6 +37,9 @@ package Ternarysearchtree_Search with SPARK_Mode is
      (T /= null and then not T.Is_End and then T.Left = null
       and then T.Mid = null and then T.Right = null);
    --  Return whether a present node has no terminal marker or children.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for a present node without a terminal marker or children;
+   --  False for null.
    function Contains (T : access constant Node; Key : Keys.Sequence)
      return Boolean is
      (T /= null and then Keys.Length (Key) > 0 and then
@@ -45,16 +49,25 @@ package Ternarysearchtree_Search with SPARK_Mode is
          else Contains (T.Mid, Keys.Remove (Key, 1))))
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return membership in the optional view, excluding the empty key.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param Key Byte key to test; an empty key must give False.
+   --  @return True for a represented nonempty key; False for null or an empty
+   --  key.
    function Has_Key (T : access constant Node) return Boolean is
      (T /= null and then
         (T.Is_End or else Has_Key (T.Left) or else Has_Key (T.Mid)
          or else Has_Key (T.Right)))
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return whether a terminal marker occurs in T.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True when some node carries a terminal marker; False for null.
    function Include_Byte (S : Bytes.Set; C : Byte) return Bytes.Set is
      (if Bytes.Contains (S, C) then S else Bytes.Add (S, C))
      with Ghost;
    --  Return S with C included.
+   --  @param S Set of first bytes before C is included.
+   --  @param C First byte whose membership is included in S.
+   --  @return S with C present, retaining every other byte.
    function Heads (T : access constant Node) return Bytes.Set is
      (if T = null then Bytes.Empty_Set
       elsif T.Is_End or else Has_Key (T.Mid) then
@@ -62,6 +75,9 @@ package Ternarysearchtree_Search with SPARK_Mode is
       else Bytes.Union (Heads (T.Left), Heads (T.Right)))
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return the first characters of represented keys.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Distinct first bytes of represented keys, or the empty set for
+   --  null.
    function Well_Formed (T : access constant Node) return Boolean is
      (T = null or else
         (Well_Formed (T.Left) and then not Is_Empty (T.Left)
@@ -73,9 +89,15 @@ package Ternarysearchtree_Search with SPARK_Mode is
          and then Well_Formed (T.Mid) and then not Is_Empty (T.Mid)))
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return recursive validity, pruning and strict branch ordering.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for pruned children with strictly ordered alternative first
+   --  bytes.
    function Optional_Well_Formed (T : access constant Node) return Boolean is
      (Well_Formed (T) and then not Is_Empty (T)) with Ghost;
    --  Return whether T is absent or a valid nonempty node.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for null or a well-formed node with at least one
+   --  represented key.
    --  </preamble>
 
    --  <helpers>
@@ -84,16 +106,22 @@ package Ternarysearchtree_Search with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Search (T : access constant Node; Key : Keys.Sequence) return Boolean
+   function Search (T : access constant Node; Key : Keys.Sequence) return
+     Boolean
      with Pre => Optional_Well_Formed (T),
        Post => Search'Result = Contains (T, Key);
    --  Return whether Key belongs to the optional tree's view.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param Key Byte key to test; an empty key must give False.
+   --  @return True exactly when Key is represented; null and empty keys give
+   --  False.
    --  </spec>
 end Ternarysearchtree_Search;
 
 package body Ternarysearchtree_Search with SPARK_Mode is
    --  <code>
-   function Search (T : access constant Node; Key : Keys.Sequence) return Boolean is
+   function Search (T : access constant Node; Key : Keys.Sequence) return
+     Boolean is
    begin
       raise Program_Error;
       return False;

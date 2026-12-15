@@ -20,8 +20,13 @@ package Stack_Pop with SPARK_Mode is
    function View (Stack : Verifiable_Stack) return Sequences.Sequence is
      (Stack.Data);
    --  Return the stored sequence in bottom-to-top order.
+   --  @param Stack Stack whose last one-based sequence position is the logical
+   --  top.
+   --  @return Bottom-to-top sequence; its last element is the next one popped.
    function Is_Valid (Stack : Verifiable_Stack) return Boolean is (True);
    --  Return the unconditional validity predicate of a vector-backed stack.
+   --  @param Stack Ignored by this unconditional validity predicate.
+   --  @return True for every backing sequence, including an empty one.
    --  </preamble>
 
    --  <helpers>
@@ -39,6 +44,9 @@ package Stack_Pop with SPARK_Mode is
          and then View (Stack) = Sequences.Remove
            (View (Stack'Old), Sequences.Last (View (Stack'Old)));
    --  Remove the top of Stack and return the removed element in Value.
+   --  @param Stack Stack whose last one-based sequence position is the logical
+   --  top.
+   --  @param Value Old top element removed from the last logical position.
    --  </spec>
 end Stack_Pop;
 

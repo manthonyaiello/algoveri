@@ -12,11 +12,16 @@ package Trial_Division_Optimized with SPARK_Mode is
      (N mod D = 0)
      with Pre => D /= 0;
    --  Return whether D divides N.
+   --  @param D Nonzero candidate divisor, as required by Pre.
+   --  @param N Unsigned 64-bit candidate; zero and one are valid inputs.
+   --  @return True exactly when N has zero remainder upon division by D.
 
    function Is_Prime (N : U64) return Boolean is
      (N > 1 and then
         (for all D in U64 range 2 .. N - 1 => not Divides (D, N)));
    --  Return whether N exceeds one and has no proper divisor above one.
+   --  @param N Unsigned 64-bit candidate; zero and one are valid inputs.
+   --  @return True for prime integers; zero and one are rejected.
    --  </preamble>
 
    --  <helpers>
@@ -28,6 +33,9 @@ package Trial_Division_Optimized with SPARK_Mode is
    function Check_Prime (N : U64) return Boolean
      with Post => Check_Prime'Result = Is_Prime (N);
    --  Return whether N is prime.
+   --  @param N Unsigned 64-bit candidate; zero and one are valid inputs.
+   --  @return True exactly for prime inputs throughout the unsigned 64-bit
+   --  range.
    --  </spec>
 end Trial_Division_Optimized;
 

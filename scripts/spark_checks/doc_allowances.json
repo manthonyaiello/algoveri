@@ -656,5 +656,89 @@
     "entity": "is_bst",
     "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
     "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "string_search_naive",
+    "unit": "string_search_naive.ads",
+    "entity": "matches_at",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "ternarysearchtree_delete",
+    "unit": "ternarysearchtree_delete.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "ternarysearchtree_insert",
+    "unit": "ternarysearchtree_insert.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "ternarysearchtree_search",
+    "unit": "ternarysearchtree_search.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "topological_sort",
+    "unit": "topological_sort.ads",
+    "entity": "has_edge",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "topological_sort",
+    "unit": "topological_sort.ads",
+    "entity": "is_path",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "topological_sort",
+    "unit": "topological_sort.ads",
+    "entity": "is_topological_ordering",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "topological_sort",
+    "unit": "topological_sort.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "trial_division_naive",
+    "unit": "trial_division_naive.ads",
+    "entity": "is_prime",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "trial_division_optimized",
+    "unit": "trial_division_optimized.ads",
+    "entity": "is_prime",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "trie_delete",
+    "unit": "trie_delete.ads",
+    "entity": "is_empty",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
+  },
+  {
+    "problem": "trie_delete",
+    "unit": "trie_delete.ads",
+    "entity": "well_formed",
+    "diagnostic": "raised PROGRAM_ERROR : gnatdoc-comments-extractor-trailing.adb:843 explicit raise",
+    "reason": "GNATdoc 26.0.0 raises the trailing-extractor error on this declaration; source documentation is checked independently."
   }
 ]

@@ -19,8 +19,13 @@ package Stack_Push with SPARK_Mode is
    function View (Stack : Verifiable_Stack) return Sequences.Sequence is
      (Stack.Data);
    --  Return Stack's elements from bottom to top.
+   --  @param Stack Stack whose last one-based sequence position is the logical
+   --  top.
+   --  @return Bottom-to-top sequence; its last element is the next one popped.
    function Is_Valid (Stack : Verifiable_Stack) return Boolean is (True);
    --  Return whether Stack is valid; every backing sequence is valid.
+   --  @param Stack Ignored by this unconditional validity predicate.
+   --  @return True for every backing sequence, including an empty one.
    --  </preamble>
 
    --  <helpers>
@@ -36,6 +41,9 @@ package Stack_Push with SPARK_Mode is
        Post => Is_Valid (Stack)
          and then View (Stack) = Sequences.Add (View (Stack'Old), Value);
    --  Append Value at the top of Stack.
+   --  @param Stack Stack whose last one-based sequence position is the logical
+   --  top.
+   --  @param Value New top element appended after every existing element.
    --  </spec>
 end Stack_Push;
 
