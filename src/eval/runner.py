@@ -1,11 +1,4 @@
-"""High-level runner that loads problems and runs evaluations.
-
-This Runner focuses on Verus (Rust) evaluation for now. It reads the
-natural-language description from `verus_nl.txt` and the incomplete
-spec/implementation from `verus_spec.rs` inside a problem folder and
-uses `VerusEval` (which in turn uses the configured VerusVerifier)
-to run the multi-round evaluation loop.
-"""
+"""Load benchmark problems and run Verus, Dafny, Lean or SPARK evaluations."""
 from __future__ import annotations
 from pathlib import Path
 import sys
@@ -33,11 +26,7 @@ class Runner:
 
 
     def _read_problem_files(self, problem_dir: Path) -> Dict[str, str]:
-        """Read problem files according to `self.language`.
-
-        Currently supports 'verus' (expects `verus_nl.txt` and `verus_spec.rs`), 'dafny' (expects 'dafny_nl.txt' and `dafny_spec.dfy`).
-        Future languages should be added here.
-        """
+        """Read the selected language's natural-language description and template."""
         lang = self.language
         if lang.startswith("verus") or lang.startswith("rust"):
             nl_path = problem_dir / "verus_nl.txt"
@@ -68,7 +57,6 @@ class Runner:
             spec_path = problem_dir / "spark_spec.ada"
             return {"natural": nl_path.read_text(), "spec": spec_path.read_text()}
 
-        # Unknown language: raise for now
         raise NotImplementedError(f"Problem file reading not implemented for language: {self.language}")
 
     def run_problem(self, problem_dir: str, max_rounds: int = 5, num_passes: int = 1, model: str = "gemini-2.5-flash", system_prompt: str = "", debug: bool = False) -> Dict[str, Any]:
@@ -163,13 +151,7 @@ class Runner:
         return results
 
     def _make_evaluator(self, language: str, max_rounds: int) -> BaseEval:
-        """Factory that returns a BaseEval subclass instance for `language`.
-
-        Currently supports:
-          - 'verus' or 'rust' -> VerusEval
-
-        Raises NotImplementedError for Dafny/Lean until their evaluators are available.
-        """
+        """Construct the selected language's evaluator and configured verifier."""
         lang = (language or "").lower()
         if lang.startswith("verus") or lang.startswith("rust"):
             try:

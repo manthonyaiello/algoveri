@@ -17,6 +17,7 @@ From: ubuntu:24.04
     alr -n get --only sparklib=16.1.0
     mv gnatprove_16.1.0_* /opt/gnatprove
     mv sparklib_16.1.0_* /opt/sparklib
+    mkdir -p /opt/sparklib/sparklib_obj /opt/sparklib/sparklib_lib
     find /opt/alire/data -type d -name 'gnat_native_16.1.0_*' -exec ln -s '{}' /opt/gnat \;
     find /opt/alire/data -type d -name 'gprbuild_26.0.1_*' -exec ln -s '{}' /opt/gprbuild \;
     chmod -R a+rX /opt

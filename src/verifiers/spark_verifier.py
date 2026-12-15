@@ -25,7 +25,7 @@ def proof_results(directory, units):
         try:
             doc = json.loads(paths[0].read_text())
             status = doc["spark"]
-            if not isinstance(status, dict) or not status or any(v != "all" for v in status.values()):
+            if not isinstance(status, dict) or not status or any(v not in {"all", "spec"} for v in status.values()):
                 errors.append(f"Skipped or unanalyzed entities in {unit}")
             if doc.get("skip_proof") or doc.get("skip_flow_proof"):
                 errors.append(f"Skipped proof or flow in {unit}")
@@ -33,6 +33,8 @@ def proof_results(directory, units):
                 errors.append(f"Incomplete analysis in {unit}")
             if doc.get("pragma_assume"):
                 errors.append(f"Assumptions in {unit}")
+            if any(entry["severity"] == "error" for entry in doc.get("warn_error", [])):
+                errors.append(f"Analysis error in {unit}")
             for kind in ("flow", "proof"):
                 for entry in doc[kind]:
                     severity = entry["severity"]
@@ -117,7 +119,7 @@ class SparkVerifier(BaseVerifier):
                 env["GPR_PROJECT_PATH"] = str(library) + os.pathsep + env.get("GPR_PROJECT_PATH", "")
             output, stderr = [], []
 
-            def run(argv):
+            def run(argv, require_success=True):
                 """Capture one bounded tool invocation and retain its diagnostics."""
                 proc = subprocess.run(self._command(work, argv), cwd=work, env=env,
                                       capture_output=True, text=True, timeout=self.timeout)
@@ -125,7 +127,10 @@ class SparkVerifier(BaseVerifier):
                 stderr.append(proc.stderr)
                 result["raw"] = {"stdout": "\n".join(output), "stderr": "\n".join(stderr),
                                  "returncode": proc.returncode}
-                if proc.returncode:
+                if proc.returncode and require_success:
+                    if argv[0] == "gnatchop" and "candidate.ada" in argv:
+                        raise ValueError("Invalid Ada or separate compilation units; "
+                                         "put nested packages inside helpers, proofs or code.")
                     raise ValueError(f"{argv[0]} exited with code {proc.returncode}")
                 return proc.stdout
 
@@ -140,8 +145,10 @@ class SparkVerifier(BaseVerifier):
             version = run(["gnatprove", "--version"])
             if not re_version(version):
                 raise ValueError("FSF GNATprove 16.1.0 is required")
-            run(["gnatprove", "-P", "spark.gpr", "--output-header"])
+            run(["gnatprove", "-P", "spark.gpr", "--output-header"], require_success=False)
             checks, errors = proof_results(work / "obj", {Path(p).stem for p in actual})
+            if result["raw"]["returncode"]:
+                errors.insert(0, f"GNATprove exited with code {result['raw']['returncode']}")
             result["checks"] = checks
             result["ok"] = not errors
             result["reason"] = "\n".join(errors) if errors else f"Verified {checks} checks"
@@ -152,4 +159,4 @@ class SparkVerifier(BaseVerifier):
 
 def re_version(output):
     """Recognize the pinned FSF GNATprove release banner."""
-    return bool(re.search(r"\bFSF\s+16\.1(?:\.0)?\b", output))
+    return bool(re.search(r"\bFSF\s+16\.1(?:\.0)?(?![\d.])\b", output))

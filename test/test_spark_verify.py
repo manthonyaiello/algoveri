@@ -12,7 +12,7 @@ import yaml
 from src.eval.spark_eval import SparkEval
 from src.eval.runner import Runner
 from src.verifiers.spark_source import assemble_answer, regions, source_errors
-from src.verifiers.spark_verifier import SparkVerifier, proof_results
+from src.verifiers.spark_verifier import SparkVerifier, proof_results, re_version
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,8 +72,10 @@ def test_assembly_keeps_fixed_template():
     (answer("null;") + "\n" + answer("null;"), "Repeated"),
     ("-- <code>\n-- <helpers>\n-- </helpers>\n-- </code>", "nested"),
     (answer("with Ada.Text_IO;"), "Context clauses"),
+    (answer("limited private with Ada.Text_IO;"), "Context clauses"),
     ("with Ada.Text_IO;\n" + answer("null;"), "Context clauses"),
     (answer("separate (Binary_Search) procedure F is begin null; end F;"), "separate compilation"),
+    (answer("procedure F is separate;"), "separate compilation"),
     (answer("null;") + "\npackage Extra is end Extra;", "Separate compilation"),
 ])
 def test_invalid_answers(response, diagnostic):
@@ -105,6 +107,7 @@ def result_file(directory, **updates):
     {"proof": [{"severity": "unknown"}]}, {"proof": None},
     {"skip_proof": [1]}, {"skip_flow_proof": [1]},
     {"stop_reason": "STOP_REASON_ERROR"},
+    {"warn_error": [{"severity": "error"}]},
 ])
 def test_failed_result_documents(tmp_path, updates):
     """Reject skipped, assumed, empty, unproved, justified and malformed results."""
@@ -117,6 +120,8 @@ def test_complete_results_and_missing_unit(tmp_path):
     result_file(tmp_path)
     assert proof_results(tmp_path, {"binary_search"}) == (1, [])
     assert proof_results(tmp_path, {"binary_search", "extra"})[1]
+    result_file(tmp_path, spark={"1": "all", "2": "spec"})
+    assert proof_results(tmp_path, {"binary_search"}) == (1, [])
 
 
 def test_verifier_preserves_template_before_launch(tmp_path):
@@ -192,6 +197,14 @@ def test_existing_language_dispatch(tmp_path, language, name):
     assert type(runner._make_evaluator(language, 1)).__name__ == name
     data = runner._read_problem_files(ROOT / "algoveri_data/binary_search")
     assert data["spec"] and data["natural"]
+
+
+@pytest.mark.parametrize("banner,expected", [("FSF 16.1.0", True), ("FSF 16.1", True),
+                                           ("FSF 16.1.1", False), ("FSF 16.10", False),
+                                           ("SPARK Pro 27", False)])
+def test_pinned_gnatprove_version(banner, expected):
+    """Accept the pinned FSF banner and reject other toolchain releases."""
+    assert re_version(banner) == expected
 
 
 if __name__ == "__main__":

@@ -35,9 +35,9 @@ def regions(source):
 def check_fragment(source):
     """Reject context clauses and subunits in an editable template fragment."""
     text = mask_ada(source)
-    context = re.search(r"(?:\A|;)\s*(?:(?:limited|private)\s+)?with\s+"
+    context = re.search(r"(?:\A|;)\s*(?:(?:limited|private)\s+){0,2}with\s+"
                         r"[\w.]+(?:\s*,\s*[\w.]+)*\s*;", text, re.I)
-    if context or re.search(r"\bseparate\s*\(", text, re.I):
+    if context or re.search(r"\bseparate\b", text, re.I):
         raise ValueError("Context clauses and separate compilation units are forbidden; "
                          "put helper declarations and nested packages in helpers, "
                          "and their bodies in code.")
