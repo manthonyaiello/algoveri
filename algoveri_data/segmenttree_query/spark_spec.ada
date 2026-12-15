@@ -5,8 +5,7 @@ with SPARK.Containers.Functional.Maps;
 package Segmenttree_Query with SPARK_Mode is
    --  Maximum queries on an owned segment tree of unsigned 64-bit values.
 
-   --  Candidate acceptance requires every termination check to be proved.
-   --  Functions have an implicit Always_Terminates => True contract.
+   --  The query function terminates implicitly.
 
    --  <preamble>
    subtype U64 is Interfaces.Unsigned_64;
@@ -25,6 +24,10 @@ package Segmenttree_Query with SPARK_Mode is
          Maps.Remove (Right, Maps.Choose (Right))))
      with Subprogram_Variant => (Decreases => Maps.Length (Right));
    --  Return the left-biased union used by the internal-node view.
+   --  @param Left Map whose entries take precedence when both maps define a
+   --  key.
+   --  @param Right Map contributing keys absent from Left.
+   --  @return Union of the two key sets, with Left's value for a shared key.
    type Node;
    --  A node completed by its owned children below.
    type Tree is access Node;
@@ -49,6 +52,9 @@ package Segmenttree_Query with SPARK_Mode is
       else Merge (View (T.Left), View (T.Right)))
      with Subprogram_Variant => (Structural => T);
    --  Return the recursive leaf map, preferring the left child on overlap.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Leaf-index map, with left-subtree entries taking precedence on
+   --  overlap.
    function Is_Segment_Tree (T : access constant Node) return Boolean is
      (T /= null and then T.Low < T.High
       and then
@@ -63,14 +69,19 @@ package Segmenttree_Query with SPARK_Mode is
          else T.Left = null and then T.Right = null
            and then T.High - T.Low = 1)
       and then
-        (for all K of Maps.Iterate (View (T)) => K >= T.Low and then K < T.High)
+        (for all K of Maps.Iterate (View (T)) => K >= T.Low and then K <
+          T.High)
       and then
         (for all K in U64 range T.Low .. T.High - 1 =>
            Maps.Has_Key (View (T), K))
       and then
-        (for all K of Maps.Iterate (View (T)) => Maps.Get (View (T), K) <= T.Val))
+        (for all K of Maps.Iterate (View (T)) => Maps.Get (View (T), K) <=
+          T.Val))
      with Ghost, Subprogram_Variant => (Structural => T);
    --  Return whether the ranges, children, maxima and leaf map agree.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for a nonnull interval tree with consistent children and
+   --  stored maxima.
    --  </preamble>
 
    --  <helpers>
@@ -89,6 +100,11 @@ package Segmenttree_Query with SPARK_Mode is
          (for some K in U64 range QL .. QR - 1 =>
             Maps.Get (View (T), K) = Query'Result);
    --  Return the attained maximum of the leaf values in [QL, QR).
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param QL Inclusive lower query endpoint within the tree interval.
+   --  @param QR Exclusive upper query endpoint, strictly above QL.
+   --  @return A leaf value attained in [QL, QR) and at least every other value
+   --  there.
    --  </spec>
 end Segmenttree_Query;
 

@@ -7,6 +7,7 @@ generic
    --  The copyable stored element type.
 package Ringbuffer_Dequeue with SPARK_Mode is
    --  Removal of the oldest element from a circular buffer.
+   --  @formal Element_Type The stored element type.
 
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
@@ -30,22 +31,37 @@ package Ringbuffer_Dequeue with SPARK_Mode is
    --  Circular storage and its machine-sized metadata.
    function Is_Valid (Buffer : Ring_Buffer) return Boolean is
      (Buffer.Capacity > 0
-      and then Sequences.Length (Buffer.Data) = Sizes.To_Big_Integer (Buffer.Capacity)
+      and then Sequences.Length (Buffer.Data) = Sizes.To_Big_Integer
+        (Buffer.Capacity)
       and then Buffer.Len <= Buffer.Capacity
       and then Buffer.Head < Buffer.Capacity);
    --  Return whether the metadata describes the backing storage.
+   --  @param Buffer Backing sequence and metadata; logical position zero is
+   --  the oldest element.
+   --  @return True for positive matching capacity, bounded length and an
+   --  in-range head.
    function Circular_Index (Head, Offset, Capacity : Usize) return Usize is
      (if Offset >= Capacity - Head then Offset - (Capacity - Head)
       else Head + Offset)
      with Pre => Head < Capacity and then Offset < Capacity;
    --  Compute (Head + Offset) modulo Capacity without machine overflow.
-   function Element_At (Buffer : Ring_Buffer; Offset : Usize) return Element_Type
+   --  @param Head Zero-based backing position, strictly below Capacity.
+   --  @param Offset Zero-based offset; logical accesses require it below Len.
+   --  @param Capacity Positive backing length used as the circular modulus.
+   --  @return Zero-based remainder of Head + Offset modulo Capacity.
+   function Element_At (Buffer : Ring_Buffer; Offset : Usize) return
+     Element_Type
      is (Sequences.Get
            (Buffer.Data,
             Sizes.To_Big_Integer
               (Circular_Index (Buffer.Head, Offset, Buffer.Capacity)) + 1))
      with Pre => Is_Valid (Buffer) and then Offset < Buffer.Len;
    --  Return the element at the zero-based logical offset.
+   --  @param Buffer Backing sequence and metadata; logical position zero is
+   --  the oldest element.
+   --  @param Offset Zero-based offset; logical accesses require it below Len.
+   --  @return Stored element at logical position Offset, counting forward from
+   --  Head.
    --  </preamble>
 
    --  <helpers>
@@ -63,7 +79,11 @@ package Ringbuffer_Dequeue with SPARK_Mode is
          and then
            (for all I in Usize range 1 .. Buffer.Len =>
               Element_At (Buffer, I - 1) = Element_At (Buffer'Old, I));
-   --  Remove the oldest element into Value, leaving the logical suffix in Buffer.
+   --  Remove the oldest element into Value, leaving the logical suffix in
+   --  Buffer.
+   --  @param Buffer Backing sequence and metadata; logical position zero is
+   --  the oldest element.
+   --  @param Value Oldest logical element removed from the buffer.
    --  </spec>
 end Ringbuffer_Dequeue;
 
