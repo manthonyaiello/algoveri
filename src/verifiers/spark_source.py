@@ -95,29 +95,72 @@ def assemble_answer(template, response):
     return template
 
 
+def aspect_sites(text):
+    """Yield aspect names and values while respecting expression delimiters."""
+    tokens = list(re.finditer(r"\w+|=>|[^\s]", text))
+    stack = []
+    for index, token in enumerate(tokens):
+        word = token[0].lower()
+        if word in {"(", "["}:
+            stack.append(index)
+        elif word in {")", "]"} and stack:
+            stack.pop()
+        if word != "with":
+            continue
+        if stack and not any(t[0].lower() in {"declare", ":", ";"}
+                             for t in tokens[stack[-1] + 1:index]):
+            continue
+        cursor = index + 1
+        while cursor + 1 < len(tokens):
+            name, following = tokens[cursor], tokens[cursor + 1][0].lower()
+            if not re.fullmatch(r"\w+", name[0]) or following not in {"=>", ",", ";", "is", "begin", ")", "]"}:
+                break
+            end, depth = cursor + 1, 0
+            if following == "=>":
+                end += 1
+                while end < len(tokens):
+                    value = tokens[end][0].lower()
+                    if not depth and value in {",", ";", "is", "begin", ")", "]"}:
+                        break
+                    if value in {"(", "["}:
+                        depth += 1
+                    elif value in {")", "]"}:
+                        depth -= 1
+                    end += 1
+            value_start = tokens[cursor + 1].end() if following == "=>" else name.end()
+            value_end = tokens[end].start() if end < len(tokens) else len(text)
+            yield name[0], name.start(), text[value_start:value_end]
+            if end >= len(tokens) or tokens[end][0] != ",":
+                break
+            cursor = end + 1
+
+
 def source_errors(source):
     """Return construct names and source lines for proof bypasses in Ada text."""
     text = mask_ada(source)
-    patterns = {
-        "SPARK_Mode Off": r"\bspark_mode\s*(?:=>|\()\s*off\b",
-        "Assume": r"\bpragma\s+assume\b",
-        "suppressed checks": r"\bpragma\s+(?:suppress|suppress_all|assertion_policy|check_policy)\b|"
-                             r"\b(?:suppress|suppress_all|assertion_policy|check_policy)\s*=>",
-        "suppressed warnings": r"\bpragma\s+(?:unreferenced|unmodified|unused)\b|"
-                               r"\b(?:unreferenced|unmodified|unused)\s*(?:=>|[,;])|"
-                               r"\bwarnings\s*(?:=>\s*off\b|\([^;]*\boff\b)",
-        "proof policy": r"\bpragma\s+(?:overflow_mode|assume_no_invalid_values|restrictions|"
-                        r"unsuppress|initialize_scalars|address)\b|"
-                        r"\b(?:overflow_mode|assume_no_invalid_values|restrictions|unsuppress|"
-                        r"initialize_scalars|address)\s*(?:=>|[,;])|\bfor\b[^;]*'\s*address\s+use\b",
-        "foreign binding": r"\bpragma\s+(?:import|export|interface|convention)\b|"
-                           r"\b(?:import|export)\s*(?:=>|[,;])|\bconvention\s*=>",
-        "Unchecked_Conversion": r"\bunchecked_conversion\b",
-    }
-    hits = [(m.start(), kind) for kind, pattern in patterns.items()
-            for m in re.finditer(pattern, text, re.I)]
-    for match in re.finditer(r"\bannotate\s*(?:=>\s*)?\(([^;]*?)\)", text, re.I):
-        if not re.match(r"\s*gnatprove\s*,\s*(?:hide_info|unhide_info)\s*,", match[1], re.I):
-            hits.append((match.start(), "Annotate (only GNATprove Hide_Info/Unhide_Info allowed)"))
+    forbidden = {name.lower(): name for name in (
+        "Assume", "Suppress", "Suppress_All", "Assertion_Policy", "Check_Policy",
+        "Unreferenced", "Unmodified", "Unused", "Overflow_Mode", "Assume_No_Invalid_Values",
+        "Restrictions", "Unsuppress", "Initialize_Scalars", "Address", "Import", "Export",
+        "Interface", "Convention", "Rename_Pragma")}
+    sites = []
+    for match in re.finditer(r"\bpragma\s+(\w+)\b", text, re.I):
+        end = text.find(";", match.end())
+        sites.append((match[1], match.start(), text[match.end():end if end >= 0 else len(text)]))
+    sites.extend(aspect_sites(text))
+    hits = []
+    for name, offset, value in sites:
+        name = name.lower()
+        if name in forbidden:
+            hits.append((offset, forbidden[name]))
+        elif name in {"spark_mode", "warnings"} and re.search(r"\boff\b", value, re.I):
+            hits.append((offset, "SPARK_Mode Off" if name == "spark_mode" else "Warnings Off"))
+        elif name == "annotate" and not re.match(
+                r"\s*\(\s*gnatprove\s*,\s*(?:hide_info|unhide_info)\s*,", value, re.I):
+            hits.append((offset, "Annotate (only GNATprove Hide_Info/Unhide_Info allowed)"))
+    for kind, pattern in (
+            ("Address clause", r"\bfor\s+[\w.]+(?:\s*\([^;]*\))?\s*'\s*address\s+use\b"),
+            ("Unchecked_Conversion", r"\bunchecked_conversion\b")):
+        hits.extend((m.start(), kind) for m in re.finditer(pattern, text, re.I))
     return [f"line {text.count(chr(10), 0, offset) + 1}: {kind}"
             for offset, kind in sorted(set(hits))]

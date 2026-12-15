@@ -57,11 +57,10 @@ def proof_results(directory, units):
 
 
 def feedback_text(value, work):
-    """Retain relative diagnostics while removing absolute execution paths."""
+    """Remove known submission prefixes while preserving diagnostic expressions."""
     if work:
         value = value.replace(str(work) + "/", "").replace(str(work), "<submission>")
-    value = value.replace("/work/", "")
-    return re.sub(r"(?<![\w.])/[^\s\"'<>:]+", lambda match: match[0].rsplit("/", 1)[-1], value)
+    return value.replace("/work/", "")
 
 
 class SparkVerifier(BaseVerifier):

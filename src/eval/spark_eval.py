@@ -12,6 +12,13 @@ class SparkEval(BaseEval):
     def __init__(self, llm_client, verifier=None, max_rounds=5):
         """Select the supplied verifier or construct the SPARK adapter."""
         super().__init__(llm_client, verifier or SparkVerifier(), max_rounds)
+        config = getattr(self.verifier, "cfg", {})
+        self.keep_workdir = config.get("keep_workdir", False) if isinstance(config, dict) else False
+
+    def call_verifier(self, code, filename, spec=""):
+        """Request artifact retention according to the SPARK evaluator configuration."""
+        return self.verifier.verify(source=code, spec=spec, filename=filename,
+                                    keep_workdir=self.keep_workdir)
 
     def make_sys_prompt(self):
         """Return the SPARK proof and assembly requirements."""

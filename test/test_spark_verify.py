@@ -14,7 +14,7 @@ import yaml
 from src.eval.spark_eval import SparkEval
 from src.eval.runner import Runner
 from src.verifiers.spark_source import assemble_answer, mask_ada, regions, source_errors
-from src.verifiers.spark_verifier import SparkVerifier, proof_results, re_version
+from src.verifiers.spark_verifier import SparkVerifier, feedback_text, proof_results, re_version
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +50,7 @@ PROHIBITED = [
     "procedure F with Unreferenced;", "procedure F with Unmodified;", "procedure F with Unused;",
     "with Suppress => All_Checks;", "with Suppress_All => True;",
     "with Assertion_Policy => Ignore;", "with Check_Policy => (Assert => Ignore);",
+    "pragma Rename_Pragma (Foo, Suppress); pragma Foo (All_Checks);",
 ]
 
 
@@ -76,6 +77,39 @@ def test_character_and_string_tokens(expression):
     masked = mask_ada(source)
     assert len(masked) == len(source) and masked.count("\n") == source.count("\n")
     assert not source_errors(source)
+
+
+@pytest.mark.parametrize("source", [
+    "Addr : System.Address;", "Use_Address (X'Address, Y'Address);",
+    "Unused, Restrictions : Natural;", "Use_Values (Unused, Restrictions, Unused);",
+    "package Restrictions is end Restrictions;",
+    "X := Get (Restrictions => 1, Address => A, Unused => 2);",
+    "procedure F with Pre => Valid (Restrictions => 1, Address => A);",
+    "X := (Parent with Address => A, Restrictions => 1);",
+    "X := (Parent with delta Address => A);", "X := Warnings (Off);",
+])
+def test_policy_identifiers_are_not_annotations(source):
+    """Accept type names, attributes, identifiers and associations outside aspects."""
+    assert source_errors(source) == []
+
+
+@pytest.mark.parametrize("source,name", [
+    ("procedure F with Ghost, Address => A;", "Address"),
+    ("procedure F with Pre => Valid ([1, 2]), Unreferenced;", "Unreferenced"),
+    ("X := (declare A : Integer with Address => Location; begin A);", "Address"),
+    ("for X'Address use Location;", "Address clause"),
+    ("pragma Restrictions (No_Exceptions);", "Restrictions"),
+])
+def test_real_policy_sites_name_the_construct(source, name):
+    """Reject policy sites with a useful construct name and source line."""
+    assert any(error.endswith(": " + name) for error in source_errors(source))
+
+
+def test_feedback_preserves_division_and_unknown_roots(tmp_path):
+    """Remove only known prefixes and leave arithmetic and other text intact."""
+    diagnostic = 'divide by zero might fail: (Hi + Lo)/2 and Total /Count (A)/B'
+    source = diagnostic + f"\n{tmp_path}/src/problem.adb:2\n/work/src/problem.ads:3\n/other/root/file"
+    assert feedback_text(source, tmp_path) == diagnostic + "\nsrc/problem.adb:2\nsrc/problem.ads:3\n/other/root/file"
 
 
 def test_strings_comments_and_allowed_constructs():
@@ -257,6 +291,28 @@ def local_verifier(tmp_path):
     return SparkVerifier(config)
 
 
+def mock_tools(exitcode=0, updates=None):
+    """Build bounded tool responses that write real result files for adapter tests."""
+    def tool(argv, cwd, **kwargs):
+        """Produce tool outputs and documents at the adapter's expected locations."""
+        if argv[0] == "gnatchop":
+            for name in ("binary_search.ads", "binary_search.adb"):
+                (cwd / argv[-1] / name).touch()
+        elif argv[1] == "--version":
+            return SimpleNamespace(returncode=0, stdout="FSF 16.1.0", stderr="")
+        else:
+            output = cwd / "obj/gnatprove"
+            output.mkdir(parents=True)
+            result_file(output, **(updates or {}))
+            (output / "gnatprove.out").write_text("result summary")
+            diagnostic = 'divide by zero might fail: (Hi + Lo)/2 and Total /Count (A)/B'
+            return SimpleNamespace(returncode=exitcode,
+                                   stdout=f"Summary logged in {output}/gnatprove.out\n{diagnostic}",
+                                   stderr=f"{cwd}/src/binary_search.adb:1:1: {diagnostic}\n/work/src/binary_search.ads:2:1")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+    return tool
+
+
 @pytest.mark.parametrize("placeholder,exitcode,updates,verified", [
     (False, 1, {}, False),
     (True, 1, {"proof": [{"severity": "medium", "rule": "VC_RAISE"}]}, False),
@@ -270,29 +326,15 @@ def test_complete_verifier_verdict(local_verifier, tmp_path, placeholder, exitco
     source = TEMPLATE if placeholder else assemble_answer(
         TEMPLATE, (ROOT / "test/binary_search_solution.ada").read_text())
 
-    def tool(argv, cwd, **kwargs):
-        """Produce tool outputs and GNATprove documents at their real adapter locations."""
-        if argv[0] == "gnatchop":
-            for name in ("binary_search.ads", "binary_search.adb"):
-                (cwd / argv[-1] / name).touch()
-        elif argv[1] == "--version":
-            return SimpleNamespace(returncode=0, stdout="FSF 16.1.0", stderr="")
-        else:
-            output = cwd / "obj/gnatprove"
-            output.mkdir(parents=True)
-            result_file(output, **updates)
-            (output / "gnatprove.out").write_text("result summary")
-            return SimpleNamespace(returncode=exitcode, stdout=f"Summary logged in {output}/gnatprove.out",
-                                   stderr=f"{cwd}/src/binary_search.adb:1:1: diagnostic\n/work/src/binary_search.ads:2:1")
-        return SimpleNamespace(returncode=0, stdout="", stderr="")
-
-    with patch("subprocess.run", side_effect=tool) as run:
+    with patch("subprocess.run", side_effect=mock_tools(exitcode, updates)) as run:
         result = local_verifier.verify(source, "binary_search")
     assert result["ok"] is verified and result["raw"]["returncode"] == exitcode
     assert run.call_count == 4 and not list(tmp_path.glob("spark_*")) and not result["file"]
     feedback = SparkEval(None).parse_verifier_response(result)["feedback"]
     assert str(tmp_path) not in feedback and "/work/" not in feedback
     assert "binary_search.adb:1:1" in feedback
+    for stream in ("stdout", "stderr"):
+        assert '(Hi + Lo)/2 and Total /Count (A)/B' in result["raw"][stream]
 
 
 def test_spec_status_cannot_admit_disabled_body(local_verifier):
@@ -312,12 +354,34 @@ def test_failed_tool_cleanup_and_feedback(local_verifier, tmp_path, timeout):
         """Raise an execution failure containing an absolute submission path."""
         if timeout:
             raise subprocess.TimeoutExpired([str(cwd / "candidate.ada")], 1)
-        raise OSError(f"failure opening {cwd}/candidate.ada")
+        raise OSError(f"failure at (Hi + Lo)/2 and Total /Count (A)/B in {cwd}/candidate.ada")
 
     with patch("subprocess.run", side_effect=fail):
         result = local_verifier.verify(TEMPLATE, "binary_search")
     assert not result["ok"] and not list(tmp_path.glob("spark_*"))
     assert str(tmp_path) not in result["reason"] and not result["file"]
+    if not timeout:
+        assert '(Hi + Lo)/2 and Total /Count (A)/B' in result["reason"]
+
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_runner_configures_artifact_retention(local_verifier, tmp_path, keep):
+    """Retain proof files through Runner and SparkEval when configured."""
+    settings = dict(local_verifier.cfg, keep_workdir=keep)
+    config = tmp_path / "runner.yaml"
+    config.write_text(yaml.safe_dump({"results_dir": str(tmp_path), "spark": settings}))
+    evaluator = Runner(None, "spark", str(config), str(tmp_path))._make_evaluator("spark", 1)
+    source = assemble_answer(TEMPLATE, (ROOT / "test/binary_search_solution.ada").read_text())
+    with patch("subprocess.run", side_effect=mock_tools()):
+        result = evaluator.call_verifier(source, "test", "binary_search")
+    assert evaluator.parse_verifier_response(result)["verified"]
+    if keep:
+        directory = Path(result["file"]).parent
+        assert (directory / "obj/gnatprove/binary_search.spark").is_file()
+        assert (directory / "obj/gnatprove/gnatprove.out").is_file()
+        shutil.rmtree(directory)
+    else:
+        assert not result["file"] and not list(tmp_path.glob("spark_*"))
 
 
 def test_requested_workdir_retention(local_verifier):
