@@ -15,7 +15,10 @@ from .spark_source import SLOTS, check_fragment, regions, source_errors
 
 
 def proof_results(directory, units):
-    """Require complete per-unit analysis with positive, wholly proved checks."""
+    """Require complete proof results after the source gate excludes disabled SPARK.
+
+    The analyzed declaration status `spec` is allowed; every `no` status fails.
+    """
     checks, errors = 0, []
     for unit in sorted(units):
         paths = list(Path(directory).rglob(unit + ".spark"))
@@ -53,6 +56,14 @@ def proof_results(directory, units):
     return checks, errors
 
 
+def feedback_text(value, work):
+    """Retain relative diagnostics while removing absolute execution paths."""
+    if work:
+        value = value.replace(str(work) + "/", "").replace(str(work), "<submission>")
+    value = value.replace("/work/", "")
+    return re.sub(r"(?<![\w.])/[^\s\"'<>:]+", lambda match: match[0].rsplit("/", 1)[-1], value)
+
+
 class SparkVerifier(BaseVerifier):
     """Run GNATprove locally or through Apptainer in an isolated submission directory."""
 
@@ -83,9 +94,10 @@ class SparkVerifier(BaseVerifier):
                 "--env", "SPARK_SOURCE_DIR=/work/src,SPARKLIB_INSTALLED=False",
                 str(image), *argv]
 
-    def verify(self, source, spec="", filename=None, **kwargs):
+    def verify(self, source, spec="", filename=None, keep_workdir=False, **kwargs):
         """Preserve the template and project, split Ada units, and gate actual proof results."""
         result = {"ok": False, "reason": "", "raw": None, "file": ""}
+        work = None
         try:
             if not spec or Path(spec).name != spec or spec in {".", ".."}:
                 raise ValueError("Provide a problem name as spec")
@@ -154,6 +166,14 @@ class SparkVerifier(BaseVerifier):
             result["reason"] = "\n".join(errors) if errors else f"Verified {checks} checks"
         except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
             result["reason"] = str(exc)
+        finally:
+            result["reason"] = feedback_text(result["reason"], work)
+            if result["raw"]:
+                for stream in ("stdout", "stderr"):
+                    result["raw"][stream] = feedback_text(result["raw"][stream], work)
+            if work and not keep_workdir:
+                shutil.rmtree(work)
+                result["file"] = ""
         return result
 
 

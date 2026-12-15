@@ -11,7 +11,7 @@ import yaml
 
 from src.eval.spark_eval import SparkEval
 from src.eval.runner import Runner
-from src.verifiers.spark_source import assemble_answer, regions, source_errors
+from src.verifiers.spark_source import assemble_answer, mask_ada, regions, source_errors
 from src.verifiers.spark_verifier import SparkVerifier, proof_results, re_version
 
 
@@ -24,7 +24,7 @@ def answer(code, helpers="", proofs=""):
     return f"-- <helpers>\n{helpers}\n-- </helpers>\n-- <proofs>\n{proofs}\n-- </proofs>\n-- <code>\n{code}\n-- </code>"
 
 
-@pytest.mark.parametrize("construct", [
+PROHIBITED = [
     "pragma SPARK_Mode (Off);", "with SPARK_Mode => Off;", "pragma Assume (True);",
     "pragma Annotate (GNATprove, False_Positive, X);",
     "with Annotate => (GNATprove, Intentional, X);",
@@ -39,12 +39,39 @@ def answer(code, helpers="", proofs=""):
     "procedure F with Import;", "procedure F with Export => True;",
     "procedure F with Convention => C;", "pragma Convention (C, F);",
     "function F is new Ada.Unchecked_Conversion (A, B);",
-])
+    "pragma Overflow_Mode (General => Eliminated);",
+    "pragma Assume_No_Invalid_Values (On);", "pragma Restrictions (No_Exceptions);",
+    "pragma Unsuppress (All_Checks);", "pragma Initialize_Scalars;", "pragma Address (X, A);",
+    "with Overflow_Mode => (General => Eliminated);", "with Assume_No_Invalid_Values;",
+    "with Restrictions => No_Exceptions;", "with Unsuppress => All_Checks;",
+    "with Initialize_Scalars;", "X : Integer with Address => A;", "for X'Address use A;",
+    "procedure F with Unreferenced;", "procedure F with Unmodified;", "procedure F with Unused;",
+]
+
+
+@pytest.mark.parametrize("construct", PROHIBITED)
 def test_source_bypasses(construct):
     """Find forbidden pragmas and aspects across case, comments and line breaks."""
     altered = construct.swapcase().replace(" ", "\n-- wrapped\n")
     errors = source_errors("-- harmless\n" + altered)
     assert errors and int(re.match(r"line (\d+):", errors[0])[1]) >= 2
+
+
+@pytest.mark.parametrize("construct", PROHIBITED)
+def test_qualified_character_literal_cannot_hide_constructs(construct):
+    """Keep policy constructs visible after a qualified double-quote character."""
+    source = """X : Character := Character'('"'); """ + construct.swapcase().replace(" ", "\n") + ' Y : String := "";'
+    assert source_errors(source)
+
+
+@pytest.mark.parametrize("expression", ["""Character'('"')""", """Character ' ('"')""",
+                                         """Character\n-- prefix\n'('"')""", """Character'('(')"""])
+def test_character_and_string_tokens(expression):
+    """Distinguish qualification ticks from character literals and preserve lines."""
+    source = 'X : Character := ' + expression + '; S : String := "pragma Assume (False);";\n'
+    masked = mask_ada(source)
+    assert len(masked) == len(source) and masked.count("\n") == source.count("\n")
+    assert not source_errors(source)
 
 
 def test_strings_comments_and_allowed_constructs():
@@ -76,7 +103,7 @@ def test_assembly_keeps_fixed_template():
     ("with Ada.Text_IO;\n" + answer("null;"), "Context clauses"),
     (answer("separate (Binary_Search) procedure F is begin null; end F;"), "separate compilation"),
     (answer("procedure F is separate;"), "separate compilation"),
-    (answer("null;") + "\npackage Extra is end Extra;", "Separate compilation"),
+    (answer("null;") + "\npackage Extra is end Extra;", "Return only the tagged"),
 ])
 def test_invalid_answers(response, diagnostic):
     """Explain missing sections, context additions and external compilation units."""
@@ -90,6 +117,13 @@ def test_nested_packages():
         "package body Inner is procedure P is begin null; end P; end Inner;",
         "package Inner is procedure P; end Inner;"))
     assert "package body Inner" in result
+
+
+@pytest.mark.parametrize("prose", ["This function is complete.", "I use a package.", "I added with X;"])
+def test_unfenced_prose_feedback(prose):
+    """Explain the response format when prose surrounds unfenced tagged sections."""
+    result = SparkEval(None).parse_llm_response(prose + "\n" + answer("null;"), TEMPLATE)
+    assert not result["code"] and "Return only the tagged" in result["comment"]
 
 
 def result_file(directory, **updates):

@@ -9,8 +9,32 @@ TAG = re.compile(r"^[ \t]*--[ \t]*<(/?\w+)>[ \t]*$", re.M)
 
 def mask_ada(source):
     """Blank comments, strings and character literals while preserving offsets."""
-    return re.sub(r'--[^\n]*|"(?:[^"\n]|"")*"|\'(?:[^\'\n]|\'\')\'',
-                  lambda m: re.sub(r"[^\n]", " ", m[0]), source)
+    reserved = set("abort abs abstract accept access aliased all and array at begin body case "
+                   "constant declare delay delta digits do else elsif end entry exception exit "
+                   "for function generic goto if in interface is limited loop mod new not null "
+                   "of or others out overriding package parallel pragma private procedure protected "
+                   "raise range record rem renames requeue return reverse select separate some "
+                   "subtype synchronized tagged task terminate then type until use when while with xor".split())
+    token = re.compile(r'--[^\n]*|"(?:[^"\n]|"")*"|\w+|\s+|.', re.S)
+    masked, offset, prefix = [], 0, False
+    while offset < len(source):
+        if (not prefix and source[offset] == "'" and offset + 2 < len(source)
+                and source[offset + 2] == "'" and source[offset + 1] != "\n"):
+            masked.append("   ")
+            offset += 3
+            prefix = True
+            continue
+        value = token.match(source, offset)[0]
+        if value.startswith(("--", '"')):
+            masked.append(re.sub(r"[^\n]", " ", value))
+            if value.startswith('"'):
+                prefix = True
+        else:
+            masked.append(value)
+            if not value.isspace():
+                prefix = (value[0].isalnum() and value.lower() not in reserved) or value.lower() in {")", "]", "all"}
+        offset += len(value)
+    return "".join(masked)
 
 
 def regions(source):
@@ -54,10 +78,10 @@ def assemble_answer(template, response):
     outside = answer
     for start, end in sorted(supplied.values(), reverse=True):
         outside = outside[:start] + " " * (end - start) + outside[end:]
-    check_fragment(outside)
-    if re.search(r"\b(package|procedure|function)\b", mask_ada(outside), re.I):
-        raise ValueError("Separate compilation units are forbidden; put nested packages "
-                         "and declarations inside helpers, proofs or code.")
+    if mask_ada(outside).strip():
+        raise ValueError("Return only the tagged helpers, proofs and code sections. "
+                         "Put declarations and nested packages inside those sections. "
+                         "Context clauses and separate compilation units are forbidden.")
     edits = []
     for tag in SLOTS:
         if tag not in expected:
@@ -79,7 +103,12 @@ def source_errors(source):
         "Assume": r"\bpragma\s+assume\b",
         "suppressed checks": r"\bpragma\s+(?:suppress|suppress_all|assertion_policy|check_policy)\b",
         "suppressed warnings": r"\bpragma\s+(?:unreferenced|unmodified|unused)\b|"
+                               r"\b(?:unreferenced|unmodified|unused)\s*(?:=>|[,;])|"
                                r"\bwarnings\s*(?:=>\s*off\b|\([^;]*\boff\b)",
+        "proof policy": r"\bpragma\s+(?:overflow_mode|assume_no_invalid_values|restrictions|"
+                        r"unsuppress|initialize_scalars|address)\b|"
+                        r"\b(?:overflow_mode|assume_no_invalid_values|restrictions|unsuppress|"
+                        r"initialize_scalars|address)\s*(?:=>|[,;])|\bfor\b[^;]*'\s*address\s+use\b",
         "foreign binding": r"\bpragma\s+(?:import|export|interface|convention)\b|"
                            r"\b(?:import|export)\s*(?:=>|[,;])|\bconvention\s*=>",
         "Unchecked_Conversion": r"\bunchecked_conversion\b",
