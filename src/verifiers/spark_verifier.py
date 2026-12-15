@@ -1,0 +1,150 @@
+"""Verify template-preserving SPARK candidates with GNATprove 16.1.0."""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+import yaml
+
+from .base import BaseVerifier
+from .spark_source import SLOTS, check_fragment, regions, source_errors
+
+
+def proof_results(directory, units):
+    """Require complete per-unit analysis with positive, wholly proved checks."""
+    checks, errors = 0, []
+    for unit in sorted(units):
+        paths = list(Path(directory).rglob(unit + ".spark"))
+        if len(paths) != 1:
+            errors.append(f"Missing or ambiguous results for {unit}")
+            continue
+        try:
+            doc = json.loads(paths[0].read_text())
+            status = doc["spark"]
+            if not isinstance(status, dict) or not status or any(v != "all" for v in status.values()):
+                errors.append(f"Skipped or unanalyzed entities in {unit}")
+            if doc.get("skip_proof") or doc.get("skip_flow_proof"):
+                errors.append(f"Skipped proof or flow in {unit}")
+            if doc.get("pragma_assume"):
+                errors.append(f"Assumptions in {unit}")
+            for kind in ("flow", "proof"):
+                for entry in doc[kind]:
+                    severity = entry["severity"]
+                    if "suppressed" in entry:
+                        errors.append(f"Justified check in {unit}")
+                    elif severity == "info":
+                        checks += 1
+                    elif severity in {"low", "medium", "high", "error"}:
+                        errors.append(f"Unproved check in {unit}: {entry.get('rule', kind)}")
+                    elif severity != "warning":
+                        errors.append(f"Unknown check severity in {unit}: {severity}")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            errors.append(f"Invalid results for {unit}: {type(exc).__name__}")
+    if not checks:
+        errors.append("GNATprove proved no checks")
+    return checks, errors
+
+
+class SparkVerifier(BaseVerifier):
+    """Run GNATprove locally or through Apptainer in an isolated submission directory."""
+
+    def __init__(self, config_path=None):
+        """Load the SPARK execution settings and immutable problem location."""
+        root = Path(__file__).resolve().parents[2]
+        path = Path(config_path) if config_path else root / "config/config.yaml"
+        config = yaml.safe_load(path.read_text()) if path.exists() else {}
+        config = config or {}
+        self.cfg = config.get("spark", {})
+        self.timeout = self.cfg.get("timeout", 600)
+        self.method = self.cfg.get("method", "local")
+        self.results_dir = Path(config.get("results_dir") or os.environ.get("RESULTS_DIR") or "results/spark")
+        self.problems_dir = Path(self.cfg.get("problems_dir", root / "algoveri_data"))
+
+    def _command(self, work, argv):
+        """Map a tool invocation into the selected execution environment."""
+        if self.method == "local":
+            tool = self.cfg.get("local", {}).get(argv[0] + "_path", argv[0])
+            return [str(tool), *argv[1:]]
+        if self.method != "apptainer":
+            raise ValueError(f"Unknown SPARK execution method: {self.method}")
+        cfg = self.cfg.get("apptainer", {})
+        image = Path(cfg["image_path"]).resolve()
+        if not image.is_file():
+            raise ValueError("SPARK Apptainer image does not exist")
+        return ["apptainer", "exec", "--bind", f"{work}:/work", "--pwd", "/work",
+                "--env", "SPARK_SOURCE_DIR=/work/src,SPARKLIB_INSTALLED=False",
+                str(image), *argv]
+
+    def verify(self, source, spec="", filename=None, **kwargs):
+        """Preserve the template and project, split Ada units, and gate actual proof results."""
+        result = {"ok": False, "reason": "", "raw": None, "file": ""}
+        try:
+            if not spec or Path(spec).name != spec or spec in {".", ".."}:
+                raise ValueError("Provide a problem name as spec")
+            problem = self.problems_dir / spec
+            template = (problem / "spark_spec.ada").read_text()
+            original, candidate = regions(template), regions(source)
+            rebuilt = template
+            for tag in sorted(SLOTS, key=lambda t: original[t][0], reverse=True):
+                content = source[slice(*candidate[tag])]
+                check_fragment(content)
+                start, end = original[tag]
+                rebuilt = rebuilt[:start] + content + rebuilt[end:]
+            if rebuilt != source:
+                raise ValueError("Only helpers, proofs and code may change")
+            errors = source_errors(source)
+            if errors:
+                raise ValueError("Source check failed:\n" + "\n".join(errors))
+            self.results_dir.mkdir(parents=True, exist_ok=True)
+            work = Path(tempfile.mkdtemp(prefix="spark_", dir=self.results_dir.resolve()))
+            result["file"] = str(work / "candidate.ada")
+            (work / "candidate.ada").write_text(source)
+            (work / "template.ada").write_text(template)
+            shutil.copyfile(problem / "spark.gpr", work / "spark.gpr")
+            env = {**os.environ, "SPARK_SOURCE_DIR": str(work / "src"), "SPARKLIB_INSTALLED": "False"}
+            library = self.cfg.get("local", {}).get("sparklib_path")
+            if library and self.method == "local":
+                env["GPR_PROJECT_PATH"] = str(Path(library).resolve()) + os.pathsep + env.get("GPR_PROJECT_PATH", "")
+            output, stderr = [], []
+
+            def run(argv):
+                """Capture one bounded tool invocation and retain its diagnostics."""
+                proc = subprocess.run(self._command(work, argv), cwd=work, env=env,
+                                      capture_output=True, text=True, timeout=self.timeout)
+                output.append(proc.stdout)
+                stderr.append(proc.stderr)
+                result["raw"] = {"stdout": "\n".join(output), "stderr": "\n".join(stderr),
+                                 "returncode": proc.returncode}
+                if proc.returncode:
+                    raise ValueError(f"{argv[0]} exited with code {proc.returncode}")
+                return proc.stdout
+
+            for name, target in (("template", "expected"), ("candidate", "src")):
+                (work / target).mkdir()
+                run(["gnatchop", "-gnat2022", name + ".ada", target])
+            expected = {p.name for p in (work / "expected").iterdir()}
+            actual = {p.name for p in (work / "src").iterdir()}
+            if not expected or actual != expected:
+                raise ValueError("Separate compilation units are forbidden; put nested packages "
+                                 "inside helpers, proofs or code.")
+            version = run(["gnatprove", "--version"])
+            if not re_version(version):
+                raise ValueError("FSF GNATprove 16.1.0 is required")
+            run(["gnatprove", "-P", "spark.gpr", "--output-header"])
+            checks, errors = proof_results(work / "obj", {Path(p).stem for p in actual})
+            result["checks"] = checks
+            result["ok"] = not errors
+            result["reason"] = "\n".join(errors) if errors else f"Verified {checks} checks"
+        except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
+            result["reason"] = str(exc)
+        return result
+
+
+def re_version(output):
+    """Recognize the pinned FSF GNATprove release banner."""
+    import re
+
+    return bool(re.search(r"\bFSF\s+16\.1(?:\.0)?\b", output))
