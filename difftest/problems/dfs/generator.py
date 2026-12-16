@@ -161,3 +161,6 @@ CERTIFICATE_THEOREMS = ("DiffTest.supplied_equiv",)
 
 CERTIFICATE_SMOKE = True
 """Include isolated certificate probes in approved environment smokes."""
+
+CERTIFICATE_SMOKE_START = 128
+"""First input index included in certificate and boundary smokes."""
