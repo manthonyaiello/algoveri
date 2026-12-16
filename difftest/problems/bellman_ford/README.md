@@ -21,8 +21,23 @@ Endpoint clauses imply a nonempty attaining path. Negative weight requires an
 edge and therefore implies cycle length greater than one. These dependent
 clauses cannot fail alone while the remaining conjuncts hold. The original
 lower-bound lemma's endpoint bound follows from a bounded source and valid
-steps in a well-formed graph. Its path domain uses the same path-validity and
-source clauses exercised by the attaining-path certificate controls.
+steps in a well-formed graph.
+
+`Check_Paths` calls the original `Lemma_No_Shorter` on enumerated valid walks
+from the source. Existing scalar cases can falsify its distance-presence or
+weight-bound conclusion. The broad scalar control omits all witness and lemma
+checks, and every named path/cycle control retains the original lemma calls.
+There is no named control that isolates either lemma conclusion, so these
+cases do not establish individual mutation sensitivity. A separate lemma
+control could test such a conclusion while retaining the witness contracts;
+the current adapter does not implement one.
+
+The witness controls also do not mutate the lemma's path/source precondition.
+Its caller enumerates only valid walks from the source, leaving mutations
+that admit additional certificates untested. An invalid path or wrong source
+makes the original lemma's implication guard false. Guard sensitivity would
+require a separate implication mode with vacuous cases and its own control;
+an attaining-path rejection does not exercise it.
 
 `certificate_equiv` relates the executable supplied-certificate predicate to
 the original Lean path and weight predicates. The gate requires a detection
