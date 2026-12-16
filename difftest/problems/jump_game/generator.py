@@ -170,3 +170,6 @@ def encode_spark(cases):
 
 CERTIFICATE_SMOKE = True
 """Include isolated certificate probes in approved environment smokes."""
+
+CERTIFICATE_SMOKE_START = 163
+"""First input index included in certificate and boundary smokes."""
