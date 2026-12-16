@@ -473,10 +473,10 @@ theorem certificate_path_equiv (g : WeightedGraph) (p : List Nat) :
 theorem cost_equiv (g : WeightedGraph) (wf : g.well_formed) (p : List Nat)
     (hp : certificatePath g p) (w : Int) : g.path_has_weight p w ↔ w = cost g p := by
   induction p using List.twoStepInduction generalizing w with
-  | nil => simp [path] at hp
+  | nil => simp [certificatePath] at hp
   | singleton u => simp [WeightedGraph.path_has_weight, cost]
   | cons_cons u v rest ih ihcons =>
-    have hc : connected g u v ∧ (v :: rest).IsChain (edge g) := by
+    have hc : connected g u v ∧ (v :: rest).IsChain (connected g) := by
       simpa [List.isChain_cons] using hp.2
     have ep : connected g u v := hc.1
     have tail : certificatePath g (v :: rest) := ⟨by simp, hp.2.tail⟩
