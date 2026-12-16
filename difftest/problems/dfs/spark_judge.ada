@@ -41,6 +41,25 @@ with Dfs; use Dfs;
 with Judge_IO;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
+   procedure Check_Certificate (G : Graph; Start, Target : Usize; Omit : String)
+     with Ghost,
+       Post => Vertices.Length (Candidate_State.Path) > 0
+         and then (Omit = "steps" or else Is_Path (G, Candidate_State.Path))
+         and then (Omit = "start" or else Vertices.Get (Candidate_State.Path, 1) = Start)
+         and then (Omit = "end" or else
+           Vertices.Get (Candidate_State.Path, Vertices.Last (Candidate_State.Path)) = Target);
+   --  Check each retained original path conjunct.
+   --  @param G Original directed graph.
+   --  @param Start Required first vertex.
+   --  @param Target Required final vertex.
+   --  @param Omit Single conjunct omitted by the seeded control.
+
+   procedure Check_Certificate (G : Graph; Start, Target : Usize; Omit : String) is
+   begin
+      null;
+   end Check_Certificate;
+   --  Execute the weakened supplied-path postcondition.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Select the soundness-only control.
@@ -65,6 +84,8 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or omitted certificate conjunct.
       begin
          Judge_IO.Entered := False;
          begin
@@ -91,7 +112,9 @@ begin
                Candidate_State.Path := Read_Sequence;
                begin
                   Result := Dfs_Check_Reachability (G, Start, Target);
-                  if Result then
+                  if Mode /= "scalar" and then Control then
+                     Check_Certificate (G, Start, Target, Mode);
+                  elsif Result then
                      P := Witness_Path (G, Start, Target);
                   elsif not Control and then Vertices.Length (Candidate_State.Path) > 0 then
                      Lemma_Reachable (G, Start, Target, Candidate_State.Path);
@@ -100,7 +123,8 @@ begin
                exception
                   when E : others =>
                      Ada.Text_IO.Put_Line
-                       ("VERDICT " & Id & " " & Judge_IO.Failure (E, "dfs.ads"));
+                       ("VERDICT " & Id & " " & Judge_IO.Failure (E, (if Control and then Mode /= "scalar"
+                          then "judge.adb" else "dfs.ads")));
                end;
             end;
          exception
