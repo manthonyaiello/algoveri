@@ -155,3 +155,6 @@ def encode_spark(cases):
         path = connecting_path(adj, start, target) if valid_input(adj, start, target) else []
         lines.append(replace_path(scalar_wire([case]), path, case))
     return "".join(lines)
+
+CERTIFICATE_THEOREMS = ("DiffTest.supplied_equiv",)
+"""Equivalence roots for supplied-path comparisons."""
