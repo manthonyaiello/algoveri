@@ -38,6 +38,34 @@ with Jump_Game; use Jump_Game;
 with Judge_IO;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
+   procedure Check_Certificate (Nums : Vectors.Vector; Omit : String)
+     with Ghost,
+       Post => Paths.Length (Candidate_State.Path_Value) > 0
+         and then (Omit = "start" or else Paths.Get (Candidate_State.Path_Value, 1) = 0)
+         and then (Omit = "end" or else Paths.Get
+           (Candidate_State.Path_Value, Paths.Last (Candidate_State.Path_Value))
+             = To_Big_Integer (Vectors.Last_Index (Nums)) - 1)
+         and then (for all I in Candidate_State.Path_Value =>
+           Paths.Get (Candidate_State.Path_Value, I) >= 0
+           and then Paths.Get (Candidate_State.Path_Value, I)
+             < To_Big_Integer (Vectors.Last_Index (Nums)))
+         and then (for all I in Candidate_State.Path_Value =>
+           (if I < Paths.Last (Candidate_State.Path_Value) then
+              (Omit = "strict" or else Paths.Get (Candidate_State.Path_Value, I + 1)
+                > Paths.Get (Candidate_State.Path_Value, I))
+              and then (Omit = "jump" or else Paths.Get (Candidate_State.Path_Value, I + 1)
+                <= Paths.Get (Candidate_State.Path_Value, I) + Numbers.To_Big_Integer
+                  (Vectors.Element (Nums, To_Integer (Paths.Get (Candidate_State.Path_Value, I)) + 1)))));
+   --  Retain every original path clause except the selected weakening.
+   --  @param Nums Original maximum forward jump lengths.
+   --  @param Omit Single start, end, strictness or jump-limit conjunct omitted.
+
+   procedure Check_Certificate (Nums : Vectors.Vector; Omit : String) is
+   begin
+      null;
+   end Check_Certificate;
+   --  Execute the weakened supplied-path postcondition.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Whether to omit the reachability obligations.
@@ -91,6 +119,8 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or omitted certificate conjunct.
       begin
          Judge_IO.Entered := False;
          begin
@@ -108,16 +138,53 @@ begin
                   Vectors.Append (Nums, U64'Value (Ada.Text_IO.Get_Line));
                end loop;
                Candidate_State.Value := Given;
+               declare
+                  Path_Length : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+                  --  Number of supplied mathematical positions.
+               begin
+                  Candidate_State.Path_Value := Paths.Empty_Sequence;
+                  for I in 1 .. Path_Length loop
+                     declare
+                        Position : constant Big_Integer := From_String (Ada.Text_IO.Get_Line);
+                        --  Mathematical path position preserving every supplied value.
+                     begin
+                        Candidate_State.Path_Value := Paths.Add (Candidate_State.Path_Value, Position);
+                     end;
+                  end loop;
+               end;
                begin
                   Result := Can_Jump (Nums);
-                  if not Control then
-                     Check_Contracts (Nums, Result);
+                  if Mode = "scalar" then
+                     if not Control then
+                        Check_Contracts (Nums, Result);
+                     end if;
+                  elsif Mode = "direct" then
+                     if Result then
+                        declare
+                           Checked : constant Paths.Sequence := Witness_Path (Nums) with Ghost;
+                           --  Original witness contract for the added accepting length boundary.
+                        begin
+                           null;
+                        end;
+                     else
+                        Lemma_Reachable (Nums, Candidate_State.Path_Value);
+                     end if;
+                  elsif Control then
+                     Check_Certificate (Nums, Mode);
+                  else
+                     declare
+                        Checked : constant Paths.Sequence := Witness_Path (Nums) with Ghost;
+                        --  Supplied path checked against every original witness clause.
+                     begin
+                        null;
+                     end;
                   end if;
                   Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
                exception
                   when E : others =>
                      Ada.Text_IO.Put_Line ("VERDICT " & Id & " "
-                       & Judge_IO.Failure (E, "jump_game.ads"));
+                       & Judge_IO.Failure (E, (if Control and then Mode /= "scalar"
+                            and then Mode /= "direct" then "judge.adb" else "jump_game.ads")));
                end;
             end;
          exception
