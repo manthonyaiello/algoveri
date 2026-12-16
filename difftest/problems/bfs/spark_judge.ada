@@ -37,6 +37,7 @@ with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Text_IO;
 with BFS; use BFS;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
@@ -112,6 +113,27 @@ procedure Judge is
       end if;
    end Check_Post;
 
+   procedure Check_Certificate (G : Graph; Start, Target : Usize; Omit : String)
+     with Ghost,
+       Post => Paths.Length (Candidate_State.Shortest) > 0
+         and then (Omit = "steps" or else Is_Path (G, Candidate_State.Shortest))
+         and then (Omit = "start" or else Paths.Get (Candidate_State.Shortest, 1) = Start)
+         and then (Omit = "end" or else
+           Paths.Get (Candidate_State.Shortest, Paths.Last (Candidate_State.Shortest)) = Target)
+         and then (Omit = "length" or else Paths.Length (Candidate_State.Shortest) =
+           Integers.To_Big_Integer (Candidate_State.Candidate.Distance) + 1);
+   --  Check each retained original path conjunct.
+   --  @param G Original directed graph.
+   --  @param Start Required first vertex.
+   --  @param Target Required final vertex.
+   --  @param Omit Single conjunct omitted by the seeded control.
+
+   procedure Check_Certificate (G : Graph; Start, Target : Usize; Omit : String) is
+   begin
+      null;
+   end Check_Certificate;
+   --  Execute the weakened supplied-path postcondition.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Select the weakened contract arm.
@@ -125,6 +147,8 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or omitted certificate conjunct.
       begin
          Judge_IO.Entered := False;
          begin
@@ -174,7 +198,19 @@ begin
                      begin
                         Result := (if Control then Weak (G, Start, Target)
                                    else BFS_Shortest_Path (G, Start, Target));
-                        Check_Post (G, Start, Target, Result, Length > 0, Control);
+                        if Mode = "scalar" then
+                           Check_Post (G, Start, Target, Result, Length > 0, Control);
+                        elsif Control then
+                           Check_Certificate (G, Start, Target, Mode);
+                        else
+                           declare
+                              Supplied : constant Paths.Sequence := Witness_Path (G, Start, Target)
+                                with Ghost;
+                              --  Supplied list checked by the original witness contract.
+                           begin
+                              null;
+                           end;
+                        end if;
                         Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
                      exception
                         when E : others =>
