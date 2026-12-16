@@ -2,8 +2,13 @@
 
 import copy
 import json
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
+from difftest.harness import manifest as manifest_module
 from difftest.harness.run import compare, compare_baseline, gate_record
 from difftest.harness.worker import ROOT, adapter, axiom_audit
 
@@ -95,3 +100,28 @@ class CertificateTests(unittest.TestCase):
         output = "\n".join("DIFFTEST_AXIOM_AUDIT " + json.dumps(record) for record in records)
         with self.assertRaises(RuntimeError):
             axiom_audit(output, names)
+
+    def test_manifest_rejects_changed_or_missing_retained_cases(self):
+        """Approval counts must preserve the full earlier case records and include new shards."""
+        baseline_case = {"id": "retained", "input_index": 0, "candidate": "1"}
+        new_case = {"id": "new", "input_index": 16, "candidate": "2",
+                    "control_target": "fixture.target"}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            destination = root / "difftest/results/fixture"
+            destination.mkdir(parents=True)
+            (destination / "results.json").write_text(json.dumps({"seed": 1, "cases": [baseline_case]}))
+            module = SimpleNamespace(generate=lambda seed: [baseline_case, new_case])
+            with patch.object(manifest_module, "ROOT", root), patch.object(
+                    manifest_module, "adapter", return_value=module):
+                result = manifest_module.manifest(["fixture"])
+                self.assertEqual(result["totals"]["existing_cases"], 1)
+                self.assertEqual(result["totals"]["new_cases"], 1)
+                self.assertEqual(result["totals"]["shards"], 2)
+                self.assertEqual(result["totals"]["judge_actions"], 6)
+                module.generate = lambda seed: [new_case]
+                with self.assertRaises(ValueError):
+                    manifest_module.population("fixture")
+                module.generate = lambda seed: [{**baseline_case, "candidate": "changed"}, new_case]
+                with self.assertRaises(ValueError):
+                    manifest_module.population("fixture")

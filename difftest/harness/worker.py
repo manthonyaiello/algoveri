@@ -426,7 +426,8 @@ def execute(problem, arm, shard, seed, smoke=False, case_ids=None, process_timeo
                                                if case["input_index"] // 16 == shard]
     probes = []
     if smoke and getattr(module, "CERTIFICATE_SMOKE", False):
-        probes = [case for case in module.generate(seed) if case.get("control_target")]
+        probes = [case for case in module.generate(seed)
+                  if case.get("control_target") or case.get("smoke_probe")]
         if not probes:
             raise ValueError("certificate smoke declared without target cases")
         cases += probes
@@ -451,8 +452,9 @@ def execute(problem, arm, shard, seed, smoke=False, case_ids=None, process_timeo
         for case in probes:
             if type(case.get("expected_post")) is not bool:
                 raise ValueError("certificate smoke requires an explicit Post oracle")
-            expected[case["id"]] = (case.get("expected_pre", True),
-                                    True if arm == "control" else case["expected_post"])
+            accepted = case.get("expected_pre", True)
+            expected[case["id"]] = (accepted, (True if arm == "control" else case["expected_post"])
+                                    if accepted else None)
         if actual != expected or errors != {"smoke-malformed"}:
             raise RuntimeError("environment smoke failed its contract controls")
         if (result.get("non_contract_exception_check") or {}).get("passed") is not True:
