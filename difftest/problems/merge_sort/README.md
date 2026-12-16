@@ -8,9 +8,10 @@ length, bounds and the other positional conjunct remain true, as checked in
 correspondence together; each isolated case demonstrates the effect of its
 single false conjunct.
 
-Index length cannot fail independently while equal output length, bounded
-distinct positions and defined correspondence hold: correspondence needs all
-output positions and the bounded distinct domain allows no extra positions.
+Short index sequences cannot retain defined correspondence for every output
+position. A longer sequence can fail length alone, but its first input-length
+positions still bijectively match the output, so Lean accepts the value
+permutation. Neither length-only form yields a rejecting Lean counterpart.
 Bounds are also required by source-vector element access preconditions.
 An out-of-range source position cannot preserve defined element correspondence.
 
