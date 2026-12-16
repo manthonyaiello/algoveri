@@ -355,7 +355,21 @@ def compare(cases, arms):
     caught = any(record["lean"]["pre"] and record["control"]["pre"]
                  and record["lean"]["post"] is False and record["control"]["post"] is True
                  for record in controls)
+    targeted = {}
+    for case in cases:
+        target = case.get("control_target")
+        if target is None:
+            continue
+        if not isinstance(target, str) or not target:
+            raise ValueError("control_target must be a nonempty string")
+        records = {arm: indexed[arm][case["id"]] for arm in indexed}
+        detected = all(records[arm].get("pre") is True for arm in records) and (
+            records["lean"].get("post") is False
+            and records["spark"].get("post") is False
+            and records["control"].get("post") is True)
+        targeted.setdefault(target, []).extend([case["id"]] if detected else [])
     return {"disagreements": disagreements, "control_disagreements": controls,
+            **({"targeted_controls": targeted} if targeted else {}),
             "machine_bounds": bounds, "control_caught": caught, "case_errors": errors,
             "representable_inputs_tested": len(tested_inputs),
             "representable_inputs_rejected_by_spark_pre": len(rejected_inputs),
@@ -386,6 +400,9 @@ def gate_record(cases, evidence, summary):
     problems = []
     if not summary["control_caught"]:
         problems.append("seeded control was not caught")
+    for target, detections in summary.get("targeted_controls", {}).items():
+        if not detections:
+            problems.append("seeded certificate control was not caught: " + target)
     if summary["case_errors"]:
         problems.append("population has case errors")
     if len(batch) != len(keys) or len(heads) != 1 or not heads[0]:
@@ -505,14 +522,19 @@ def compare_runs(cases, arms, evidence, current_head):
 
 def compare_baseline(cases, arms, baseline, current_head):
     """Compare all current verdicts with a retained committed population and verdict set."""
-    if baseline["cases"] != cases or set(baseline["verdicts"]) != set(arms):
+    current_cases = {case["id"]: case for case in cases}
+    if (any(current_cases.get(case["id"]) != case for case in baseline["cases"])
+            or set(baseline["verdicts"]) != set(arms)):
         raise ValueError("baseline population or arms differ")
+    baseline_ids = {case["id"] for case in baseline["cases"]}
+    retained = {arm: [record for record in records if record["id"] in baseline_ids]
+                for arm, records in arms.items()}
     evidence = [{"arm": arm, "shard": 0, "smoke": False,
                  "result": {"status": "pass", "head_sha": baseline["head_sha"], "verdicts": records}}
                 for arm, records in baseline["verdicts"].items()]
     for records in baseline["verdicts"].values():
-        verify_ids(cases, records)
-    comparisons = compare_runs(cases, arms, evidence, current_head)
+        verify_ids(baseline["cases"], records)
+    comparisons = compare_runs(baseline["cases"], retained, evidence, current_head)
     if len(comparisons) != 1:
         raise ValueError("baseline must precede the execution head")
     return {**comparisons[0], "committed_baseline_sha256": baseline["sha256"]}
@@ -680,6 +702,11 @@ def report(args):
         lines.append("- `" + json.dumps(record, sort_keys=True) + "`")
     if not summary["disagreements"]:
         lines.append("The recorded cases have no original-spec disagreement.")
+    if summary.get("targeted_controls"):
+        lines += ["", "## Certificate controls", "", "| Weakened conjunct | Detecting cases |",
+                  "|---|---|"]
+        for target, detections in summary["targeted_controls"].items():
+            lines.append(f"| {target} | {', '.join(detections) or 'UNCAUGHT'} |")
     first = next(iter(summary["control_disagreements"]), None)
     lines += ["", "## Seeded control example", "", "```json", json.dumps(first, indent=2), "```",
               "", "## Timing and scope", "",

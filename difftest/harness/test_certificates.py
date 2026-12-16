@@ -1,0 +1,69 @@
+"""Require detection of each certificate weakening and preserve earlier verdicts."""
+
+import copy
+import json
+import unittest
+
+from difftest.harness.run import compare, compare_baseline, gate_record
+from difftest.harness.worker import ROOT, adapter
+
+
+class CertificateTests(unittest.TestCase):
+    """Check independent controls and comparisons with an extended population."""
+
+    def setUp(self):
+        """Create two isolated certificate failures with independently caught controls."""
+        self.cases = [{"id": name, "input_index": 0, "expected_post": False,
+                       "control_target": name} for name in ("order", "permutation")]
+        self.arms = {arm: [{"id": case["id"], "pre": True, "post": arm == "control"}
+                           for case in self.cases] for arm in ("lean", "spark", "control")}
+
+    def test_each_control_must_be_caught(self):
+        """One caught weakening cannot satisfy another weakening's gate."""
+        self.arms["control"][1]["post"] = False
+        summary = compare(self.cases, self.arms)
+        self.assertTrue(summary["control_caught"])
+        self.assertEqual(summary["targeted_controls"], {"order": ["order"], "permutation": []})
+        failures = gate_record(self.cases, [], summary)["failures"]
+        self.assertIn("seeded certificate control was not caught: permutation", failures)
+
+    def test_disagreement_is_not_a_control_detection(self):
+        """An original SPARK acceptance cannot count as catching its weakened control."""
+        self.arms["spark"][0]["post"] = True
+        self.assertEqual(compare(self.cases, self.arms)["targeted_controls"]["order"], [])
+
+    def test_precondition_rejection_does_not_catch_a_control(self):
+        """A precondition difference cannot establish a certificate weakening."""
+        self.arms["spark"][0].update(pre=False, post=None)
+        self.assertEqual(compare(self.cases, self.arms)["targeted_controls"]["order"], [])
+
+    def test_extended_population_compares_every_old_case(self):
+        """New cases leave all earlier per-arm verdicts subject to baseline comparison."""
+        baseline = {"head_sha": "before", "sha256": "digest", "cases": self.cases[:1],
+                    "verdicts": {arm: records[:1] for arm, records in self.arms.items()}}
+        result = compare_baseline(self.cases, self.arms, baseline, "after")
+        self.assertEqual((result["identical"], result["differing"]), (3, 0))
+        changed = copy.deepcopy(self.arms)
+        changed["spark"][0]["post"] = True
+        self.assertEqual(compare_baseline(self.cases, changed, baseline, "after")["differing"], 1)
+        with self.assertRaises(ValueError):
+            compare_baseline(self.cases[1:], self.arms, baseline, "after")
+
+    def test_selection_preserves_existing_cases(self):
+        """The selection extension retains every case in its committed baseline."""
+        baseline = json.loads((ROOT / "difftest/results/k_smallest/results.json").read_text())
+        cases = list(adapter("k_smallest").generate(baseline["seed"]))
+        current = {case["id"]: case for case in cases}
+        for case in baseline["cases"]:
+            self.assertEqual(current[case["id"]], case)
+
+    def test_selection_certificates_isolate_each_target(self):
+        """Each new control has a single false original conjunct and a valid input index."""
+        cases = list(adapter("k_smallest").generate(194))
+        probes = [case for case in cases if "control_target" in case]
+        self.assertEqual({case["control_target"] for case in probes},
+                         {"k_smallest." + name for name in ("sorted", "selected", "permutation")})
+        for case in probes:
+            failed = [key for key, value in case["certificate_checks"].items() if not value]
+            self.assertEqual(failed, [case["control_target"].split(".")[-1]])
+            self.assertLess(int(case["input"]["k"]), len(case["input"]["v"]))
