@@ -193,7 +193,16 @@ procedure Certificate_Judge (Id, Target : String; Control : Boolean) is
    Result : I64;
    --  Scalar checked by the original input contract.
    procedure Weak_Certificate
-     with Ghost, Post => (Target = "edmond_karp.capacity" or else Respects_Capacity (Graph, Cert)) and
+     with Ghost, Post =>
+       (for all K of Cert =>
+          (if Flow_Maps.Get (Cert, K) > 0 then
+             (Target = "edmond_karp.edge_support"
+              or else Fits_Capacity (Graph, K.U, K.V, 0))
+             and then
+               (Target = "edmond_karp.capacity"
+                or else not Fits_Capacity (Graph, K.U, K.V, 0)
+                or else Fits_Capacity (Graph, K.U, K.V, Flow_Maps.Get (Cert, K)))))
+       and
        then (Target = "edmond_karp.conservation" or else Is_Conserved (Graph, Cert, Natural (S), Natural
        (T))) and then (Target = "edmond_karp.nonnegative" or else (for all K of Cert => Flow_Maps.Get
        (Cert, K) >= 0)) and then (if Kind = "lemma" then (Target = "edmond_karp.upper_bound" or else

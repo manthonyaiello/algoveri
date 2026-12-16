@@ -10,10 +10,18 @@ finite checks equal the original infinite-flow predicate. `certificate_equiv`
 is separately audited. Original `Witness_Flow` and `Lemma_No_Larger_Flow`
 contracts execute on the supplied maps.
 
-Independent controls omit `Respects_Capacity`, conservation, nonnegativity,
-attained flow value or the upper bound. The capacity cases include both an
-over-capacity flow on existing edges and a positive flow on a missing edge.
-Those are two failures of the same original positive-flow capacity implication.
+Independent controls omit edge support, the numeric capacity bound,
+conservation, nonnegativity, attained flow value or the upper bound.
+The existing-edge over-capacity probe isolates the numeric bound; the positive
+missing-edge probe isolates support. Each has its own control target.
+
+Pre requires nonnegative stored capacities, so
+`Fits_Capacity (Graph, U, V, 0)` means that the edge exists. The numeric bound is
+conditional on edge support, making it vacuously true when no edge exists.
+The conjunction of support and this guarded numeric bound equals the original
+positive-flow `Fits_Capacity` condition. Omitting support retains the guarded
+numeric bound; omitting the numeric bound retains support. Every other
+certificate conjunct and every scalar case remains unchanged.
 The nonnegative case uses a negative sink self-flow, retaining conservation
 at every internal vertex and the source value. This keeps the original incoming
 and outgoing folds, including their treatment of stored adjacency entries.
