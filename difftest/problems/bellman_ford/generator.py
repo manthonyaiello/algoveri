@@ -273,3 +273,6 @@ def encode_spark(cases):
             lines.extend([certificate.get("vertex", "0"), str(len(certificate["path"]))])
             lines.extend(certificate["path"])
     return "\n".join(lines) + ("\n" if lines else "")
+
+CERTIFICATE_SMOKE_START = 80
+"""First input index included in certificate and boundary smokes."""
