@@ -6,10 +6,6 @@ with SPARK.Containers.Functional.Infinite_Sequences;
 package Knapsack_Unbounded with SPARK_Mode is
    --  An attainable maximum value with unlimited copies of each item.
 
-   --  Candidate acceptance requires a complete termination proof, with
-   --  functions subject to their implicit termination obligation.
-   --  Every termination check must be proved.
-
    --  <preamble>
    subtype U64 is Interfaces.Unsigned_64;
    --  Machine weights, values, capacity and result, matching Verus u64.
@@ -26,7 +22,7 @@ package Knapsack_Unbounded with SPARK_Mode is
    package Int_Seqs is new SPARK.Containers.Functional.Infinite_Sequences
      (Element_Type => Big_Integer, Use_Logical_Equality => True);
    --  Unbounded sequences of mathematical integer counts and item data.
-   use type Int_Seqs.Sequence;
+
    function Total_Weight
      (Counts, Weights : Int_Seqs.Sequence) return Big_Integer is
      (if Int_Seqs.Length (Counts) = 0 then 0
@@ -37,15 +33,28 @@ package Knapsack_Unbounded with SPARK_Mode is
        Pre => Int_Seqs.Length (Counts) = Int_Seqs.Length (Weights),
        Subprogram_Variant => (Decreases => Int_Seqs.Length (Counts));
    --  Sum each count times the weight at the same position.
+   --  @param Counts Candidate integer item multiplicities at one-based
+   --  positions.
+   --  @param Weights Integer item weights paired with Counts at the same
+   --  positions.
+   --  @return Sum of each item weight multiplied by its multiplicity.
    function Total_Value
      (Counts, Values : Int_Seqs.Sequence) return Big_Integer is
-     (if Int_Seqs.Length (Counts) = 0 or else Int_Seqs.Length (Values) = 0 then 0
+     (if Int_Seqs.Length (Counts) = 0
+        or else Int_Seqs.Length (Values) = 0
+      then 0
       else Int_Seqs.Get (Counts, 1) * Int_Seqs.Get (Values, 1)
         + Total_Value
             (Int_Seqs.Remove (Counts, 1), Int_Seqs.Remove (Values, 1)))
      with Ghost,
        Subprogram_Variant => (Decreases => Int_Seqs.Length (Counts));
    --  Sum the pointwise products of paired counts and values.
+   --  @param Counts Candidate integer item multiplicities at one-based
+   --  positions.
+   --  @param Values Integer item values paired with Counts at the same
+   --  positions.
+   --  @return Sum of paired count-value products through the shorter input
+   --  length.
    function Is_Valid_Strategy
      (Counts, Weights : Int_Seqs.Sequence; Capacity : Big_Integer)
       return Boolean is
@@ -54,6 +63,14 @@ package Knapsack_Unbounded with SPARK_Mode is
       and then Total_Weight (Counts, Weights) <= Capacity)
      with Ghost;
    --  Test that nonnegative counts fit the supplied capacity.
+   --  @param Counts Candidate integer item multiplicities at one-based
+   --  positions.
+   --  @param Weights Integer item weights paired with Counts at the same
+   --  positions.
+   --  @param Capacity Inclusive bound on the mathematical sum of selected item
+   --  weights.
+   --  @return True for one nonnegative count per item with total weight at
+   --  most Capacity.
    function Prefix_To_Int
      (Items : Vectors.Sequence; Last : Item_Count) return Int_Seqs.Sequence is
      (if Last = 0 then Int_Seqs.Empty_Sequence
@@ -64,9 +81,18 @@ package Knapsack_Unbounded with SPARK_Mode is
        Pre => Last <= Vectors.Last (Items),
        Subprogram_Variant => (Decreases => Last);
    --  Convert the first Last machine entries to mathematical integers.
-   function Seq_U64_To_Int (Items : Vectors.Sequence) return Int_Seqs.Sequence is
+   --  @param Items Machine values indexed from one; conversion preserves every
+   --  value.
+   --  @param Last Number of leading elements to include.
+   --  @return The first Last values as an integer sequence, or empty when Last
+   --  is zero.
+   function Seq_U64_To_Int
+     (Items : Vectors.Sequence) return Int_Seqs.Sequence is
      (Prefix_To_Int (Items, Vectors.Last (Items))) with Ghost;
    --  Convert all entries to mathematical integers.
+   --  @param Items Machine values indexed from one; conversion preserves every
+   --  value.
+   --  @return The same values and length represented by mathematical integers.
    --  </preamble>
 
    --  <helpers>
@@ -86,6 +112,13 @@ package Knapsack_Unbounded with SPARK_Mode is
                    Vectors.Get (Values, I) <= 1000);
    --  Return the maximum feasible value, attained by Witness_Counts and
    --  bounding every strategy by Lemma_Upper_Bound.
+   --  @param Weights Positive item weights; each item may be used repeatedly.
+   --  @param Values Item values paired with Weights at the same one-based
+   --  index.
+   --  @param Capacity Inclusive bound on the mathematical sum of selected item
+   --  weights.
+   --  @return Greatest total value attained by a feasible multiplicity
+   --  sequence.
 
    function Witness_Counts
      (Weights, Values : Vectors.Sequence; Capacity : U64)
@@ -105,6 +138,12 @@ package Knapsack_Unbounded with SPARK_Mode is
          = U64_Integers.To_Big_Integer
              (Solve_Knapsack_Unbounded (Weights, Values, Capacity));
    --  Return feasible counts attaining the reported maximum value.
+   --  @param Weights Positive item weights; each item may be used repeatedly.
+   --  @param Values Item values paired with Weights at the same one-based
+   --  index.
+   --  @param Capacity Inclusive bound on the mathematical sum of selected item
+   --  weights.
+   --  @return One nonnegative count per item attaining the reported maximum.
 
    procedure Lemma_Upper_Bound
      (Weights, Values : Vectors.Sequence; Capacity : U64;
@@ -124,9 +163,15 @@ package Knapsack_Unbounded with SPARK_Mode is
          <= U64_Integers.To_Big_Integer
               (Solve_Knapsack_Unbounded (Weights, Values, Capacity));
    --  Prove that any feasible count sequence has value at most the result.
+   --  @param Weights Positive item weights; each item may be used repeatedly.
+   --  @param Values Item values paired with Weights at the same one-based
+   --  index.
+   --  @param Capacity Inclusive bound on the mathematical sum of selected item
+   --  weights.
+   --  @param Counts Nonnegative item multiplicities paired with item
+   --  positions.
    --  </spec>
 end Knapsack_Unbounded;
-
 package body Knapsack_Unbounded with SPARK_Mode is
    --  <code>
    function Solve_Knapsack_Unbounded

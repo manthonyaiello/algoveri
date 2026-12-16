@@ -21,17 +21,24 @@ package Ternarysearchtree_Insert with SPARK_Mode is
       Enable_Handling_Of_Equivalence => False);
    --  Mathematical sets of byte sequences.
    use type Sets.Set;
-   package Bytes is new SPARK.Containers.Functional.Sets (Element_Type => Byte);
+   package Bytes is new SPARK.Containers.Functional.Sets
+     (Element_Type => Byte);
    --  Finite sets of first characters.
-   use type Bytes.Set;
+
    function Include (S : Sets.Set; K : Keys.Sequence) return Sets.Set is
      (if Sets.Contains (S, K) then S else Sets.Add (S, K))
      with Ghost => SPARKlib_Full;
    --  Return S with K included.
+   --  @param S Finite set of byte-sequence keys before inclusion.
+   --  @param K Key to include; duplicate inclusion preserves membership.
+   --  @return S with K present, retaining every other key.
    function Include_Byte (S : Bytes.Set; C : Byte) return Bytes.Set is
      (if Bytes.Contains (S, C) then S else Bytes.Add (S, C))
      with Ghost => SPARKlib_Full;
    --  Return S with C included.
+   --  @param S Finite set of first bytes before C is included.
+   --  @param C Byte prepended to keys or included as a first character.
+   --  @return S with C present, retaining every other byte.
    function Prefix (S : Sets.Set; C : Byte) return Sets.Set is
      (if Sets.Is_Empty (S) then Sets.Empty_Set
       else Include
@@ -40,6 +47,9 @@ package Ternarysearchtree_Insert with SPARK_Mode is
      with Ghost => SPARKlib_Full,
        Subprogram_Variant => (Decreases => Sets.Length (S));
    --  Return the image of S under prepending C.
+   --  @param S Input key set; prepending also applies to an empty key.
+   --  @param C Byte prepended to keys or included as a first character.
+   --  @return Exactly the keys C followed by K for each K in S.
    type Node;
    --  A node completed by its owned children.
    type Tree is access Node;
@@ -61,6 +71,9 @@ package Ternarysearchtree_Insert with SPARK_Mode is
      (T /= null and then not T.Is_End and then T.Left = null
       and then T.Mid = null and then T.Right = null);
    --  Return whether a present node has no terminal marker or children.
+   --  @param T Optional node to test; null gives False.
+   --  @return True for a present node with no terminal marker or children;
+   --  False for null.
    function Contains (T : access constant Node; K : Keys.Sequence)
      return Boolean is
      (T /= null and then Keys.Length (K) > 0 and then
@@ -69,13 +82,20 @@ package Ternarysearchtree_Insert with SPARK_Mode is
          elsif Keys.Length (K) = 1 then T.Is_End
          else Contains (T.Mid, Keys.Remove (K, 1))))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
-   --  Return search-based key membership, with False for null or an empty key.
+   --  Return the tree's key-lookup predicate; null and an empty key give
+   --  False.
+   --  @param T Optional subtree root; null gives False.
+   --  @param K Byte-sequence key to test; an empty key gives False.
+   --  @return True when the key lookup reaches a matching terminal marker;
+   --  False for null or an empty key.
    function Has_Key (T : access constant Node) return Boolean is
      (T /= null and then
         (T.Is_End or else Has_Key (T.Left) or else Has_Key (T.Mid)
          or else Has_Key (T.Right)))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return whether some terminal marker occurs in T.
+   --  @param T Optional subtree root; null gives False.
+   --  @return True when some node carries a terminal marker; False for null.
    function Heads (T : access constant Node) return Bytes.Set is
      (if T = null then Bytes.Empty_Set
       elsif T.Is_End or else Has_Key (T.Mid) then
@@ -83,6 +103,9 @@ package Ternarysearchtree_Insert with SPARK_Mode is
       else Bytes.Union (Heads (T.Left), Heads (T.Right)))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return the first characters of the keys represented by T.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Distinct first bytes of represented keys, or the empty set for
+   --  null.
    function View (T : access constant Node) return Sets.Set is
      (if T = null then Sets.Empty_Set
       elsif T.Is_End then
@@ -96,6 +119,8 @@ package Ternarysearchtree_Insert with SPARK_Mode is
          Prefix (View (T.Mid), T.Val)))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return the represented key set, with the empty set for null.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Represented nonempty byte keys, or the empty set for null.
    function Well_Formed (T : access constant Node) return Boolean is
      (T = null or else
         (Well_Formed (T.Left) and then not Is_Empty (T.Left)
@@ -105,10 +130,16 @@ package Ternarysearchtree_Insert with SPARK_Mode is
          and then Well_Formed (T.Mid) and then not Is_Empty (T.Mid)))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return recursive validity, pruning and strict branch ordering.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for pruned children with strictly ordered alternative first
+   --  bytes.
    function Optional_Well_Formed (T : access constant Node) return Boolean is
      (Well_Formed (T) and then not Is_Empty (T))
      with Ghost => SPARKlib_Full;
    --  Return whether T is absent or a valid nonempty node.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for null or a well-formed node with at least one
+   --  represented key.
    --  </preamble>
 
    --  <helpers>
@@ -123,9 +154,11 @@ package Ternarysearchtree_Insert with SPARK_Mode is
        Post => T /= null and then Well_Formed (T) and then not Is_Empty (T)
          and then View (T) = Include (View (T)'Old, Key);
    --  Insert exactly Key into the owned tree, preserving validity.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @param Key Nonempty byte key to insert; an existing key remains a single
+   --  set member.
    --  </spec>
 end Ternarysearchtree_Insert;
-
 package body Ternarysearchtree_Insert with SPARK_Mode is
    --  <code>
    procedure Insert (T : in out Tree; Key : Keys.Sequence) is

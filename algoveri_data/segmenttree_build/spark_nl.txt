@@ -19,6 +19,6 @@ machine overflow as Low + (High - Low) / 2.
 Fill the code block and add any needed helpers or proofs inside their tagged
 blocks. Preserve the supplied preamble and contract. The project uses Ada 2022.
 
-Candidate acceptance requires a complete termination proof. Functions have
-an implicit Always_Terminates => True contract. Supply proved variants for
+Candidate acceptance requires a complete termination proof. Functions
+terminate implicitly. Supply proved variants for
 unbounded loops and recursion. Every unproved check rejects the candidate.

@@ -37,16 +37,25 @@ package Maxheap_Popmax with SPARK_Mode is
         (for all I in Storage_Index range 2 .. Storage_Index'Base (Heap.Len) =>
            Sequences.Get (Heap.Storage, I)
              <= Sequences.Get (Heap.Storage, I / 2)));
-   --  Return whether the active prefix fits and every child is at most its parent.
+   --  Return whether the active prefix fits and every child is at most its
+   --  parent.
+   --  @param Heap Active entries occupy Storage positions 1 through Len;
+   --  backing entries beyond Len are excluded.
+   --  @return True when Len fits both bounds and each active child is at most
+   --  its parent.
    function View (Heap : Binary_Max_Heap) return Bags.Multiset is
      (if Heap.Len = 0 then Bags.Empty_Multiset
       else Bags.Add
         (View (Binary_Max_Heap'(Storage => Heap.Storage, Len => Heap.Len - 1)),
          Sequences.Get (Heap.Storage, Storage_Index (Heap.Len))))
      with Pre => Heap.Len <= Max_Capacity
-         and then Storage_Index'Base (Heap.Len) <= Sequences.Last (Heap.Storage),
+         and then Storage_Index'Base (Heap.Len)
+           <= Sequences.Last (Heap.Storage),
        Subprogram_Variant => (Decreases => Heap.Len);
    --  Return the multiset of active heap elements.
+   --  @param Heap Active entries occupy Storage positions 1 through Len;
+   --  backing entries beyond Len are excluded.
+   --  @return Active values with their multiplicities; empty when Len is zero.
    --  </preamble>
 
    --  <helpers>
@@ -61,11 +70,15 @@ package Maxheap_Popmax with SPARK_Mode is
        Post => Is_Heap (Heap)
          and then Heap.Len = Heap'Old.Len - 1
          and then
-           (for all I in Storage_Index range 1 .. Storage_Index (Heap'Old.Len) =>
+           (for all I in Storage_Index range
+              1 .. Storage_Index (Heap'Old.Len) =>
               Max >= Sequences.Get (Heap'Old.Storage, I))
          and then View (Heap) = Bags.Difference
            (View (Heap'Old), Bags.Add (Bags.Empty_Multiset, Max));
    --  Remove and return one greatest active value while preserving heap order.
+   --  @param Heap Active entries occupy Storage positions 1 through Len;
+   --  backing entries beyond Len are excluded.
+   --  @param Max Greatest input value, with exactly one occurrence removed.
    --  </spec>
 end Maxheap_Popmax;
 

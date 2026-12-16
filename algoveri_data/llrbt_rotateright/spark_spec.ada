@@ -17,6 +17,10 @@ package Llrbt_Rotateright with SPARK_Mode is
      (if Sets.Contains (S, Value) then S else Sets.Add (S, Value))
      with Ghost => SPARKlib_Full;
    --  Return S with Value included, preserving existing membership.
+   --  @param S Input set of stored values.
+   --  @param Value Value to include; an existing member remains a single
+   --  member.
+   --  @return S with Value present, preserving every existing member.
    type Node;
    --  A tree node completed by its owned children below.
    type Tree is access Node;
@@ -37,6 +41,8 @@ package Llrbt_Rotateright with SPARK_Mode is
       else Include (Sets.Union (Values (T.Left), Values (T.Right)), T.Val))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return the mathematical set of values in T; empty for null.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Distinct values stored in T, or the empty set for null.
    function Is_Bst (T : access constant Node) return Boolean is
      (T = null or else
         ((for all X of Values (T.Left) => X < T.Val)
@@ -45,6 +51,8 @@ package Llrbt_Rotateright with SPARK_Mode is
          and then Is_Bst (T.Right)))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return whether every subtree satisfies strict BST ordering.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True when every subtree has strict search-tree ordering.
    function Black_Height (T : access constant Node) return Big_Integer is
      (if T = null then 1
       elsif Black_Height (T.Left) /= -1
@@ -57,10 +65,15 @@ package Llrbt_Rotateright with SPARK_Mode is
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return the number of black nodes on every path from T down to null,
    --  counting null as one, or -1 where two such paths differ.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Common black-node count including null, or -1 when root-to-null
+   --  counts differ.
    function Is_Red (T : access constant Node) return Boolean is
      (T /= null and then T.Is_Red)
      with Ghost => SPARKlib_Full;
    --  Return whether T is a red node; null is black.
+   --  @param T Optional node whose color is tested; null gives False.
+   --  @return True for a nonnull red node; null has the black color.
    function Satisfies_Red_Props (T : access constant Node) return Boolean is
      (T = null or else
         (Satisfies_Red_Props (T.Left)
@@ -70,6 +83,9 @@ package Llrbt_Rotateright with SPARK_Mode is
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return whether no node of T has a red right child, or a red left
    --  child that itself has a red left child.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True when red links have neither a right orientation nor
+   --  consecutive left children.
    function Is_Llrbt (T : access constant Node) return Boolean is
      (Is_Bst (T)
       and then Black_Height (T) /= -1
@@ -77,6 +93,9 @@ package Llrbt_Rotateright with SPARK_Mode is
      with Ghost => SPARKlib_Full;
    --  Return whether T is a left-leaning red-black tree. The root may be
    --  red or black.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True for strict ordering, equal black heights and the red-link
+   --  restrictions.
    --  </preamble>
 
    --  <helpers>
@@ -95,7 +114,9 @@ package Llrbt_Rotateright with SPARK_Mode is
          and then T.Is_Red = T.Is_Red'Old
          and then T.Right /= null
          and then T.Right.Is_Red;
-   --  Rotate T right, preserving ordering, values, black height and root color.
+   --  Rotate T right, preserving ordering, values, black height and root
+   --  color.
+   --  @param T Owned nonnull BST root with a nonnull red left child.
    --  </spec>
 end Llrbt_Rotateright;
 

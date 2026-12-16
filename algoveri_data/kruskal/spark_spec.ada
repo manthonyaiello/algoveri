@@ -6,9 +6,6 @@ with SPARK.Containers.Functional.Infinite_Sequences;
 package Kruskal with SPARK_Mode is
    --  Minimum spanning trees of simple weighted directed adjacency graphs.
 
-   --  Candidate acceptance requires a complete termination proof.
-   --  Functions must terminate; every termination check must be proved.
-
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  The full Verus usize range for zero-based vertices.
@@ -54,33 +51,49 @@ package Kruskal with SPARK_Mode is
    package Paths is new SPARK.Containers.Functional.Infinite_Sequences
      (Element_Type => Usize, Use_Logical_Equality => True);
    --  Unbounded mathematical sequences of zero-based vertices.
-   use type Adjacency_Lists.Sequence, Adjacencies.Sequence,
-     Edge_Lists.Sequence, Paths.Sequence;
 
    function Size (Graph : Weighted_Graph) return Usize is
      (Usize (Adjacencies.Last (Graph.Adj)));
    --  Return the number of vertices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @return Adjacency storage length; isolated vertices have their own rows.
    function Out_Degree (Graph : Weighted_Graph; U : Usize) return Usize is
      (Usize (Adjacency_Lists.Last
         (Adjacencies.Get (Graph.Adj, Index'Base (U) + 1))))
      with Pre => U < Size (Graph);
    --  Return the number of outgoing edges of U.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U Zero-based source vertex of the edge.
+   --  @return Number of entries in the adjacency row at storage position U +
+   --  1.
    function Edge_At (Graph : Weighted_Graph; U : Usize; I : Index)
      return Adjacent_Edge is
      (Adjacency_Lists.Get
         (Adjacencies.Get (Graph.Adj, Index'Base (U) + 1), I))
      with Pre => U < Size (Graph) and then Usize (I) <= Out_Degree (Graph, U);
    --  Return the I-th outgoing edge of U.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param I One-based edge position within vertex U's adjacency row.
+   --  @return Weighted outgoing edge at one-based position I in row U + 1.
    function Well_Formed (Graph : Weighted_Graph) return Boolean is
      (for all U in 1 .. Adjacencies.Last (Graph.Adj) =>
         (for all I in 1 .. Index'Base (Out_Degree (Graph, Usize (U - 1))) =>
            Edge_At (Graph, Usize (U - 1), I).Target < Size (Graph)
            and then
-             (for all J in 1 .. Index'Base (Out_Degree (Graph, Usize (U - 1))) =>
+             (for all J in
+                1 .. Index'Base (Out_Degree (Graph, Usize (U - 1))) =>
                 (if I /= J then
                    Edge_At (Graph, Usize (U - 1), I).Target
                      /= Edge_At (Graph, Usize (U - 1), J).Target))));
    --  Return whether every target is in range and outgoing targets are unique.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @return True when targets are in range and each adjacency row has
+   --  distinct targets.
    function Has_Edge
      (Graph : Weighted_Graph; U, V : Usize; W : I64) return Boolean is
      (U < Size (Graph)
@@ -89,6 +102,12 @@ package Kruskal with SPARK_Mode is
            Edge_At (Graph, U, I).Target = V
            and then Edge_At (Graph, U, I).Weight = W));
    --  Return whether the graph contains the directed weighted edge (U,V,W).
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V Zero-based destination vertex.
+   --  @param W Required signed edge weight.
+   --  @return True when the directed edge from U to V has weight W.
    function Graph_Has_Any_Edge
      (Graph : Weighted_Graph; U, V : Usize) return Boolean is
      (U < Size (Graph)
@@ -96,26 +115,48 @@ package Kruskal with SPARK_Mode is
         (for some I in 1 .. Index'Base (Out_Degree (Graph, U)) =>
            Edge_At (Graph, U, I).Target = V));
    --  Return whether an outgoing edge from U reaches V.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V Zero-based destination vertex.
+   --  @return True when the input contains an edge from U to V with some
+   --  weight.
    function Are_Valid_Edges
      (Graph : Weighted_Graph; Edges : Edge_Lists.Sequence) return Boolean is
      (for all K in 1 .. Edge_Lists.Last (Edges) =>
         Has_Edge (Graph, Edge_Lists.Get (Edges, K).U,
                   Edge_Lists.Get (Edges, K).V, Edge_Lists.Get (Edges, K).W));
    --  Return whether every directed weighted triple occurs in the input graph.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
+   --  @return True when each selected weighted triple occurs in the input
+   --  graph.
    function Edge_In_Set
      (Edges : Edge_Lists.Sequence; U, V : Usize) return Boolean is
      (for some K in 1 .. Edge_Lists.Last (Edges) =>
-        (Edge_Lists.Get (Edges, K).U = U and then Edge_Lists.Get (Edges, K).V = V)
+        (Edge_Lists.Get (Edges, K).U = U
+         and then Edge_Lists.Get (Edges, K).V = V)
         or else
-        (Edge_Lists.Get (Edges, K).U = V and then Edge_Lists.Get (Edges, K).V = U));
+        (Edge_Lists.Get (Edges, K).U = V
+         and then Edge_Lists.Get (Edges, K).V = U));
    --  Return whether a triple connects U and V in either orientation.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V Zero-based destination vertex.
+   --  @return True when a selected edge joins U and V in either orientation.
    function Path_Follows_Edges
      (Edges : Edge_Lists.Sequence; P : Paths.Sequence) return Boolean is
      (for all I in P =>
         (if I < Paths.Last (P) then
            Edge_In_Set (Edges, Paths.Get (P, I), Paths.Get (P, I + 1))))
      with Ghost;
-   --  Return whether successive vertices of P follow undirected selected edges.
+   --  Return whether successive vertices of P follow undirected selected
+   --  edges.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
+   --  @param P Vertex sequence in path order.
+   --  @return True when adjacent path vertices share a selected edge; empty
+   --  paths satisfy it.
    function Path_Follows_Graph
      (Graph : Weighted_Graph; P : Paths.Sequence) return Boolean is
      (for all I in P =>
@@ -123,6 +164,11 @@ package Kruskal with SPARK_Mode is
            Graph_Has_Any_Edge (Graph, Paths.Get (P, I), Paths.Get (P, I + 1))))
      with Ghost;
    --  Return whether successive vertices of P follow directed input edges.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param P Vertex sequence in path order.
+   --  @return True when adjacent path vertices follow directed input edges;
+   --  empty paths satisfy it.
    function Graph_Reachable
      (Graph : Weighted_Graph; U, V, K : Usize) return Boolean is
      (if U >= Size (Graph) or else V >= Size (Graph) then False
@@ -133,12 +179,24 @@ package Kruskal with SPARK_Mode is
            and then Graph_Reachable (Graph, K - 1, V, K - 1)))
      with Pre => K <= Size (Graph),
        Subprogram_Variant => (Decreases => K);
-   --  Return whether a directed path from U to V has internal vertices below K.
+   --  Return whether a directed path from U to V has internal vertices below
+   --  K.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V Zero-based destination vertex.
+   --  @param K Exclusive upper bound on intermediate vertex identifiers.
+   --  @return True for a directed path from U to V with intermediate vertices
+   --  below K.
    function Graph_Is_Connected (Graph : Weighted_Graph) return Boolean is
      (for all U in 1 .. Adjacencies.Last (Graph.Adj) =>
         (for all V in 1 .. Adjacencies.Last (Graph.Adj) =>
-           Graph_Reachable (Graph, Usize (U - 1), Usize (V - 1), Size (Graph))));
+           Graph_Reachable
+             (Graph, Usize (U - 1), Usize (V - 1), Size (Graph))));
    --  Return whether every ordered vertex pair has a directed path.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @return True when every ordered pair of graph vertices is reachable.
    function Edges_Reachable
      (Edges : Edge_Lists.Sequence; N, U, V, K : Usize) return Boolean is
      (if U >= N or else V >= N then False
@@ -149,21 +207,42 @@ package Kruskal with SPARK_Mode is
            and then Edges_Reachable (Edges, N, K - 1, V, K - 1)))
      with Pre => K <= N,
        Subprogram_Variant => (Decreases => K);
-   --  Return whether an undirected path has internal vertices below K, in 0..N-1.
+   --  Return whether an undirected path has internal vertices below K, in
+   --  0..N-1.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
+   --  @param N Exclusive upper bound on the zero-based vertex identifiers.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V Zero-based destination vertex.
+   --  @param K Exclusive upper bound on intermediate vertex identifiers.
+   --  @return True for an undirected selected-edge path within 0 through N - 1
+   --  and intermediates below K.
    function Is_Spanning
      (Graph : Weighted_Graph; Edges : Edge_Lists.Sequence) return Boolean is
      (for all U in 1 .. Adjacencies.Last (Graph.Adj) =>
         (for all V in 1 .. Adjacencies.Last (Graph.Adj) =>
            Edges_Reachable
-             (Edges, Size (Graph), Usize (U - 1), Usize (V - 1), Size (Graph))));
+             (Edges, Size (Graph), Usize (U - 1), Usize (V - 1),
+              Size (Graph))));
    --  Return whether selected edges connect every graph vertex pair.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param Edges Selected weighted triples stored with their input edge
+   --  orientation.
+   --  @return True when selected edges connect every pair of input vertices.
    function Is_Spanning_Tree
      (Graph : Weighted_Graph; Edges : Edge_Lists.Sequence) return Boolean is
      (Size (Graph) > 0
       and then Usize (Edge_Lists.Last (Edges)) = Size (Graph) - 1
       and then Are_Valid_Edges (Graph, Edges)
       and then Is_Spanning (Graph, Edges));
-   --  Return whether valid selected edges span the graph with exactly N-1 edges.
+   --  Return whether valid selected edges span the graph with exactly N-1
+   --  edges.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param Edges Selected weighted triples stored with their input edge
+   --  orientation.
+   --  @return True for a nonempty graph spanned by exactly Size - 1 valid
+   --  selected edges.
    function Weight_Prefix
      (Edges : Edge_Lists.Sequence; Last : Index'Base) return Big_Integer is
      (if Last = 0 then 0
@@ -172,16 +251,27 @@ package Kruskal with SPARK_Mode is
      with Ghost, Pre => Last in 0 .. Edge_Lists.Last (Edges),
        Subprogram_Variant => (Decreases => Last);
    --  Return the mathematical sum of the first Last selected edge weights.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
+   --  @param Last Number of leading elements to include.
+   --  @return Mathematical sum of the first Last selected edge weights.
    function Total_Weight (Edges : Edge_Lists.Sequence) return Big_Integer is
      (Weight_Prefix (Edges, Edge_Lists.Last (Edges))) with Ghost;
    --  Return the mathematical sum of the selected edge weights.
+   --  @param Edges Candidate weighted triples with ordered endpoints.
+   --  @return Mathematical sum of all selected edge weights, including
+   --  negative weights.
    function Weights_Bounded (Graph : Weighted_Graph) return Boolean is
      (Size (Graph) <= 100_000
       and then
         (for all U in 1 .. Adjacencies.Last (Graph.Adj) =>
            (for all I in 1 .. Index'Base (Out_Degree (Graph, Usize (U - 1))) =>
-              Edge_At (Graph, Usize (U - 1), I).Weight in -100_000 .. 100_000)));
+              Edge_At (Graph, Usize (U - 1), I).Weight
+                in -100_000 .. 100_000)));
    --  Return whether the original vertex-count and edge-weight bounds hold.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @return True when the vertex count and signed edge weights satisfy the
+   --  supplied bounds.
    --  </preamble>
 
    --  <helpers>
@@ -195,6 +285,10 @@ package Kruskal with SPARK_Mode is
          and then Weights_Bounded (Graph) and then Graph_Is_Connected (Graph),
        Post => Is_Spanning_Tree (Graph, Kruskal_MST'Result);
    --  Return a minimum spanning tree, with optimality stated by Lemma_Optimal.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @return Exactly Size - 1 valid selected edges forming a minimum-weight
+   --  spanning tree.
 
    function Witness_Graph_Path
      (Graph : Weighted_Graph; U, V : Usize) return Paths.Sequence
@@ -205,9 +299,15 @@ package Kruskal with SPARK_Mode is
        Post => Paths.Length (Witness_Graph_Path'Result) > 0
          and then Paths.Get (Witness_Graph_Path'Result, 1) = U
          and then Paths.Get
-           (Witness_Graph_Path'Result, Paths.Last (Witness_Graph_Path'Result)) = V
+           (Witness_Graph_Path'Result,
+            Paths.Last (Witness_Graph_Path'Result)) = V
          and then Path_Follows_Graph (Graph, Witness_Graph_Path'Result);
    --  Return a directed input path witnessing the connectivity precondition.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V Zero-based destination vertex.
+   --  @return A nonempty directed input path beginning at U and ending at V.
 
    function Witness_Tree_Path
      (Graph : Weighted_Graph; Edges : Edge_Lists.Sequence; U, V : Usize)
@@ -219,9 +319,18 @@ package Kruskal with SPARK_Mode is
        Post => Paths.Length (Witness_Tree_Path'Result) > 0
          and then Paths.Get (Witness_Tree_Path'Result, 1) = U
          and then Paths.Get
-           (Witness_Tree_Path'Result, Paths.Last (Witness_Tree_Path'Result)) = V
+           (Witness_Tree_Path'Result, Paths.Last (Witness_Tree_Path'Result))
+             = V
          and then Path_Follows_Edges (Edges, Witness_Tree_Path'Result);
    --  Return an undirected selected-edge path witnessing tree connectivity.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param Edges Selected weighted triples stored with their input edge
+   --  orientation.
+   --  @param U Zero-based source vertex of the edge.
+   --  @param V Zero-based destination vertex.
+   --  @return A nonempty undirected selected-edge path beginning at U and
+   --  ending at V.
 
    procedure Lemma_Optimal
      (Graph : Weighted_Graph; Other : Edge_Lists.Sequence)
@@ -230,7 +339,12 @@ package Kruskal with SPARK_Mode is
          and then Weights_Bounded (Graph) and then Graph_Is_Connected (Graph)
          and then Is_Spanning_Tree (Graph, Other),
        Post => Total_Weight (Kruskal_MST (Graph)) <= Total_Weight (Other);
-   --  Prove that the returned tree weighs no more than any other spanning tree.
+   --  Prove that the returned tree weighs no more than any other spanning
+   --  tree.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param Other Arbitrary spanning tree whose weight is compared with the
+   --  result.
    --  </spec>
 end Kruskal;
 

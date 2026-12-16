@@ -40,25 +40,37 @@ package Dijkstra with SPARK_Mode is
          when False => null;
       end case;
    end record;
-   --  Some(distance) or None, preserving the Verus option distinction.
+   --  An optional distance for a graph vertex.
+   --  @field Present True when Distance is available.
    package Distances is new SPARK.Containers.Formal.Unbounded_Vectors
      (Index_Type => Positive, Element_Type => Optional_Distance);
    --  One optional distance for each graph vertex.
    package Paths is new SPARK.Containers.Functional.Infinite_Sequences
      (Element_Type => Usize, Use_Logical_Equality => True);
    --  Unbounded sequences of zero-based vertices, indexed from one.
-   use type Paths.Sequence;
    function Size (Graph : Weighted_Graph) return Natural is
      (Adjacencies.Last_Index (Graph.Adj));
    --  Return the number of vertices.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @return Length of Graph.Adj; isolated vertices have their own rows.
    function Out_Degree (Graph : Weighted_Graph; U : Positive) return Natural is
      (Edges.Last_Index (Adjacencies.Element (Graph.Adj, U)))
      with Pre => U <= Size (Graph);
    --  Return the number of edges stored for the vertex at storage index U.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U One-based adjacency storage row.
+   --  @return Number of edges in storage row U.
    function Edge_At (Graph : Weighted_Graph; U, I : Positive) return Edge is
      (Edges.Element (Adjacencies.Element (Graph.Adj, U), I))
      with Pre => U <= Size (Graph) and then I <= Out_Degree (Graph, U);
    --  Return the I-th edge stored for the vertex at storage index U.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U One-based adjacency storage row.
+   --  @param I One-based position within the selected edge row.
+   --  @return Edge at one-based position I in storage row U.
    function Well_Formed (Graph : Weighted_Graph) return Boolean is
      ((for all U in 1 .. Size (Graph) =>
          (for all I in 1 .. Out_Degree (Graph, U) =>
@@ -68,9 +80,14 @@ package Dijkstra with SPARK_Mode is
            (for all I in 1 .. Out_Degree (Graph, U) =>
               (for all J in 1 .. Out_Degree (Graph, U) =>
                  (if I /= J then
-                    Edge_At (Graph, U, I).Target /= Edge_At (Graph, U, J).Target)))));
+                    Edge_At (Graph, U, I).Target
+                      /= Edge_At (Graph, U, J).Target)))));
    --  Return whether every target is a vertex and no vertex has two edges
    --  to the same target.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @return True when targets are in range and each row has distinct
+   --  targets.
    function Has_Edge
      (Graph : Weighted_Graph; U, V : Usize; W : I64) return Boolean is
      (U < Usize (Size (Graph))
@@ -80,15 +97,28 @@ package Dijkstra with SPARK_Mode is
            and then Edge_At (Graph, Natural (U) + 1, I).Weight = W))
      with Ghost;
    --  Return whether U has an edge to V of weight W.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U Candidate zero-based source; an out-of-range source gives
+   --  False.
+   --  @param V Target identifier to match against stored edges.
+   --  @param W Signed weight required on the edge.
+   --  @return True when an edge from U to V has weight W.
    function Connected (Graph : Weighted_Graph; U, V : Usize) return Boolean is
      (U < Usize (Size (Graph))
       and then
         (for some I in 1 .. Out_Degree (Graph, Natural (U) + 1) =>
            Edge_At (Graph, Natural (U) + 1, I).Target = V))
      with Ghost;
-   --  Return whether U has an edge to V. Verus quantifies over a weight W
-   --  with Has_Edge (Graph, U, V, W); the edge found here supplies it.
-   function Is_Path (Graph : Weighted_Graph; P : Paths.Sequence) return Boolean is
+   --  Test whether an edge connects U to V, regardless of its weight.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U Candidate zero-based source; an out-of-range source gives
+   --  False.
+   --  @param V Target identifier to match against stored edges.
+   --  @return True when a weight W exists with Has_Edge (Graph, U, V, W).
+   function Is_Path
+     (Graph : Weighted_Graph; P : Paths.Sequence) return Boolean is
      (Paths.Length (P) > 0
       and then
         (for all I in P =>
@@ -96,25 +126,41 @@ package Dijkstra with SPARK_Mode is
               Connected (Graph, Paths.Get (P, I), Paths.Get (P, I + 1)))))
      with Ghost;
    --  Return whether P is nonempty and each vertex has an edge to the next.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param P Vertex sequence in traversal order.
+   --  @return True for a nonempty sequence with an edge between adjacent
+   --  vertices.
    function Weight_To
      (Row : Edges.Vector; V : Usize; Last : Natural) return I64 is
      (if Last = 0 then 0
-      elsif Edges.Element (Row, Last).Target = V then Edges.Element (Row, Last).Weight
+      elsif Edges.Element (Row, Last).Target = V then
+        Edges.Element (Row, Last).Weight
       else Weight_To (Row, V, Last - 1))
      with Ghost,
        Pre => Last <= Edges.Last_Index (Row),
        Subprogram_Variant => (Decreases => Last);
    --  Return the weight of an edge to V among the first Last edges of Row.
+   --  @param Row Outgoing edges of one vertex.
+   --  @param V Target identifier to match against the prefix entries.
+   --  @param Last Number of leading edges in Row to inspect.
+   --  @return Weight at the highest matching index not exceeding Last, or
+   --  zero if the prefix contains no edge to V.
    function Edge_Weight (Graph : Weighted_Graph; U, V : Usize) return I64 is
      (if U < Usize (Size (Graph)) then
          Weight_To (Adjacencies.Element (Graph.Adj, Natural (U) + 1), V,
                     Out_Degree (Graph, Natural (U) + 1))
       else 0)
      with Ghost;
-   --  Return the weight of the edge from U to V. Verus chooses any W with
-   --  Has_Edge (Graph, U, V, W). In a well-formed graph a vertex has at most
-   --  one edge to V, so the search finds the only such W; where no edge
-   --  exists, Verus leaves the value unspecified and no contract reads it.
+   --  Return the weight of the last stored edge from U to V. A well-formed
+   --  graph has at most one such edge. Missing edges and out-of-range U give
+   --  zero; contracts use this weight only for existing edges.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param U Candidate zero-based source; an out-of-range source gives zero.
+   --  @param V Target identifier to match against stored edges.
+   --  @return Weight at the highest matching adjacency index, or zero when no
+   --  edge matches or U is out of range.
    function Path_Weight
      (Graph : Weighted_Graph; P : Paths.Sequence) return Big_Integer is
      (if Paths.Length (P) < 2 then 0
@@ -124,11 +170,18 @@ package Dijkstra with SPARK_Mode is
                           Paths.Get (P, Paths.Last (P)))))
      with Ghost, Subprogram_Variant => (Decreases => Paths.Length (P));
    --  Return the mathematical sum of the weights of the edges along P.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param P Vertex sequence in traversal order.
+   --  @return Sum of edge weights, or zero for fewer than two vertices.
    function Weights_Non_Negative (Graph : Weighted_Graph) return Boolean is
      (for all U in 1 .. Size (Graph) =>
         (for all I in 1 .. Out_Degree (Graph, U) =>
            Edge_At (Graph, U, I).Weight >= 0));
    --  Return whether every edge weight is nonnegative.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @return True when every stored edge has a nonnegative weight.
    function Weights_And_Size_Bounded (Graph : Weighted_Graph) return Boolean is
      (Size (Graph) <= 100_000
       and then
@@ -137,6 +190,9 @@ package Dijkstra with SPARK_Mode is
               Edge_At (Graph, U, I).Weight in -100_000 .. 100_000)));
    --  Return whether the graph has at most 100,000 vertices and every edge
    --  weight has absolute value at most 100,000.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @return True when the vertex count and weight bounds hold.
    --  </preamble>
 
    --  <helpers>
@@ -155,6 +211,10 @@ package Dijkstra with SPARK_Mode is
    --  Return one optional distance per vertex: the weight of a shortest path
    --  from Start, or None for a vertex no path reaches. Witness_Path and
    --  Lemma_No_Shorter state that property of the result.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param Start Zero-based source vertex.
+   --  @return One optional distance per vertex in vertex-index order.
 
    function Witness_Path
      (Graph : Weighted_Graph; Start, V : Usize) return Paths.Sequence
@@ -176,6 +236,11 @@ package Dijkstra with SPARK_Mode is
                   (Shortest_Paths (Graph, Start), Natural (V) + 1).Distance);
    --  Return a path from Start to V whose weight is the distance reported
    --  for V: every reported distance is attained.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param Start Zero-based source vertex.
+   --  @param V Zero-based destination vertex.
+   --  @return A nonempty path beginning at Start and ending at V.
 
    procedure Lemma_No_Shorter
      (Graph : Weighted_Graph; Start : Usize; P : Paths.Sequence)
@@ -199,9 +264,12 @@ package Dijkstra with SPARK_Mode is
    --  Prove that any path from Start ends at a vertex with a reported
    --  distance, and weighs at least that distance: no path is shorter, and
    --  a vertex reported as None is reached by no path.
+   --  @param Graph Vertex identifiers start at zero; adjacency storage starts
+   --  at one.
+   --  @param Start Zero-based source vertex.
+   --  @param P Vertex sequence in traversal order.
    --  </spec>
 end Dijkstra;
-
 package body Dijkstra with SPARK_Mode is
    --  <code>
    function Shortest_Paths

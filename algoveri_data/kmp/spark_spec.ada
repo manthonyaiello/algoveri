@@ -32,6 +32,11 @@ package Kmp with SPARK_Mode is
      with Ghost;
    --  Return whether Needle occurs in Haystack at the zero-based
    --  mathematical offset Start_Index.
+   --  @param Haystack Text bytes in their original order.
+   --  @param Needle Pattern bytes, including the empty pattern.
+   --  @param Start_Index Candidate mathematical byte offset; negative offsets
+   --  give False.
+   --  @return True when Needle fits and matches at Start_Index.
    --  </preamble>
 
    --  <helpers>
@@ -53,6 +58,10 @@ package Kmp with SPARK_Mode is
    --  Return the zero-based offsets at which Needle occurs in Haystack.
    --  The postcondition is soundness: every returned offset is a match.
    --  Lemma_Complete states completeness.
+   --  @param Haystack Text bytes in their original order.
+   --  @param Needle Pattern bytes, including the empty pattern.
+   --  @return Every matching zero-based start offset, including overlapping
+   --  and empty matches.
 
    procedure Lemma_Complete
      (Haystack, Needle : Byte_Vectors.Vector; I : Big_Integer)
@@ -68,6 +77,9 @@ package Kmp with SPARK_Mode is
               (Index_Vectors.Element (Kmp_Search (Haystack, Needle), K)) = I);
    --  Prove that any mathematical offset I at which Needle occurs in
    --  Haystack is among the offsets Kmp_Search returns.
+   --  @param Haystack Text bytes in their original order.
+   --  @param Needle Pattern bytes, including the empty pattern.
+   --  @param I Zero-based mathematical offset of a valid occurrence.
    --  </spec>
 end Kmp;
 

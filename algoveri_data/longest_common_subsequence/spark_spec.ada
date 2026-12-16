@@ -5,13 +5,10 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 package Longest_Common_Subsequence with SPARK_Mode is
    --  Longest common subsequence length for Unicode scalar sequences.
 
-   --  Candidate acceptance requires a complete termination proof.
-   --  SPARK functions require termination without an additional aspect.
-
    --  <preamble>
    subtype Usize is Interfaces.Unsigned_64;
    --  The full 64-bit Verus usize range.
-   use type Usize;
+
    package Usize_Numbers is new Unsigned_Conversions (Usize);
    --  Mathematical interpretation of the returned machine integer.
    type Scalar is range 0 .. 16#10_FFFF#
@@ -27,6 +24,9 @@ package Longest_Common_Subsequence with SPARK_Mode is
      (if A > B then A else B)
      with Ghost;
    --  Return the greater mathematical integer.
+   --  @param A First mathematical integer, potentially negative.
+   --  @param B Second mathematical integer, potentially negative.
+   --  @return A when A is at least B; otherwise B.
    function Lcs_Spec
      (S, T : Sequences.Sequence; N, M : Natural) return Big_Integer is
      (if N = 0 or else M = 0 then 0
@@ -37,7 +37,13 @@ package Longest_Common_Subsequence with SPARK_Mode is
      with Ghost,
        Pre => N <= Sequences.Last (S) and then M <= Sequences.Last (T),
        Subprogram_Variant => (Decreases => N, Decreases => M);
-   --  Return lcs_spec on the length-N prefix of S and length-M prefix of T.
+   --  Measure the longest common subsequence of two scalar prefixes.
+   --  @param S First Unicode scalar sequence, indexed from one.
+   --  @param T Second Unicode scalar sequence, indexed from one.
+   --  @param N Number of leading scalars of S included in the specification.
+   --  @param M Number of leading scalars of T included in the specification.
+   --  @return Longest common-subsequence length of the chosen prefixes; zero
+   --  for an empty prefix.
    --  </preamble>
 
    --  <helpers>
@@ -54,6 +60,10 @@ package Longest_Common_Subsequence with SPARK_Mode is
                      Vectors.Formal_Model.Model (T),
                      Vectors.Last_Index (S), Vectors.Last_Index (T));
    --  Return the length of a longest common subsequence of S and T.
+   --  @param S First Unicode scalar sequence, indexed from one.
+   --  @param T Second Unicode scalar sequence, indexed from one.
+   --  @return Greatest number of scalars common to S and T in subsequence
+   --  order.
    --  </spec>
 end Longest_Common_Subsequence;
 

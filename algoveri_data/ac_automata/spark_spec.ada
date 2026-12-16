@@ -6,10 +6,7 @@ with SPARK.Containers.Functional.Vectors;
 package Ac_Automata with SPARK_Mode is
    --  All occurrences of every byte pattern in a byte text.
 
-   --  Candidate acceptance requires a complete termination proof in an
-   --  analysis copy. The function's implicit Always_Terminates => True
-   --  and Lemma_Complete's explicit Always_Terminates must both prove.
-   --  Every termination check must be proved.
+   --  The search function and the completeness lemma always terminate.
 
    --  <preamble>
    subtype U8 is Interfaces.Unsigned_8;
@@ -54,6 +51,11 @@ package Ac_Automata with SPARK_Mode is
      with Ghost;
    --  Return whether Needle occurs in Haystack at the zero-based
    --  mathematical offset Start_Index.
+   --  @param Haystack Text bytes in their original order.
+   --  @param Needle Pattern bytes, including the empty pattern.
+   --  @param Start_Index Candidate mathematical byte offset; negative offsets
+   --  give False.
+   --  @return True when Needle fits and matches at Start_Index.
    --  </preamble>
 
    --  <helpers>
@@ -79,11 +81,16 @@ package Ac_Automata with SPARK_Mode is
               (Haystack,
                Pattern_Vectors.Element
                  (Patterns,
-                  Natural (Results.Get (Ac_Automata_Search'Result, K).Pid) + 1),
+                  Natural
+                    (Results.Get (Ac_Automata_Search'Result, K).Pid) + 1),
                Sizes.To_Big_Integer
                  (Results.Get (Ac_Automata_Search'Result, K).Idx)));
    --  Return matching (pattern identifier, start offset) pairs.
    --  Lemma_Complete states that every valid occurrence is returned.
+   --  @param Haystack Text bytes in their original order.
+   --  @param Patterns Patterns in zero-based identifier order.
+   --  @return Pairs identifying every pattern occurrence, including
+   --  overlapping matches.
 
    procedure Lemma_Complete
      (Haystack : Byte_Vectors.Vector; Patterns : Pattern_Vectors.Vector;
@@ -98,19 +105,25 @@ package Ac_Automata with SPARK_Mode is
          and then Pid >= 0
          and then Pid < To_Big_Integer (Pattern_Vectors.Last_Index (Patterns))
          and then Matches_At
-           (Haystack, Pattern_Vectors.Element (Patterns, To_Integer (Pid) + 1), I),
+           (Haystack,
+            Pattern_Vectors.Element (Patterns, To_Integer (Pid) + 1), I),
        Post =>
          (for some K in
             1 .. Results.Last (Ac_Automata_Search (Haystack, Patterns)) =>
             Sizes.To_Big_Integer
-              (Results.Get (Ac_Automata_Search (Haystack, Patterns), K).Pid) = Pid
+              (Results.Get (Ac_Automata_Search (Haystack, Patterns), K).Pid)
+                = Pid
             and then Sizes.To_Big_Integer
-              (Results.Get (Ac_Automata_Search (Haystack, Patterns), K).Idx) = I);
+              (Results.Get (Ac_Automata_Search (Haystack, Patterns), K).Idx)
+                = I);
    --  Prove that the occurrence of pattern Pid at mathematical offset I
    --  belongs to the result, including empty and overlapping occurrences.
+   --  @param Haystack Text bytes in their original order.
+   --  @param Patterns Patterns in zero-based identifier order.
+   --  @param Pid Zero-based pattern identifier.
+   --  @param I Zero-based mathematical start offset of the occurrence.
    --  </spec>
 end Ac_Automata;
-
 package body Ac_Automata with SPARK_Mode is
    --  <code>
    function Ac_Automata_Search

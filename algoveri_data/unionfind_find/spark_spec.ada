@@ -11,7 +11,8 @@ package Unionfind_Find with SPARK_Mode is
    type Index is range 1 .. 2 ** 64 - 1;
    --  One-based storage indices spanning every possible usize vector length.
    package Vectors is new SPARK.Containers.Functional.Vectors
-     (Index_Type => Index, Element_Type => Usize, Use_Logical_Equality => True);
+     (Index_Type => Index, Element_Type => Usize,
+      Use_Logical_Equality => True);
    --  One-based storage for the zero-based parent and rank vectors.
    use type Vectors.Sequence;
    type Union_Find is record
@@ -31,8 +32,13 @@ package Unionfind_Find with SPARK_Mode is
              (if Vectors.Get (UF.Parent, J) /= Usize (J - 1) then
                 Vectors.Get (UF.Rank, J)
                   < Vectors.Get
-                      (UF.Rank, Index'Base (Vectors.Get (UF.Parent, J)) + 1))));
+                      (UF.Rank,
+                       Index'Base (Vectors.Get (UF.Parent, J)) + 1))));
    --  Return whether lengths and bounds agree and nonroot edges increase rank.
+   --  @param UF One-based parent and rank vectors representing zero-based
+   --  nodes.
+   --  @return True for equal vector lengths, in-range parents and bounded
+   --  strictly increasing ranks on nonroot edges.
    function Measure (UF : Union_Find; I : Usize) return Usize is
      (if I < Usize (Vectors.Last (UF.Rank))
         and then Vectors.Get (UF.Rank, Index'Base (I) + 1)
@@ -41,14 +47,21 @@ package Unionfind_Find with SPARK_Mode is
         - Vectors.Get (UF.Rank, Index'Base (I) + 1)
       else 0)
      with Ghost;
-   --  Return the remaining rank measure used by the abstract lookup.
+   --  Measure the remaining rank range at I.
+   --  @param UF One-based parent and rank vectors representing zero-based
+   --  nodes.
+   --  @param I Candidate zero-based rank position; an out-of-range position
+   --  gives zero.
+   --  @return Parent-vector length minus the rank at I, or zero when the index
+   --  or rank is out of range.
    function Spec_Find (UF : Union_Find; I : Usize) return Usize is
      (if I < Usize (Vectors.Last (UF.Parent))
         and then I < Usize (Vectors.Last (UF.Rank))
         and then Vectors.Get (UF.Rank, Index'Base (I) + 1)
           < Usize (Vectors.Last (UF.Parent))
       then
-        (declare P : constant Usize := Vectors.Get (UF.Parent, Index'Base (I) + 1);
+        (declare P : constant Usize :=
+           Vectors.Get (UF.Parent, Index'Base (I) + 1);
          --  Parent selected by the model's outer guards.
          begin
            (if P /= I and then P < Usize (Vectors.Last (UF.Rank))
@@ -61,7 +74,13 @@ package Unionfind_Find with SPARK_Mode is
       else I)
      with Ghost,
        Subprogram_Variant => (Decreases => Measure (UF, I));
-   --  Follow precisely the guarded, increasing-rank edges of the Verus model.
+   --  Return the terminal index under the model's guarded parent relation.
+   --  @param UF One-based parent and rank vectors representing zero-based
+   --  nodes.
+   --  @param I Zero-based starting node; the model returns an invalid starting
+   --  index unchanged.
+   --  @return Last node under the model's guarded, strictly increasing-rank
+   --  parent relation.
    --  </preamble>
 
    --  <helpers>
@@ -78,10 +97,17 @@ package Unionfind_Find with SPARK_Mode is
          and then Root = Spec_Find (UF, I)
          and then
            (for all J in 1 .. Vectors.Last (UF.Parent) =>
-              Spec_Find (UF, Usize (J - 1)) = Spec_Find (UF'Old, Usize (J - 1)))
+              Spec_Find (UF, Usize (J - 1))
+                = Spec_Find (UF'Old, Usize (J - 1)))
          and then Vectors.Last (UF.Parent) = Vectors.Last (UF'Old.Parent)
          and then UF.Rank = UF'Old.Rank;
-   --  Return the representative in Root, keeping UF valid and every set and rank.
+   --  Return the representative in Root, keeping UF valid and every set and
+   --  rank.
+   --  @param UF One-based parent and rank vectors representing zero-based
+   --  nodes.
+   --  @param I Zero-based node index strictly below the parent-vector length.
+   --  @param Root Zero-based representative of I, preserved by any permitted
+   --  parent changes.
    --  </spec>
 end Unionfind_Find;
 

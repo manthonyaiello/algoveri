@@ -16,6 +16,9 @@ package Splaytree_Splay with SPARK_Mode is
      (if Sets.Contains (S, Value) then S else Sets.Add (S, Value))
      with Ghost => SPARKlib_Full;
    --  Return S with Value included.
+   --  @param S Input set of stored values.
+   --  @param Value Set member to include; an existing member is retained once.
+   --  @return S with Value present, preserving every existing member.
    type Node;
    --  A tree node completed by its owned children below.
    type Tree is access Node;
@@ -34,6 +37,8 @@ package Splaytree_Splay with SPARK_Mode is
       else Include (Sets.Union (Values (T.Left), Values (T.Right)), T.Val))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return the set of stored values; empty for null.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return Distinct values stored in T, or the empty set for null.
    function Is_Bst (T : access constant Node) return Boolean is
      (T = null or else
         ((for all X of Values (T.Left) => X < T.Val)
@@ -42,6 +47,8 @@ package Splaytree_Splay with SPARK_Mode is
          and then Is_Bst (T.Right)))
      with Ghost => SPARKlib_Full, Subprogram_Variant => (Structural => T);
    --  Return whether every subtree satisfies strict BST ordering.
+   --  @param T Root of the subtree; null denotes an empty tree.
+   --  @return True when every subtree has strict search-tree ordering.
    --  </preamble>
 
    --  <helpers>
@@ -61,9 +68,11 @@ package Splaytree_Splay with SPARK_Mode is
                    then Sets.Contains (Values (T), T.Val));
    --  Preserve the nonempty BST and its values, moving Value to the root
    --  when present. Otherwise the root is a stored value.
+   --  @param T Owned nonnull binary search tree to update.
+   --  @param Value Key to promote when present; an absent key leaves some
+   --  stored value at the root.
    --  </spec>
 end Splaytree_Splay;
-
 package body Splaytree_Splay with SPARK_Mode is
    --  <code>
    procedure Splay (T : in out Tree; Value : U64) is

@@ -5,6 +5,7 @@ generic
    --  The queue's copyable element type.
 package Queue_Dequeue with SPARK_Mode is
    --  Removal of the oldest element of a nonempty FIFO queue.
+   --  @formal Element_Type The stored element type.
 
    --  <preamble>
    type Index is range 1 .. 2 ** 64 - 1;
@@ -20,8 +21,13 @@ package Queue_Dequeue with SPARK_Mode is
    --  A queue whose length is the last storage index, or zero when empty.
    function View (Q : Verifiable_Queue) return Vectors.Sequence is (Q.Data);
    --  Return the queue's element sequence.
+   --  @param Q Queue whose first stored element is the oldest.
+   --  @return FIFO element sequence, with the oldest value at one-based
+   --  position one.
    function Is_Valid (Q : Verifiable_Queue) return Boolean is (True);
    --  Return the queue's unconditional validity predicate.
+   --  @param Q Ignored by this unconditional validity predicate.
+   --  @return True for every queue state, including the empty queue.
    --  </preamble>
 
    --  <helpers>

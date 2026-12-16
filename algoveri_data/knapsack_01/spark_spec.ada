@@ -26,12 +26,20 @@ package Knapsack_01 with SPARK_Mode is
         (Selections.Remove (Selected, Selections.Last (Selected)), Weights)
         + (if Selections.Get (Selected, Selections.Last (Selected)) then
              Value_Numbers.To_Big_Integer
-               (Vectors.Element (Weights, To_Integer (Selections.Length (Selected))))
+               (Vectors.Element
+                  (Weights, To_Integer (Selections.Length (Selected))))
            else 0))
      with Ghost,
-       Pre => Selections.Length (Selected) <= To_Big_Integer (Vectors.Last_Index (Weights)),
+       Pre => Selections.Length (Selected)
+         <= To_Big_Integer (Vectors.Last_Index (Weights)),
        Subprogram_Variant => (Decreases => Selections.Length (Selected));
    --  Sum the weights of the selected items using mathematical integers.
+   --  @param Selected Boolean item choices; True selects the item at the same
+   --  one-based index.
+   --  @param Weights Item weights indexed from one; zero weights are
+   --  permitted.
+   --  @return Sum of weights at selected positions; unselected items
+   --  contribute zero.
    function Total_Value
      (Selected : Selections.Sequence; Values : Vectors.Vector)
       return Big_Integer is
@@ -40,19 +48,37 @@ package Knapsack_01 with SPARK_Mode is
         (Selections.Remove (Selected, Selections.Last (Selected)), Values)
         + (if Selections.Get (Selected, Selections.Last (Selected)) then
              Value_Numbers.To_Big_Integer
-               (Vectors.Element (Values, To_Integer (Selections.Length (Selected))))
+               (Vectors.Element
+                  (Values, To_Integer (Selections.Length (Selected))))
            else 0))
      with Ghost,
-       Pre => Selections.Length (Selected) <= To_Big_Integer (Vectors.Last_Index (Values)),
+       Pre => Selections.Length (Selected)
+         <= To_Big_Integer (Vectors.Last_Index (Values)),
        Subprogram_Variant => (Decreases => Selections.Length (Selected));
    --  Sum the values of the selected items using mathematical integers.
+   --  @param Selected Boolean item choices; True selects the item at the same
+   --  one-based index.
+   --  @param Values Item values paired with Selected at the same one-based
+   --  index.
+   --  @return Sum of values at selected positions; unselected items contribute
+   --  zero.
    function Is_Valid_Strategy
      (Selected : Selections.Sequence; Weights : Vectors.Vector; Capacity : U64)
       return Boolean is
-     (Selections.Length (Selected) = To_Big_Integer (Vectors.Last_Index (Weights))
-      and then Total_Weight (Selected, Weights) <= Value_Numbers.To_Big_Integer (Capacity))
+     (Selections.Length (Selected)
+        = To_Big_Integer (Vectors.Last_Index (Weights))
+      and then Total_Weight (Selected, Weights)
+        <= Value_Numbers.To_Big_Integer (Capacity))
      with Ghost;
    --  Return whether one choice per item respects the capacity.
+   --  @param Selected Boolean item choices; True selects the item at the same
+   --  one-based index.
+   --  @param Weights Item weights indexed from one; zero weights are
+   --  permitted.
+   --  @param Capacity Inclusive bound on the mathematical sum of selected item
+   --  weights.
+   --  @return True for one Boolean choice per item with total weight at most
+   --  Capacity.
    --  </preamble>
 
    --  <helpers>
@@ -71,9 +97,18 @@ package Knapsack_01 with SPARK_Mode is
        and then (for all I in 1 .. Vectors.Last_Index (Values) =>
                    Vectors.Element (Values, I) <= 1000);
    --  Return the maximum attainable value, characterized by the ghost entries.
+   --  @param Weights Item weights indexed from one; zero weights are
+   --  permitted.
+   --  @param Values Item values paired with Weights at the same one-based
+   --  index.
+   --  @param Capacity Inclusive bound on the mathematical sum of selected item
+   --  weights.
+   --  @return Greatest total value attained by a feasible Boolean item
+   --  selection.
 
    function Witness_Selection
-     (Weights, Values : Vectors.Vector; Capacity : U64) return Selections.Sequence
+     (Weights, Values : Vectors.Vector; Capacity : U64)
+     return Selections.Sequence
      with Ghost,
        Pre => Vectors.Last_Index (Weights) = Vectors.Last_Index (Values)
          and then Vectors.Last_Index (Weights) <= 100
@@ -86,9 +121,18 @@ package Knapsack_01 with SPARK_Mode is
          and then Total_Value (Witness_Selection'Result, Values)
            = Value_Numbers.To_Big_Integer (Solve (Weights, Values, Capacity));
    --  Return a feasible selection attaining the reported maximum.
+   --  @param Weights Item weights indexed from one; zero weights are
+   --  permitted.
+   --  @param Values Item values paired with Weights at the same one-based
+   --  index.
+   --  @param Capacity Inclusive bound on the mathematical sum of selected item
+   --  weights.
+   --  @return One Boolean per item selecting a feasible strategy with value
+   --  Solve.
 
    procedure Lemma_Upper_Bound
-     (Weights, Values : Vectors.Vector; Capacity : U64; Selected : Selections.Sequence)
+     (Weights, Values : Vectors.Vector; Capacity : U64;
+      Selected : Selections.Sequence)
      with Ghost,
        Always_Terminates,
        Pre => Vectors.Last_Index (Weights) = Vectors.Last_Index (Values)
@@ -100,8 +144,17 @@ package Knapsack_01 with SPARK_Mode is
                      Vectors.Element (Values, I) <= 1000),
        Post => (if Is_Valid_Strategy (Selected, Weights, Capacity) then
                   Total_Value (Selected, Values)
-                    <= Value_Numbers.To_Big_Integer (Solve (Weights, Values, Capacity)));
+                    <= Value_Numbers.To_Big_Integer
+                         (Solve (Weights, Values, Capacity)));
    --  Prove that any feasible selection is bounded by the reported maximum.
+   --  @param Weights Item weights indexed from one; zero weights are
+   --  permitted.
+   --  @param Values Item values paired with Weights at the same one-based
+   --  index.
+   --  @param Capacity Inclusive bound on the mathematical sum of selected item
+   --  weights.
+   --  @param Selected Boolean item choices; True selects the item at the same
+   --  one-based index.
    --  </spec>
 end Knapsack_01;
 
@@ -115,14 +168,16 @@ package body Knapsack_01 with SPARK_Mode is
    end Solve;
 
    function Witness_Selection
-     (Weights, Values : Vectors.Vector; Capacity : U64) return Selections.Sequence is
+     (Weights, Values : Vectors.Vector; Capacity : U64)
+     return Selections.Sequence is
    begin
       raise Program_Error;
       return Selections.Empty_Sequence;
    end Witness_Selection;
 
    procedure Lemma_Upper_Bound
-     (Weights, Values : Vectors.Vector; Capacity : U64; Selected : Selections.Sequence) is
+     (Weights, Values : Vectors.Vector; Capacity : U64;
+      Selected : Selections.Sequence) is
    begin
       raise Program_Error;
    end Lemma_Upper_Bound;

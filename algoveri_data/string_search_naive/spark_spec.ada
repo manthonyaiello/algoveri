@@ -26,6 +26,11 @@ package String_Search_Naive with SPARK_Mode is
            Bytes.Element (Haystack, Natural (Start) + J)
              = Bytes.Element (Needle, J)));
    --  Return whether Needle matches Haystack at the zero-based Start.
+   --  @param Haystack Text bytes in their original order.
+   --  @param Needle Pattern bytes, including the empty pattern.
+   --  @param Start Zero-based byte offset; an empty pattern also matches at
+   --  the input end.
+   --  @return True when Needle fits and equals the slice beginning at Start.
    --  </preamble>
 
    --  <helpers>
@@ -34,7 +39,8 @@ package String_Search_Naive with SPARK_Mode is
    --  </proofs>
 
    --  <spec>
-   function Naive_Search (Haystack, Needle : Bytes.Vector) return Offsets.Vector
+   function Naive_Search
+     (Haystack, Needle : Bytes.Vector) return Offsets.Vector
      with Pre => Bytes.Last_Index (Haystack) < 1_000_000
        and then Bytes.Last_Index (Needle) < 1_000_000,
        Post =>
@@ -44,15 +50,22 @@ package String_Search_Naive with SPARK_Mode is
          and then
            (for all I in 0 .. Bytes.Last_Index (Haystack) =>
               (if Matches_At (Haystack, Needle, Usize (I)) then
-                 (for some K in 1 .. Offsets.Last_Index (Naive_Search'Result) =>
+                 (for some K in
+                    1 .. Offsets.Last_Index (Naive_Search'Result) =>
                     Offsets.Element (Naive_Search'Result, K) = Usize (I))));
-   --  Return exactly the matching offsets, allowing arbitrary order and duplicates.
+   --  Return exactly the matching offsets, allowing arbitrary order and
+   --  duplicates.
+   --  @param Haystack Text bytes in their original order.
+   --  @param Needle Pattern bytes, including the empty pattern.
+   --  @return All matching zero-based offsets; ordering and duplicate entries
+   --  are unrestricted.
    --  </spec>
 end String_Search_Naive;
 
 package body String_Search_Naive with SPARK_Mode is
    --  <code>
-   function Naive_Search (Haystack, Needle : Bytes.Vector) return Offsets.Vector is
+   function Naive_Search
+     (Haystack, Needle : Bytes.Vector) return Offsets.Vector is
    begin
       raise Program_Error;
       return Offsets.Empty_Vector;
