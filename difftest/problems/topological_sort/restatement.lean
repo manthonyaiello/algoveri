@@ -225,8 +225,8 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
     pure (some (← (← raw.getArr?).mapM natural))
   let g : TopoGraph := ⟨adj⟩
   let accepted := decide (pre g)
-  if let .ok supplied := j.getObjVal? "certificate" then
-    let p ← (← (← supplied.getObjVal? "path").getArr?).toList.mapM natural
+  if let .ok rawCertificate := j.getObjVal? "certificate" then
+    let p ← (← (← rawCertificate.getObjVal? "path").getArr?).toList.mapM natural
     return verdict id accepted (if accepted then some (decide (supplied g p)) else none)
   pure (verdict id accepted (if accepted then some (decide (post g result)) else none))
 
