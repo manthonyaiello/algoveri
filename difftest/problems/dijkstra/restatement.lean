@@ -536,7 +536,7 @@ theorem supplied_lemma_equiv (g : WeightedGraph) (wf : g.well_formed)
     constructor
     · intro hc w hw
       have he := (cost_equiv g wf p hp w).mp hw
-      simpa [he] using hc
+      simpa [suppliedLemma, he] using hc
     · intro h
       exact h (cost g p) ((cost_equiv g wf p hp _).mpr rfl)
 
