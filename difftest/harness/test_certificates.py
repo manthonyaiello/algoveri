@@ -62,7 +62,8 @@ class CertificateTests(unittest.TestCase):
         cases = list(adapter("k_smallest").generate(194))
         probes = [case for case in cases if "control_target" in case]
         self.assertEqual({case["control_target"] for case in probes},
-                         {"k_smallest." + name for name in ("sorted", "selected", "permutation")})
+                         {"k_smallest." + name for name in
+                          ("sorted", "selected", "permutation", "distinctness", "element_match")})
         for case in probes:
             failed = [key for key, value in case["certificate_checks"].items() if not value]
             self.assertEqual(failed, [case["control_target"].split(".")[-1]])

@@ -37,6 +37,11 @@ def provenance():
 def sources(problem, arm):
     """Fingerprint inputs that can affect an arm without invalidating reporting-only edits."""
     paths = [ROOT / "difftest/harness/worker.py", ROOT / "difftest/problems" / problem / "generator.py"]
+    for extra in getattr(adapter(problem), "EXTRA_SOURCES", ()):
+        path = Path(extra)
+        if path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] != "difftest":
+            raise ValueError("extra source must be a difftest-relative path")
+        paths.append(ROOT / path)
     if arm == "lean":
         paths += [ROOT / "difftest/lean_baseline/check.py",
                   ROOT / "difftest/harness/axiom_audit.lean",
