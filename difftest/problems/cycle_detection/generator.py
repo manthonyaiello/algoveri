@@ -149,3 +149,6 @@ def encode_spark(cases):
         path = cycle(adj) if all(v < len(adj) for row in adj for v in row) else []
         lines.append(replace_path(scalar_wire([case]), path, case))
     return "".join(lines)
+
+CERTIFICATE_THEOREMS = ("DiffTest.supplied_equiv",)
+"""Equivalence roots for supplied-path comparisons."""
