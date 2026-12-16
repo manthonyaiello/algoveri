@@ -19,12 +19,18 @@ uses input `[0]`, output `[1]` and positions `[1]`. Each is sorted and has the
 original input length. The controls retain positional length, index bounds and
 the other positional conjunct. Both environment smokes require rejection of
 these copies, and a native integration unit requires each named control to
-accept its matching copy. Full batch evidence remains a separate gate.
+accept its matching copy. The complete population also passes its gate, with
+both named controls caught on their respective copies.
 
 At seed 192, all 844 existing case records remain unchanged. The two copies
 reuse their source input indices, yielding 846 cases over 80 inputs and five
 shards. Existing cases keep their original native control contract and Lean
 value-level predicate.
+
+The complete report contains 2538 arm verdicts. All 2532 retained verdicts match
+the earlier 844-case report. Original disagreements and case errors are zero;
+the two added cases raise caught control differences from 135 to 137. The public
+report records cases, verdicts, baseline comparisons and source audits.
 
 Short index sequences cannot retain defined correspondence for every output
 position. A longer sequence can fail length alone, but its first input-length
