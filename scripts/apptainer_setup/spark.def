@@ -10,7 +10,6 @@ From: ubuntu:24.04
     unzip /opt/downloads/alire.zip -d /opt/alire
     export PATH=/opt/alire/bin:$PATH
     export ALIRE_SETTINGS_DIR=/opt/alire/settings
-    export XDG_DATA_HOME=/opt/alire/data
     alr -n toolchain --select gnat_native=16.1.0 gprbuild=26.0.1
     cd /opt/downloads
     alr -n get --only gnatprove=16.1.0
@@ -18,8 +17,8 @@ From: ubuntu:24.04
     mv gnatprove_16.1.0_* /opt/gnatprove
     mv sparklib_16.1.0_* /opt/sparklib
     mkdir -p /opt/sparklib/sparklib_obj /opt/sparklib/sparklib_lib
-    find /opt/alire/data -type d -name 'gnat_native_16.1.0_*' -exec ln -s '{}' /opt/gnat \;
-    find /opt/alire/data -type d -name 'gprbuild_26.0.1_*' -exec ln -s '{}' /opt/gprbuild \;
+    find "$ALIRE_SETTINGS_DIR/cache/toolchains" -maxdepth 1 -type d -name 'gnat_native_16.1.0_*' -exec ln -s '{}' /opt/gnat \;
+    find "$ALIRE_SETTINGS_DIR/cache/toolchains" -maxdepth 1 -type d -name 'gprbuild_26.0.1_*' -exec ln -s '{}' /opt/gprbuild \;
     chmod -R a+rX /opt
     PATH=/opt/gnatprove/bin:/opt/gnat/bin:/opt/gprbuild/bin:$PATH gnatprove --version
     grep 'version = "16.1.0"' /opt/sparklib/alire.toml
@@ -30,6 +29,8 @@ From: ubuntu:24.04
     export SPARKLIB_INSTALLED=False
 
 %test
+    set -eu
     gnatprove --version | grep 'FSF 16.1'
     gnatchop --version
+    gprbuild --version
     test -f /opt/sparklib/sparklib.gpr
