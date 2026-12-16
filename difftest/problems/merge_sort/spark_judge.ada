@@ -32,6 +32,8 @@ with Merge_Sort; use Merge_Sort;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type I32;
+
    function Read_Vector return Vectors.Vector;
    --  Read a length-framed vector of signed machine integers.
 
@@ -80,6 +82,41 @@ procedure Judge is
       return Candidate_State.Candidate;
    end Weak;
 
+   function Weak_Named (V : Vectors.Vector; Target : String) return Vectors.Vector
+     with Post => Is_Sorted (Weak_Named'Result)
+       and then Vectors.Last_Index (Weak_Named'Result) = Vectors.Last_Index (V)
+       and then Permutations.Length (Candidate_State.Positions)
+         = To_Big_Integer (Vectors.Last_Index (V))
+       and then
+         (for all I in 1 .. Vectors.Last_Index (V) =>
+            Permutations.Get (Candidate_State.Positions, To_Big_Integer (I)) >= 1
+            and then Permutations.Get (Candidate_State.Positions, To_Big_Integer (I))
+              <= To_Big_Integer (Vectors.Last_Index (V)))
+       and then
+         (Target = "merge_sort.distinct" or else
+            (for all I in 1 .. Vectors.Last_Index (V) =>
+               (for all J in I .. Vectors.Last_Index (V) =>
+                  (if I /= J then
+                     Permutations.Get (Candidate_State.Positions, To_Big_Integer (I))
+                       /= Permutations.Get (Candidate_State.Positions, To_Big_Integer (J))))))
+       and then
+         (Target = "merge_sort.element_match" or else
+            (for all I in 1 .. Vectors.Last_Index (V) =>
+               Vectors.Element (Weak_Named'Result, I) = Vectors.Element
+                 (V, To_Integer
+                   (Permutations.Get (Candidate_State.Positions, To_Big_Integer (I))))));
+   --  Judge a supplied certificate while omitting its single named conjunct.
+   --  @param V Original input vector.
+   --  @param Target Distinctness or element correspondence selected for weakening.
+   --  @return Candidate vector checked by the retained certificate clauses.
+
+   function Weak_Named (V : Vectors.Vector; Target : String) return Vectors.Vector is
+   begin
+      Judge_IO.Entered := True;
+      return Candidate_State.Candidate;
+   end Weak_Named;
+   --  Return the candidate through the selected named control contract.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Whether this action uses the weakened contract.
@@ -91,6 +128,8 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Existing scalar comparison or named certificate control.
       begin
          Judge_IO.Entered := False;
          begin
@@ -103,7 +142,8 @@ begin
                begin
                   declare
                      Result : constant Vectors.Vector :=
-                       (if Control then Weak (V) else Sort (V));
+                       (if Control and then Mode /= "scalar" then Weak_Named (V, Mode)
+                        elsif Control then Weak (V) else Sort (V));
                      --  Output assessed by the selected sorting contract.
                   begin
                      if not Control then
