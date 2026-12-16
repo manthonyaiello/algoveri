@@ -28,3 +28,10 @@ source clauses exercised by the attaining-path certificate controls.
 the original Lean path and weight predicates. The gate requires a detection
 for each of the seven named controls. Existing broad controls keep their
 original behavior.
+
+The isolation table describes SPARK's executable witness clauses. Lean states
+weight relationally, requiring an edge at every consecutive pair. Its step
+clause cannot fail alone while a relational weight witness holds. The invalid
+path controls retain SPARK's total default-zero weight sum; Lean rejects the
+complete original path or cycle body. No independent failure of Lean's
+dependent step and weight clauses is claimed.
