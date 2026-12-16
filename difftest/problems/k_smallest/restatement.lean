@@ -24,19 +24,6 @@ instance postDecidable (v : Array Int) (k : Nat) (result : Int) :
 theorem pre_equiv (v : Array Int) (k : Nat) :
     pre v k ↔ quick_select_precond v k := Iff.rfl
 
-/-- Membership in the permutation enumeration exactly bounds the original existential. -/
-theorem post_equiv (v : Array Int) (k : Nat) (result : Int)
-    (h : quick_select_precond v k) :
-    post v k result ↔ quick_select_postcond v k result h := by
-  constructor
-  · rintro ⟨sorted, member, length, ordered, selected⟩
-    exact ⟨sorted, length, ordered, selected, List.mem_permutations.mp member⟩
-  · rintro ⟨sorted, length, ordered, selected, perm⟩
-    exact ⟨sorted, List.mem_permutations.mpr perm, length, ordered, selected⟩
-
-#print axioms pre_equiv
-#print axioms post_equiv
-
 /-- Instantiate the original existential body with a supplied sorted-list candidate. -/
 def certificate (v : Array Int) (k : Nat) (result : Int) (s : List Int) : Prop :=
   s.length = v.size ∧ s.Pairwise (· ≤ ·) ∧ s.getD k 0 = result ∧ s.Perm v.toList
@@ -53,7 +40,20 @@ theorem certificate_equiv (v : Array Int) (k : Nat) (result : Int) (s : List Int
       s.length = v.size ∧ List.Sorted (· ≤ ·) s ∧ s.getD k 0 = result ∧ s.Perm v.toList :=
   Iff.rfl
 
-#print axioms certificate_equiv
+/-- Membership in the permutation enumeration exactly bounds the original existential. -/
+theorem post_equiv (v : Array Int) (k : Nat) (result : Int)
+    (h : quick_select_precond v k) :
+    post v k result ↔ quick_select_postcond v k result h := by
+  constructor
+  · rintro ⟨sorted, member, length, ordered, selected⟩
+    exact ⟨sorted, (certificate_equiv v k result sorted).mp
+      ⟨length, ordered, selected, List.mem_permutations.mp member⟩⟩
+  · rintro ⟨sorted, body⟩
+    obtain ⟨length, ordered, selected, perm⟩ := (certificate_equiv v k result sorted).mpr body
+    exact ⟨sorted, List.mem_permutations.mpr perm, length, ordered, selected⟩
+
+#print axioms pre_equiv
+#print axioms post_equiv
 
 /-- Decode and decide one input and selected-value candidate. -/
 def judgeCase (j : Lean.Json) : Except String Lean.Json := do

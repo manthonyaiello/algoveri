@@ -56,6 +56,8 @@ with K_Smallest; use K_Smallest;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type I32;
+
    function Weak (V : Values.Sequence; K : Usize) return Selection_Result
      with Pre => Sizes.To_Big_Integer (K) < Values.Length (V),
        Post => Values.Length (Weak'Result.Data) = Values.Length (V)
