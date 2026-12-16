@@ -38,6 +38,8 @@ with Judge_IO;
 with Topological_Sort; use Topological_Sort;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
+   use type Usize;
+
    procedure Check_Certificate (G : Graph; Omit : String)
      with Ghost,
        Post => Paths.Length (Candidate_State.Path) > 0
