@@ -369,3 +369,6 @@ def encode_spark(cases):
         for other in competitors:
             lines.extend(wire_edges(other))
     return "\n".join(lines) + ("\n" if lines else "")
+
+CERTIFICATE_SMOKE_START = 52
+"""First input index included in certificate and boundary smokes."""
