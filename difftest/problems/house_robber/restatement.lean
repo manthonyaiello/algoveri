@@ -91,18 +91,18 @@ theorem post_equiv (nums : List Nat) (result : Nat) (h : rob_precond nums) :
   simp only [post, rob_postcond, seq_u64_to_int, mem_plans]
 
 /-- Decide the original predicate for a supplied witness or competitor. -/
-def certificate (nums : List Nat) (result : Nat) (houses : List Nat) (lemma : Bool) : Prop :=
-  valid houses nums.length ∧ (if lemma then total_loot houses nums ≤ result
+def certificate (nums : List Nat) (result : Nat) (houses : List Nat) (competitor : Bool) : Prop :=
+  valid houses nums.length ∧ (if competitor then total_loot houses nums ≤ result
     else total_loot houses nums = result)
 
 /-- Supplied finite certificates have executable decisions. -/
-instance certificateDecidable (nums : List Nat) (result : Nat) (houses : List Nat) (lemma : Bool) : Decidable (certificate nums result houses lemma) := by
+instance certificateDecidable (nums : List Nat) (result : Nat) (houses : List Nat) (competitor : Bool) : Decidable (certificate nums result houses competitor) := by
   unfold certificate
   infer_instance
 
 /-- The supplied certificate instantiates the original quantified body. -/
-theorem certificate_equiv (nums : List Nat) (result : Nat) (houses : List Nat) (lemma : Bool) :
-    certificate nums result houses lemma ↔ is_valid_robbery houses nums.length ∧ (if lemma then total_loot houses nums ≤ result
+theorem certificate_equiv (nums : List Nat) (result : Nat) (houses : List Nat) (competitor : Bool) :
+    certificate nums result houses competitor ↔ is_valid_robbery houses nums.length ∧ (if competitor then total_loot houses nums ≤ result
       else total_loot houses nums = result) := by
   exact and_congr (valid_equiv houses nums.length) Iff.rfl
 
