@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from difftest.harness import manifest as manifest_module
-from difftest.harness.run import compare, compare_baseline, gate_record
+from difftest.harness.run import compare, compare_baseline, gate_record, timing_description
 from difftest.harness.worker import ROOT, adapter, axiom_audit
 
 
@@ -22,6 +22,11 @@ class CertificateTests(unittest.TestCase):
                        "control_target": name} for name in ("order", "permutation")]
         self.arms = {arm: [{"id": case["id"], "pre": True, "post": arm == "control"}
                            for case in self.cases] for arm in ("lean", "spark", "control")}
+
+    def test_new_report_timing_prose_excludes_private_accounting(self):
+        """New public prose records measured timing without exposing local accounting labels."""
+        self.assertEqual(timing_description({"report_style": "public", "tick": 1}),
+                         "Each action and orchestration step records wall seconds in results.json. ")
 
     def test_each_control_must_be_caught(self):
         """One caught weakening cannot satisfy another weakening's gate."""

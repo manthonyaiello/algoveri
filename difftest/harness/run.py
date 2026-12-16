@@ -583,6 +583,15 @@ def toolchain_lines(evidence):
     return sorted(lines) or ["Tool versions and compile flags are unrecorded in the supplied evidence."]
 
 
+def timing_description(output):
+    """Keep historical report replay stable while using public prose for newly exported evidence."""
+    if output.get("report_style") == "public":
+        return "Each action and orchestration step records wall seconds in results.json. "
+    return ("Each action and orchestration step records wall seconds in results.json; "
+            f"steps over ten seconds have `tick-{output['tick']}:gate` ledger rows, "
+            "with the item name in the size field. ")
+
+
 def tree_observations(cases, arms):
     """Measure null-output and negative-value decisions without treating type bounds as Pre failures."""
     if not cases or cases[0].get("problem") != "bst_insert":
@@ -612,7 +621,7 @@ def report(args):
         cases = list(adapter(state["problem"]).generate(state["seed"]))
         arms = {arm: [] for arm in ("lean", "spark", "control")}
         evidence = []
-        data = {"retained_evidence": [],
+        data = {"retained_evidence": [], "report_style": "public",
                 "problem_description": getattr(adapter(state["problem"]), "DESCRIPTION", {})}
         jobs = state["jobs"]
     for key, attempts in jobs.items():
@@ -745,7 +754,7 @@ def report(args):
     first = next(iter(summary["control_disagreements"]), None)
     lines += ["", "## Seeded control example", "", "```json", json.dumps(first, indent=2), "```",
               "", "## Timing and scope", "",
-              "Each action and orchestration step records wall seconds in results.json. "
+              timing_description(output) +
               "The smoke evidence below lists the recorded contract decisions and error controls. "
               "The [earlier Lean baseline](../../lean_baseline/results.md) is a separate run. "
               "Finite test cases establish the reported observations, rather than universal equivalence of the two languages."]
