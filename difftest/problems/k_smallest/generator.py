@@ -7,7 +7,7 @@ DESCRIPTION = {
     "representation": "Lean Int elements and candidates map to I32; Nat indices map to Usize. "
     "Indices remain zero-based, with one-based SPARKlib storage. "
     "The scalar candidate is returned with the unchanged input as Data; the output permutation "
-    "is identity. A stable sorted input and its index permutation supply the two sorted witnesses. "
+    "is identity. Scalar cases use a stable sorted input and its index permutation. "
     "All four original function contracts execute. Lean enumerates all input permutations; "
     "generated inputs have at most five elements. Machine bounds follow Verus. "
     "Coverage: k < input length and selected-value equality receive accepting and rejecting "
@@ -21,15 +21,16 @@ DESCRIPTION = {
     "cannot falsify Lean's original postcondition: the valid witness [1,2] still exists. "
     "A finite predicate for the supplied certificate is decidable separately, but conjoining "
     "it to the scalar verdict would change the original proposition and break post_equiv. "
-    "Consequently these results do not establish rejection of malformed certificates or "
-    "sensitivity to weakened sortedness, permutation, index-validity or length clauses. "
-    "The problem README gives the clause-by-clause scope.",
+    "Separate supplied-certificate cases instantiate the original existential body and test "
+    "ordering, permutation and selected-value equality independently. Permutation implies "
+    "length equality. Output Data and individual index-certificate clauses have no direct "
+    "Lean counterpart; the README records their scope.",
     "control": "The weakened control retains the original precondition and Data length, "
     "but omits the sorted witness's selected-value clause. The original output-permutation "
     "contract still executes; the original Is_Sorted and Is_Permutation predicates "
     "check the sorted certificate in the weakened postcondition. "
-    "This control covers selected-value equality only; its detection supplies no evidence "
-    "that a weakened sortedness, permutation, index-validity or length clause would be caught.",
+    "Certificate cases each select one additional weakening: ordering, permutation or "
+    "selected-value equality. The gate requires each named control to be caught.",
 }
 
 
@@ -79,6 +80,34 @@ def generate(seed=194):
                    "candidate": str(candidate), "correct": str(correct),
                    "expected_pre": valid, "expected_post": candidate == correct,
                    "tags": [origin, "valid-input" if valid else "index-outside", *tags]}
+    for index, k in enumerate((3, 2**64 - 1), len(inputs)):
+        yield {"schema": 1, "problem": "k_smallest", "id": f"i{index:03d}-pre",
+               "input_index": index, "seed": seed, "input": {"v": ["2", "1"], "k": str(k)},
+               "candidate": "1", "correct": "0", "expected_pre": False,
+               "tags": ["index-outside", "size-plus-one" if k == 3 else "usize-last"]}
+    yield from certificate_cases(seed, len(inputs) + 2)
+
+
+def certificate_cases(seed, first_index):
+    """Fail one conjunct of the instantiated Lean existential body at a time."""
+    probes = [(["1", "2"], "1", ["1", "0"], None),
+              (["2", "1"], "2", ["0", "1"], "sorted"),
+              (["1", "1"], "1", ["1", "0"], "permutation"),
+              (["1", "2"], "2", ["1", "0"], "selected")]
+    for index, (ordered, value, positions, target) in enumerate(probes, first_index):
+        checks = {"length": len(ordered) == 2,
+                  "sorted": ordered == sorted(ordered, key=int),
+                  "selected": ordered[0] == value,
+                  "permutation": sorted(ordered, key=int) == ["1", "2"]}
+        if target and [name for name, holds in checks.items() if not holds] != [target]:
+            raise ValueError("certificate does not isolate " + target)
+        yield {"schema": 1, "problem": "k_smallest", "id": f"i{index:03d}-certificate",
+               "input_index": index, "seed": seed, "input": {"v": ["2", "1"], "k": "0"},
+               "candidate": value, "correct": "1", "expected_post": all(checks.values()),
+               "certificate": {"sorted": ordered, "permutation": positions},
+               "certificate_checks": checks,
+               **({"control_target": "k_smallest." + target} if target else {}),
+               "tags": ["supplied-certificate", target or "valid"]}
 
 
 def machine_bounds(case, bounds):
@@ -87,6 +116,8 @@ def machine_bounds(case, bounds):
               ("candidate", int(case["candidate"]), "I32")]
     fields.extend((f"input.v[{i}]", int(value), "I32")
                   for i, value in enumerate(case["input"]["v"]))
+    fields.extend((f"certificate.sorted[{i}]", int(value), "I32")
+                  for i, value in enumerate(case.get("certificate", {}).get("sorted", [])))
     return [{"field": field, "value": str(value), "type": kind,
              "first": str(bounds[kind][0]), "last": str(bounds[kind][1])}
             for field, value, kind in fields
@@ -99,6 +130,11 @@ def encode_spark(cases):
     for case in cases:
         v = case["input"]["v"]
         permutation = sorted(range(len(v)), key=lambda i: int(v[i]))
-        lines.extend([case["id"], case["candidate"], case["input"]["k"], str(len(v)), *v,
-                      *[v[i] for i in permutation], *map(str, permutation)])
+        certificate = case.get("certificate", {"sorted": [v[i] for i in permutation],
+                                                "permutation": list(map(str, permutation))})
+        lines.extend([case["id"], case.get("control_target", "certificate" if "certificate" in case
+                                           else "scalar"),
+                      case["candidate"], case["input"]["k"], str(len(v)), *v,
+                      str(len(certificate["sorted"])), *certificate["sorted"],
+                      str(len(certificate["permutation"])), *certificate["permutation"]])
     return "\n".join(lines) + ("\n" if lines else "")

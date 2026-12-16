@@ -37,6 +37,24 @@ theorem post_equiv (v : Array Int) (k : Nat) (result : Int)
 #print axioms pre_equiv
 #print axioms post_equiv
 
+/-- Instantiate the original existential body with a supplied sorted-list candidate. -/
+def certificate (v : Array Int) (k : Nat) (result : Int) (s : List Int) : Prop :=
+  s.length = v.size ∧ s.Pairwise (· ≤ ·) ∧ s.getD k 0 = result ∧ s.Perm v.toList
+
+/-- Decide all conjuncts of a supplied finite certificate. -/
+instance certificateDecidable (v : Array Int) (k : Nat) (result : Int) (s : List Int) :
+    Decidable (certificate v k result s) := by
+  unfold certificate
+  infer_instance
+
+/-- The certificate mode decides the unchanged original existential's body. -/
+theorem certificate_equiv (v : Array Int) (k : Nat) (result : Int) (s : List Int) :
+    certificate v k result s ↔
+      s.length = v.size ∧ List.Sorted (· ≤ ·) s ∧ s.getD k 0 = result ∧ s.Perm v.toList :=
+  Iff.rfl
+
+#print axioms certificate_equiv
+
 /-- Decode and decide one input and selected-value candidate. -/
 def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let id ← (← j.getObjVal? "id").getStr?
@@ -45,7 +63,13 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let k ← natural (← input.getObjVal? "k")
   let result ← integer (← j.getObjVal? "candidate")
   let accepted := decide (pre v k)
-  pure (verdict id accepted (if accepted then some (decide (post v k result)) else none))
+  if !accepted then return verdict id false none
+  let checked ← match j.getObjVal? "certificate" with
+    | .error _ => pure (decide (post v k result))
+    | .ok supplied => do
+      let s ← (← (← supplied.getObjVal? "sorted").getArr?).toList.mapM integer
+      pure (decide (certificate v k result s))
+  pure (verdict id true (some checked))
 
 end DiffTest
 
