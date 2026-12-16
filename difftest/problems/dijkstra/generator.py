@@ -138,3 +138,10 @@ def encode_spark(cases):
             if d is not None:
                 lines.append(d)
     return "\n".join(lines) + ("\n" if lines else "")
+
+
+CERTIFICATE_SMOKE = True
+"""Include supplied-certificate fixtures in environment smokes."""
+
+CERTIFICATE_SMOKE_START = 80
+"""First input index included in certificate and boundary smokes."""
