@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from difftest.harness import manifest as manifest_module
+from difftest.harness import certificate_units
 from difftest.harness.run import compare, compare_baseline, gate_record, timing_description
 from difftest.harness.worker import ROOT, adapter, axiom_audit
 
@@ -22,6 +23,30 @@ class CertificateTests(unittest.TestCase):
                        "control_target": name} for name in ("order", "permutation")]
         self.arms = {arm: [{"id": case["id"], "pre": True, "post": arm == "control"}
                            for case in self.cases] for arm in ("lean", "spark", "control")}
+
+    def test_native_judge_edit_invalidates_a_cached_control_unit(self):
+        """A changed native input requires execution even when Python tests are unchanged."""
+        inputs = certificate_units.unit_sources("k_smallest")
+        self.assertIn("difftest/problems/k_smallest/spark_judge.ada", inputs)
+        self.assertIn("algoveri_data/k_smallest/spark_spec.ada", inputs)
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory) / "state.json"
+            state.write_text(json.dumps({"attempts": [{"sources": {"native": "before"},
+                                                      "result": {"status": "pass"}}]}))
+            args = SimpleNamespace(problem="k_smallest", state=state, sparklib=Path(directory),
+                                   retry=False, tick=0)
+            with patch.object(certificate_units, "unit_sources", return_value={"native": "after"}), \
+                 patch.object(certificate_units, "provenance", return_value={}), \
+                 patch.object(certificate_units, "library_payload", return_value="payload"), \
+                 patch.object(certificate_units, "command", return_value=SimpleNamespace(
+                     returncode=0, stdout="job-abcd\n")), \
+                 patch.object(certificate_units, "collect", return_value={"status": "pass"}), \
+                 patch.object(certificate_units, "cost"):
+                self.assertEqual(certificate_units.run(args), 0)
+            attempts = json.loads(state.read_text())["attempts"]
+            self.assertEqual(len(attempts), 2)
+            self.assertEqual(attempts[0]["sources"], {"native": "before"})
+            self.assertEqual(attempts[1]["sources"], {"native": "after"})
 
     def test_new_report_timing_prose_excludes_private_accounting(self):
         """New public prose records measured timing without exposing local accounting labels."""

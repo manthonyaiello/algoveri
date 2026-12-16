@@ -117,7 +117,9 @@ class SmokeRetryTests(unittest.TestCase):
         self.assertTrue(gate["passed"], gate["failures"])
         self.assertEqual(len(gate["retained_smokes"]), 2)
         for field, value in (("sources", {"source": "changed"}), ("environment", "different"),
-                             ("revision", "2.0.0"), ("clean_worktree", False)):
+                             ("revision", "2.0.0"), ("clean_worktree", False),
+                             ("action_wall_seconds", 301), ("action_wall_seconds", None),
+                             ("action_deadline_seconds", 600)):
             changed = copy.deepcopy(evidence)
             if field == "sources":
                 changed[1][field] = value

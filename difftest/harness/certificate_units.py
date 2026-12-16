@@ -30,11 +30,19 @@ def worker(problem):
             "diagnostics": stream.getvalue()}
 
 
+def unit_sources(problem):
+    """Fingerprint every native control input and its integration driver."""
+    inputs = sources(problem, "control")
+    for name in ("certificate_units.py", "test_certificate_contracts.py"):
+        path = Path(__file__).with_name(name)
+        inputs["difftest/harness/" + name] = digest(path.read_bytes())
+    return inputs
+
+
 def run(args):
     """Submit one detached FSF check or collect its retained pending operation."""
     submission = provenance()
-    inputs = sources(args.problem, "tests")
-    inputs["difftest/harness/certificate_units.py"] = digest(Path(__file__).read_bytes())
+    inputs = unit_sources(args.problem)
     state = json.loads(args.state.read_text()) if args.state.exists() else {"attempts": []}
     attempts = state["attempts"]
     if attempts and attempts[-1].get("result", {}).get("status") == "pass" and (

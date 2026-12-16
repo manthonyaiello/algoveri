@@ -459,14 +459,17 @@ def gate_record(cases, evidence, summary):
             arm = key.removeprefix("smoke-")
             inputs = latest.get(key, {}).get("sources")
             arm_items = [latest.get(name, {}) for name in keys if name.startswith(arm + "-")]
-            same_execution = bool(inputs) and bool(arm_items) and all(
+            wall = record.get("action_wall_seconds")
+            same_execution = (isinstance(wall, (int, float)) and 0 <= wall <= 300
+                and record.get("action_deadline_seconds") == 300
+                and bool(inputs) and bool(arm_items) and all(
                 item.get("sources") == inputs
                 and item.get("result", {}).get("head_sha") == head
                 and record.get("environment") is not None
                 and item.get("result", {}).get("environment") == record.get("environment")
                 and record.get("revision") is not None
                 and item.get("result", {}).get("revision") == record.get("revision")
-                for item in arm_items)
+                for item in arm_items))
             if same_execution and record.get("status") == "pass" and record.get("clean_worktree") is True:
                 retained_smokes.append({"item": key, "execution_head": record.get("head_sha"),
                                         "batch_head": head, "identical_sources": inputs,
