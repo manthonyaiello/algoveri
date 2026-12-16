@@ -58,6 +58,25 @@ with Judge_IO;
 procedure Judge is
    use type I32;
 
+   function Weak_Permutation
+     (V, S : Values.Sequence; P : Indices.Sequence; Omit : String) return Boolean is
+     (Indices.Length (P) = Values.Length (V)
+      and then (for all I in P => Indices.Get (P, I) >= 0
+        and then Indices.Get (P, I) < Values.Length (V))
+      and then (Omit = "k_smallest.distinctness" or else
+        (for all I in P => (for all J in P =>
+          (if I < J then Indices.Get (P, I) /= Indices.Get (P, J)))))
+      and then Values.Length (V) = Values.Length (S)
+      and then (Omit = "k_smallest.element_match" or else
+        (for all I in S => Values.Get (S, I) = Values.Get (V, Indices.Get (P, I) + 1))))
+     with Ghost;
+   --  Check every permutation leaf except the selected positional conjunct.
+   --  @param V Original input values.
+   --  @param S Proposed sorted-list certificate.
+   --  @param P Zero-based source positions.
+   --  @param Omit Positional conjunct selected for the control.
+   --  @return True when the retained permutation clauses hold.
+
    function Weak (V : Values.Sequence; K : Usize) return Selection_Result
      with Pre => Sizes.To_Big_Integer (K) < Values.Length (V),
        Post => Values.Length (Weak'Result.Data) = Values.Length (V)
@@ -79,8 +98,8 @@ procedure Judge is
          and then (Omit = "k_smallest.sorted" or else Is_Sorted (Weak_Certificate'Result))
          and then (Omit = "k_smallest.selected" or else Values.Get
            (Weak_Certificate'Result, Sizes.To_Big_Integer (K) + 1) = Candidate_State.Candidate)
-         and then (Omit = "k_smallest.permutation" or else Is_Permutation
-           (V, Weak_Certificate'Result, Candidate_State.Permutation));
+         and then (Omit = "k_smallest.permutation" or else Weak_Permutation
+           (V, Weak_Certificate'Result, Candidate_State.Permutation, Omit));
    --  Check the supplied certificate while omitting its named conjunct.
    --  @param V Original values whose permutation is required.
    --  @param K Zero-based selected position.

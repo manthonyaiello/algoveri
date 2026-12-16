@@ -23,14 +23,16 @@ DESCRIPTION = {
     "it to the scalar verdict would change the original proposition and break post_equiv. "
     "Separate supplied-certificate cases instantiate the original existential body and test "
     "ordering, permutation and selected-value equality independently. Permutation implies "
-    "length equality. Output Data and individual index-certificate clauses have no direct "
-    "Lean counterpart; the README records their scope.",
+    "length equality. Additional non-permutation lists isolate source-index distinctness "
+    "and element correspondence. Output Data has no original Lean counterpart; the README "
+    "records dependencies of index length and bounds.",
     "control": "The weakened control retains the original precondition and Data length, "
     "but omits the sorted witness's selected-value clause. The original output-permutation "
     "contract still executes; the original Is_Sorted and Is_Permutation predicates "
     "check the sorted certificate in the weakened postcondition. "
     "Certificate cases each select one additional weakening: ordering, permutation or "
-    "selected-value equality. The gate requires each named control to be caught.",
+    "selected-value equality, plus source-index distinctness and element correspondence. "
+    "The gate requires each named control to be caught.",
 }
 
 
@@ -108,6 +110,23 @@ def certificate_cases(seed, first_index):
                "certificate_checks": checks,
                **({"control_target": "k_smallest." + target} if target else {}),
                "tags": ["supplied-certificate", target or "valid"]}
+    for offset, (positions, target) in enumerate([
+            (["1", "1"], "distinctness"), (["1", "0"], "element_match")], len(probes)):
+        source, ordered = ["2", "1"], ["1", "1"]
+        indices = list(map(int, positions))
+        checks = {"length": True, "sorted": True, "selected": True,
+                  "index_length": len(indices) == len(source),
+                  "index_bounds": all(0 <= i < len(source) for i in indices),
+                  "distinctness": len(set(indices)) == len(indices),
+                  "element_match": all(source[i] == value for i, value in zip(indices, ordered))}
+        if [key for key, holds in checks.items() if not holds] != [target]:
+            raise ValueError("positional certificate does not isolate " + target)
+        yield {"schema": 1, "problem": "k_smallest", "id": f"i{first_index + offset:03d}-positions",
+               "input_index": first_index + offset, "seed": seed,
+               "input": {"v": source, "k": "0"}, "candidate": "1", "correct": "1",
+               "expected_post": False, "certificate": {"sorted": ordered, "permutation": positions},
+               "certificate_checks": checks, "control_target": "k_smallest." + target,
+               "tags": ["supplied-index-certificate", target]}
 
 
 def machine_bounds(case, bounds):
@@ -138,3 +157,7 @@ def encode_spark(cases):
                       str(len(certificate["sorted"])), *certificate["sorted"],
                       str(len(certificate["permutation"])), *certificate["permutation"]])
     return "\n".join(lines) + ("\n" if lines else "")
+
+
+CERTIFICATE_SMOKE = True
+"""Exercise named certificate failures in each environment smoke."""

@@ -19,20 +19,31 @@ certificate says nothing about whether some other certificate proves the scalar.
 | Sorted list is ordered | Input `[2,1]`, list `[2,1]`, index `0`, value `2` | Drop ordering |
 | Selected value equals the list value at the index | Input `[2,1]`, list `[1,2]`, index `0`, value `2` | Drop selected-value equality |
 | Sorted list permutes the input | Input `[2,1]`, list `[1,1]`, index `0`, value `1` | Drop permutation |
+| Source indices are distinct | Input `[2,1]`, list `[1,1]`, positions `[1,1]`, index `0`, value `1` | Drop distinctness |
+| Source indices pair equal values | Input `[2,1]`, list `[1,1]`, positions `[1,0]`, index `0`, value `1` | Drop element correspondence |
 
-The three controls retain every other conjunct. The shared gate requires a
+The five controls retain every other conjunct. The shared gate requires a
 Lean rejection, an original SPARK rejection and a weakened SPARK acceptance for
 each `control_target`. A detection for one target cannot satisfy another.
 
-The source-index sequence encodes SPARK's permutation proof. Its length, bounds,
-distinctness and element correspondence have no separate counterpart in Lean's
-original predicate, which mentions only `List.Perm` on values. In particular,
-duplicate values may admit several correct positional certificates. This mode
-tests the value-permutation conjunct through a valid positional certificate or
-one with a mismatching value. It does not claim isolated coverage of each
-positional proof clause. Likewise, output Data and its preservation certificate
-are absent from the original scalar Lean output. They remain the unchanged
-input and identity permutation.
+The source-index sequence encodes SPARK's value-permutation claim. Distinctness
+and element correspondence each receive an isolated failure for a list that
+also fails Lean's `List.Perm`. A bad position sequence for a list that already
+is a permutation has no rejecting Lean counterpart, since several position
+sequences may map equal values.
+
+Index-certificate length follows from retained clauses when correspondence is
+defined: equal sorted-list length requires all source positions, while bounded
+distinct positions cannot add further entries. Index bounds are also required
+by the original source-element access preconditions. Dropping bounds alone
+cannot produce a defined out-of-range source access. These dependencies prevent
+isolated length/bounds controls while retaining the other original checks.
+
+Output Data and its preservation certificate are absent from the original
+scalar Lean output. A non-permutation Data with a correct scalar still satisfies
+Lean's original postcondition; this differs from a supplied sorted list, whose
+permutation is an explicit conjunct of the instantiated existential body.
+Output Data therefore remains the unchanged input with identity positions.
 
 Index-precondition cases include empty input, index equal to length, index equal
 to length plus one, `Usize'Last`, and a value above `Usize'Last`. The final case
