@@ -40,6 +40,8 @@ with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type Usize;
+
    function Read_Graph return Graph is
       N : constant Count := Count'Value (Ada.Text_IO.Get_Line);
       --  Number of adjacency rows.
