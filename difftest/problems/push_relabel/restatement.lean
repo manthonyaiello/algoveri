@@ -185,6 +185,68 @@ theorem post_equiv (g : CapacityGraph) (s t : Nat) (result : Int)
     intro b hb
     simpa [heq] using hm (expand g b) ((valid_equiv g s t b).mp hb)
 
+/-- Extend a supplied finite matrix by zero outside the graph's vertex square. -/
+def rawFlow (g : CapacityGraph) (a : List (List Int)) : FlowMap := fun u v =>
+  if u < g.size ∧ v < g.size then (a.getD u []).getD v 0 else 0
+
+/-- Decide validity of an arbitrary signed supplied flow, including capacity violations. -/
+def rawValid (g : CapacityGraph) (s t : Nat) (a : List (List Int)) : Prop :=
+  (∀ u v : Fin g.size,
+    0 ≤ rawFlow g a u v ∧ (rawFlow g a u v > 0 →
+      ∃ p ∈ row g u, p.1 = v.val ∧ rawFlow g a u v ≤ p.2)) ∧
+  (∀ u : Fin g.size, u.val ≠ s → u.val ≠ t →
+    flow_in g (rawFlow g a) u = flow_out g (rawFlow g a) u)
+
+/-- Execute the finite capacity, sign and conservation checks. -/
+instance rawValidDecidable (g : CapacityGraph) (s t : Nat) (a : List (List Int)) :
+    Decidable (rawValid g s t a) := by
+  unfold rawValid
+  infer_instance
+
+/-- Finite validity is precisely original validity of the supplied zero extension. -/
+theorem raw_valid_equiv (g : CapacityGraph) (s t : Nat) (a : List (List Int)) :
+    rawValid g s t a ↔ is_valid_flow g (rawFlow g a) s t := by
+  constructor
+  · rintro ⟨hc, hk⟩
+    constructor
+    · intro u v
+      by_cases hu : u < g.size
+      · by_cases hv : v < g.size
+        · obtain ⟨hn, hp⟩ := hc ⟨u, hu⟩ ⟨v, hv⟩
+          refine ⟨?_, hn⟩
+          intro hpos
+          obtain ⟨p, hm, he, hb⟩ := hp hpos
+          exact ⟨p.2, ⟨hu, p, by simpa [row] using hm, he, rfl⟩, hb⟩
+        · simp [FlowMap.get, rawFlow, hv]
+      · simp [FlowMap.get, rawFlow, hu]
+    · intro u hu hs ht
+      exact hk ⟨u, hu⟩ hs ht
+  · rintro ⟨hc, hk⟩
+    constructor
+    · intro u v
+      refine ⟨(hc u v).2, ?_⟩
+      intro hp
+      obtain ⟨c, ⟨hu, p, hm, he, hw⟩, hb⟩ := (hc u v).1 hp
+      exact ⟨p, by simpa [row] using hm, he, by simpa [hw] using hb⟩
+    · intro u hs ht
+      exact hk u u.isLt hs ht
+
+/-- Decide the original predicate for a supplied witness or competitor. -/
+def certificate (g : CapacityGraph) (s t : Nat) (result : Int) (a : List (List Int)) (lemma : Bool) : Prop :=
+  rawValid g s t a ∧
+    (if lemma then flow_val g (rawFlow g a) s ≤ result else flow_val g (rawFlow g a) s = result)
+
+/-- Supplied finite certificates have executable decisions. -/
+instance certificateDecidable (g : CapacityGraph) (s t : Nat) (result : Int) (a : List (List Int)) (lemma : Bool) : Decidable (certificate g s t result a lemma) := by
+  unfold certificate
+  infer_instance
+
+/-- The supplied certificate instantiates the original quantified body. -/
+theorem certificate_equiv (g : CapacityGraph) (s t : Nat) (result : Int) (a : List (List Int)) (lemma : Bool) :
+    certificate g s t result a lemma ↔ is_valid_flow g (rawFlow g a) s t ∧
+      (if lemma then flow_val g (rawFlow g a) s ≤ result else flow_val g (rawFlow g a) s = result) := by
+  exact and_congr (raw_valid_equiv g s t a) Iff.rfl
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -205,7 +267,15 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let t ← natural (← input.getObjVal? "t")
   let result ← integer (← j.getObjVal? "candidate")
   let accepted := decide (pre g s t)
-  pure (verdict id accepted (if accepted then some (decide (post g s t result)) else none))
+  if !accepted then return verdict id false none
+  let checked ← match j.getObjVal? "certificate" with
+    | .error _ => pure (decide (post g s t result))
+    | .ok supplied => do
+      let a ← (← supplied.getArr?).toList.mapM fun r => do
+        (← r.getArr?).toList.mapM integer
+      let kind ← (← j.getObjVal? "certificate_kind").getStr?
+      pure (decide (certificate g s t result a (kind == "lemma")))
+  pure (verdict id true (some checked))
 
 end DiffTest
 
