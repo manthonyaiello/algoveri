@@ -1,7 +1,11 @@
 with Knapsack_01;
 package Candidate_State is
    Candidate : Knapsack_01.U64 := 0;
-   --  Candidate returned by the original Solve declaration.
+   --  Scalar returned by the original body.
+   Supplied : Boolean := False;
+   --  Whether the case provides its own witness.
+   Selection : Knapsack_01.Selections.Sequence with Ghost;
+   --  Supplied witness for a certificate comparison.
 end Candidate_State;
 
 with Knapsack_01; use Knapsack_01;
@@ -104,6 +108,9 @@ package body Knapsack_01 is
         Selection_States.Representatives (Weights, Values);
       --  Complete attainable pairs with representative selections.
    begin
+      if Candidate_State.Supplied then
+         return Candidate_State.Selection;
+      end if;
       for I in 1 .. Selection_States.Lists.Last_Index (States) loop
          declare
             Selected : constant Selections.Sequence := Selection_States.Lists.Element (States, I).Selected;
@@ -136,6 +143,7 @@ with Candidate_State;
 with Judge_IO;
 with Knapsack_01; use Knapsack_01;
 with Selection_States;
+with Certificate_Judge;
 procedure Judge is
    function Read_Vector return Vectors.Vector;
    --  Decode one independently framed list of U64 values.
@@ -161,7 +169,13 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or supplied-certificate control target.
+         --  Stable case identifier.
       begin
+         if Mode /= "scalar" then
+            Certificate_Judge (Id, Mode, Control);
+         else
          Judge_IO.Entered := False;
          begin
             declare
@@ -196,7 +210,94 @@ begin
             when E : others =>
                Ada.Text_IO.Put_Line ("VERDICT " & Id & " error " & Ada.Exceptions.Exception_Name (E));
          end;
+         end if;
       end;
    end if;
 end Judge;
 --  Judge scalar candidates using the unchanged Solve, witness and upper-bound declarations.
+
+with Ada.Exceptions;
+with Ada.Text_IO;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
+with Knapsack_01; use Knapsack_01;
+with Candidate_State;
+with Judge_IO;
+procedure Certificate_Judge (Id, Target : String; Control : Boolean) is
+
+   Kind : constant String := Ada.Text_IO.Get_Line;
+   --  Witness attainment or competitor-bound comparison.
+   function Read_Vector return Vectors.Vector is
+      Count : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+      --  Number of supplied elements.
+      Items : Vectors.Vector;
+      --  One-based input values.
+   begin
+      for I in 1 .. Count loop
+         Vectors.Append (Items, U64'Value (Ada.Text_IO.Get_Line));
+      end loop;
+      return Items;
+   end Read_Vector;
+   --  Decode an independently framed input vector.
+   Candidate : constant U64 := U64'Value (Ada.Text_IO.Get_Line);
+   --  Supplied scalar amount.
+   Cap : constant U64 := U64'Value (Ada.Text_IO.Get_Line);
+   --  Input capacity.
+   W : constant Vectors.Vector := Read_Vector;
+   --  Input weights.
+   V : constant Vectors.Vector := Read_Vector;
+   --  Input values.
+   Count : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+   --  Number of supplied choices.
+   Cert : Selections.Sequence with Ghost;
+   --  Supplied Boolean selection.
+   Result : U64;
+   --  Scalar checked by the original input contract.
+   procedure Weak_Certificate
+     with Ghost, Post => Selections.Length (Cert) <= To_Big_Integer (Vectors.Last_Index (W)) and then
+       (Target = "knapsack_01.length" or else Selections.Length (Cert) = To_Big_Integer
+       (Vectors.Last_Index (W))) and then (Target = "knapsack_01.capacity" or else Total_Weight (Cert, W)
+       <= Value_Numbers.To_Big_Integer (Cap)) and then (if Kind = "lemma" then (Target =
+       "knapsack_01.upper_bound" or else Total_Value (Cert, V) <= Value_Numbers.To_Big_Integer
+       (Candidate)) else (Target = "knapsack_01.attainment" or else Total_Value (Cert, V) =
+       Value_Numbers.To_Big_Integer (Candidate)));
+   --  Retain every certificate conjunct except the selected weakening.
+   procedure Weak_Certificate is
+   begin
+      null;
+   end Weak_Certificate;
+   --  Execute the selected weakened certificate contract.
+
+begin
+   Judge_IO.Entered := False;
+   for I in 1 .. Count loop
+      Cert := Selections.Add (Cert, Boolean'Value (Ada.Text_IO.Get_Line));
+   end loop;
+   Candidate_State.Candidate := Candidate;
+   Candidate_State.Supplied := True;
+   Candidate_State.Selection := Cert;
+   Result := Solve (W, V, Cap);
+   if Control then
+      Weak_Certificate;
+   else
+      if Kind = "lemma" then
+         Lemma_Upper_Bound (W, V, Cap, Cert);
+      else
+         declare
+            Checked : constant Selections.Sequence := Witness_Selection (W, V, Cap) with Ghost;
+            --  Supplied selection checked by the original witness contract.
+         begin
+            null;
+         end;
+      end if;
+   end if;
+   Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
+exception
+   when E : others =>
+      Ada.Text_IO.Put_Line
+        ("VERDICT " & Id & " " & Judge_IO.Failure
+          (E, (if Control then "certificate_judge.adb" else "knapsack_01.ads")));
+end Certificate_Judge;
+--  Judge the supplied witness separately from the scalar existential.
+--  @param Id Stable identifier for the supplied certificate.
+--  @param Target Conjunct selected for the control weakening.
+--  @param Control True selects the independently weakened certificate contract.
