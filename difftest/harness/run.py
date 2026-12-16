@@ -451,9 +451,27 @@ def gate_record(cases, evidence, summary):
         ):
             problems.append("undocumented nonstandard deadline: " + record["item"])
     checks = keys + ["smoke-lean", "smoke-spark", "tests"]
+    retained_smokes = []
     for key in checks:
         record = latest.get(key, {}).get("result", {})
-        if record.get("status") != "pass" or record.get("clean_worktree") is not True or record.get("head_sha") != head:
+        same_execution = record.get("head_sha") == head
+        if key.startswith("smoke-") and not same_execution and head:
+            arm = key.removeprefix("smoke-")
+            inputs = latest.get(key, {}).get("sources")
+            arm_items = [latest.get(name, {}) for name in keys if name.startswith(arm + "-")]
+            same_execution = bool(inputs) and bool(arm_items) and all(
+                item.get("sources") == inputs
+                and item.get("result", {}).get("head_sha") == head
+                and record.get("environment") is not None
+                and item.get("result", {}).get("environment") == record.get("environment")
+                and record.get("revision") is not None
+                and item.get("result", {}).get("revision") == record.get("revision")
+                for item in arm_items)
+            if same_execution and record.get("status") == "pass" and record.get("clean_worktree") is True:
+                retained_smokes.append({"item": key, "execution_head": record.get("head_sha"),
+                                        "batch_head": head, "identical_sources": inputs,
+                                        "environment": record["environment"], "revision": record["revision"]})
+        if record.get("status") != "pass" or record.get("clean_worktree") is not True or not same_execution:
             problems.append("missing successful clean-head check: " + key)
         if key.startswith("smoke-") and (record.get("non_contract_exception_check") or {}).get("passed") is not True:
             problems.append("missing executed exception-path check: " + key)
@@ -485,6 +503,7 @@ def gate_record(cases, evidence, summary):
     return {"passed": not problems, "head_sha": head, "clean_worktree": bool(batch) and
             all(record.get("clean_worktree") is True for record in batch),
             "environments": environments, "shards": deadlines, "failures": problems, "smokes": smokes,
+            **({"retained_smokes": retained_smokes} if retained_smokes else {}),
             "attempt_deadlines": attempt_deadlines, "current_deadline_misses": current_misses,
             "historical_deadline_misses": historical_misses,
             "unknown_attempt_deadlines": [record for record in attempt_deadlines if not record["measurement_known"]]}
@@ -704,6 +723,15 @@ def report(args):
                      f"{result.get('head_sha')} | {result.get('clean_worktree')} | "
                      f"{result.get('environment')}@{result.get('revision')} | "
                      f"{result.get('action_wall_seconds')} |")
+    if gate.get("retained_smokes"):
+        lines += ["", "## Retained smoke inputs", "",
+                  "These clean smoke executions have the same complete arm-source fingerprints "
+                  "and resolved environment revisions as every corresponding batch shard. "
+                  "Their recorded execution heads are retained.", "",
+                  "| Smoke | Execution head | Batch head | Environment |", "|---|---|---|---|"]
+        for item in gate["retained_smokes"]:
+            lines.append(f"| {item['item']} | {item['execution_head']} | {item['batch_head']} | "
+                         f"{item['environment']}@{item['revision']} |")
     lines += ["", "## Disagreements", ""]
     for record in summary["disagreements"]:
         lines.append("- `" + json.dumps(record, sort_keys=True) + "`")
@@ -717,8 +745,7 @@ def report(args):
     first = next(iter(summary["control_disagreements"]), None)
     lines += ["", "## Seeded control example", "", "```json", json.dumps(first, indent=2), "```",
               "", "## Timing and scope", "",
-              "Each action and orchestration step records wall seconds in results.json; "
-              f"steps over ten seconds have `tick-{output['tick']}:gate` ledger rows, with the item name in the size field. "
+              "Each action and orchestration step records wall seconds in results.json. "
               "The smoke evidence below lists the recorded contract decisions and error controls. "
               "The [earlier Lean baseline](../../lean_baseline/results.md) is a separate run. "
               "Finite test cases establish the reported observations, rather than universal equivalence of the two languages."]

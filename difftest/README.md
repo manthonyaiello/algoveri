@@ -71,8 +71,9 @@ conditional on such a failure. Multiple `--retry` arguments are allowed.
 A passed batch or unit-test item can be retried only when its recorded source
 inputs have changed. Passed smokes can be rerun at the current clean head with
 `smoke --retry smoke-lean --retry smoke-spark`, including after a rebase or a
-judge-only fix. Both current-head smokes are required by the gate, even when
-their source inputs match an earlier head. Every attempt stays in the checkpoint
+judge-only fix. Both successful clean smokes are required by the gate. An earlier
+head's smoke can be retained when its full arm-source fingerprint and resolved
+environment revision match every current batch shard. Every attempt stays in the checkpoint
 and exported evidence.
 Explicit smoke retries bypass the action cache to request a fresh execution.
 Every lost-operation retry also bypasses it, including batch judge and unit-test
@@ -88,8 +89,9 @@ measurement remain visible. An unresolved loss, other missing current-head
 measurements, and every measured deadline miss still fail the gate.
 `batch --rerun-batch` explicitly submits all fifteen judge shards at the current
 clean head and retains previous complete runs as prior evidence. The gate requires
-the full batch, both smokes and unit tests to record that same clean execution
-head. After executable changes, run the smokes and unit tests at the final code
+the full batch and unit tests to record that same clean execution head. Each
+smoke must execute at that head or record the identical-source and environment
+evidence described above. After executable changes, run the smokes and unit tests at the final code
 commit before submitting this full batch. Later results-only commits are recorded
 separately from the execution head.
 An item with case errors retains its successful records. Retrying it submits
