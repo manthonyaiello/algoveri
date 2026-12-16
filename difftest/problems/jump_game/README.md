@@ -11,8 +11,19 @@ index bounds cannot fail alone under the retained endpoints and strict
 increase: every position lies between the first value zero and final value
 `nums.length - 1`. Negative positions also have no natural-valued Lean
 counterpart. These dependencies explain why no isolated bounds control is
-claimed. The shared path predicate also supplies `Lemma_Reachable`'s domain;
-existing false scalar candidates retain its reachability conclusion checks.
+claimed.
+
+The scalar judge calls `Lemma_Reachable` only for enumerated valid jump paths;
+false scalar candidates exercise its reachability conclusion. The broad scalar
+control omits that obligation together with the witness. Supplied-path controls
+weaken only `Witness_Path`; they do not change `Lemma_Reachable`'s precondition.
+Mutations admitting additional paths to that lemma remain untested because
+the scalar caller still filters them through `Is_Valid_Jump_Path`.
+
+An invalid path makes the original lemma's implication guard false. A separate
+implication mode with vacuous cases and a guard control would be needed to
+test those mutations. The existential supplied-path rejection does not test
+that universal implication.
 
 The accepting boundary has exactly 10000 elements, with first value 9999 and
 remaining values zero. Its original scalar postcondition is decided using the
