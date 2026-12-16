@@ -180,3 +180,6 @@ def encode_spark(cases):
         for u, v in value["witness"]:
             lines.extend([u, v])
     return "\n".join(lines) + ("\n" if lines else "")
+
+CERTIFICATE_SMOKE_START = 80
+"""First input index included in certificate and boundary smokes."""
