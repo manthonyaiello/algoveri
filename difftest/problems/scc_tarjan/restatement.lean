@@ -184,7 +184,11 @@ theorem supplied_equiv (g : SCCGraph) (s t : Nat) (p : List Nat) :
 /-- Nonempty return paths retain the original maximality prohibition. -/
 theorem supplied_return_equiv (g : SCCGraph) (q : List Nat) (hn : q ≠ []) :
     (¬ q.IsChain g.has_edge) ↔ ¬ g.is_path q := by
-  simp only [path_chain, hn, true_and]
+  constructor
+  · intro h hp
+    exact h ((path_chain g q).mp hp).2
+  · intro h hc
+    exact h ((path_chain g q).mpr ⟨hn, hc⟩)
 
 #print axioms pre_equiv
 #print axioms post_equiv
