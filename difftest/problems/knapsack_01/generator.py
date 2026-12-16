@@ -183,3 +183,10 @@ def encode_spark(cases):
                           str(len(data["values"])), *data["values"], str(len(values)),
                           *(str(value).lower() for value in values)])
     return "\n".join(lines) + ("\n" if lines else "")
+
+
+CERTIFICATE_SMOKE = True
+"""Include supplied-certificate fixtures in environment smokes."""
+
+CERTIFICATE_SMOKE_START = 83
+"""First input index included in certificate and boundary smokes."""
