@@ -202,19 +202,19 @@ theorem post_equiv (coins : List Nat) (amount : Nat) (result : Int)
       exact no hr counts ((valid_equiv _ _ _).mp hc)
 
 /-- Decide the original predicate for a supplied witness or competitor. -/
-def certificate (coins : List Nat) (amount : Nat) (result : Int) (counts : List Int) (lemma : Bool) : Prop :=
-  valid counts coins amount ∧ (if lemma then result ≠ -1 ∧ total_coins counts ≥ result
+def certificate (coins : List Nat) (amount : Nat) (result : Int) (counts : List Int) (competitor : Bool) : Prop :=
+  valid counts coins amount ∧ (if competitor then result ≠ -1 ∧ total_coins counts ≥ result
     else total_coins counts = result)
 
 /-- Supplied finite certificates have executable decisions. -/
-instance certificateDecidable (coins : List Nat) (amount : Nat) (result : Int) (counts : List Int) (lemma : Bool) : Decidable (certificate coins amount result counts lemma) := by
+instance certificateDecidable (coins : List Nat) (amount : Nat) (result : Int) (counts : List Int) (competitor : Bool) : Decidable (certificate coins amount result counts competitor) := by
   unfold certificate
   infer_instance
 
 /-- The supplied certificate instantiates the original quantified body. -/
-theorem certificate_equiv (coins : List Nat) (amount : Nat) (result : Int) (counts : List Int) (lemma : Bool) :
-    certificate coins amount result counts lemma ↔ is_valid_change counts (listNatToInt coins) (amount : Int) ∧
-      (if lemma then result ≠ -1 ∧ total_coins counts ≥ result else total_coins counts = result) := by
+theorem certificate_equiv (coins : List Nat) (amount : Nat) (result : Int) (counts : List Int) (competitor : Bool) :
+    certificate coins amount result counts competitor ↔ is_valid_change counts (listNatToInt coins) (amount : Int) ∧
+      (if competitor then result ≠ -1 ∧ total_coins counts ≥ result else total_coins counts = result) := by
   exact and_congr (valid_equiv counts coins amount) Iff.rfl
 
 #print axioms pre_equiv
