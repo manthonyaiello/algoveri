@@ -6,6 +6,11 @@ import random
 from collections import deque
 
 
+CERTIFICATE_SMOKE = True
+CERTIFICATE_THEOREMS = ("DiffTest.graph_certificate_equiv", "DiffTest.tree_certificate_equiv",
+                        "DiffTest.graph_witness_pre_equiv", "DiffTest.tree_witness_pre_equiv")
+
+
 DESCRIPTION = {
     "representation": "Lean Nat vertices map to Usize and Int weights to I64. "
     "Vector lengths map to Index'Base. Directed adjacency and undirected selected-edge "
@@ -29,7 +34,8 @@ DESCRIPTION = {
     "a later results-only commit adds this report and its JSON evidence.",
     "control": "The weakened tree arm checks spanning-tree validity while dropping "
     "global optimality. Witness controls keep nonempty paths and endpoints while "
-    "dropping edge-step validity.",
+               "dropping edge-step validity for existing cases. Named controls each omit "
+               "one endpoint equality or edge-step validity, retaining the other path clauses.",
 }
 
 
@@ -294,6 +300,31 @@ def generate(seed=235):
                    "correct": candidate(best), "expected_pre": input_pre(data, output),
                    "expected_post": accepted, "tags": [origin, output["mode"], *tags]}
     yield from witness_probes(seed, len(inputs))
+    yield from individual_path_cases(seed, len(inputs) + 2)
+
+
+def individual_path_cases(seed, first_index):
+    """Fail each independent graph and tree path clause with a separate control."""
+    data = graph([[(1, 1), (2, 2)], [(0, 1), (2, 1)], [(0, 2), (1, 1)]])
+    edges = [(0, 1, 1), (1, 2, 1)]
+    index = first_index
+    for mode in ("graph-path", "tree-path"):
+        steps = steps_for(triples(data) if mode == "graph-path" else edges, mode == "tree-path")
+        for path, target in [([0, 1, 2], None), ([1, 2], "start"),
+                             ([0, 1], "end"), ([0, 3, 2], "steps")]:
+            checks = {"nonempty": bool(path), "start": path[0] == 0, "end": path[-1] == 2,
+                      "steps": all(v in steps.get(u, []) for u, v in zip(path, path[1:]))}
+            if target and [name for name, value in checks.items() if not value] != [target]:
+                raise ValueError("path certificate does not isolate " + target)
+            output = candidate(edges, mode, path, 0, 2)
+            yield {"schema": 1, "problem": "kruskal", "id": f"i{index:03d}-certificate",
+                   "input_index": index, "seed": seed, "input": data, "candidate": output,
+                   "correct": candidate(edges, mode, [0, 1, 2], 0, 2),
+                   "expected_pre": True, "expected_post": all(checks.values()),
+                   "certificate_checks": checks,
+                   **({"control_target": f"kruskal.{mode}.{target}"} if target else {}),
+                   "tags": ["individual-certificate", mode, target or "valid"]}
+            index += 1
 
 
 def machine_bounds(case, bounds):
@@ -326,7 +357,9 @@ def encode_spark(cases):
     lines = []
     for case in cases:
         data, output = case["input"], case["candidate"]
-        lines.extend([case["id"], output["mode"], str(len(data["adj"]))])
+        default_target = "kruskal." + output["mode"] + ".steps"
+        lines.extend([case["id"], output["mode"], case.get("control_target", default_target),
+                      str(len(data["adj"]))])
         for row in data["adj"]:
             lines.extend([str(len(row)), *(x for pair in row for x in pair)])
         lines.extend(wire_edges(output["edges"]))
