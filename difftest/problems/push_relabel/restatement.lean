@@ -227,24 +227,24 @@ theorem raw_valid_equiv (g : CapacityGraph) (s t : Nat) (a : List (List Int)) :
       refine ⟨(hc u v).2, ?_⟩
       intro hp
       obtain ⟨c, ⟨hu, p, hm, he, hw⟩, hb⟩ := (hc u v).1 hp
-      exact ⟨p, by simpa [row] using hm, he, by simpa [hw] using hb⟩
+      exact ⟨p, by simpa [row] using hm, he, by simpa only [FlowMap.get, hw] using hb⟩
     · intro u hs ht
       exact hk u u.isLt hs ht
 
 /-- Decide the original predicate for a supplied witness or competitor. -/
-def certificate (g : CapacityGraph) (s t : Nat) (result : Int) (a : List (List Int)) (lemma : Bool) : Prop :=
+def certificate (g : CapacityGraph) (s t : Nat) (result : Int) (a : List (List Int)) (competitor : Bool) : Prop :=
   rawValid g s t a ∧
-    (if lemma then flow_val g (rawFlow g a) s ≤ result else flow_val g (rawFlow g a) s = result)
+    (if competitor then flow_val g (rawFlow g a) s ≤ result else flow_val g (rawFlow g a) s = result)
 
 /-- Supplied finite certificates have executable decisions. -/
-instance certificateDecidable (g : CapacityGraph) (s t : Nat) (result : Int) (a : List (List Int)) (lemma : Bool) : Decidable (certificate g s t result a lemma) := by
+instance certificateDecidable (g : CapacityGraph) (s t : Nat) (result : Int) (a : List (List Int)) (competitor : Bool) : Decidable (certificate g s t result a competitor) := by
   unfold certificate
   infer_instance
 
 /-- The supplied certificate instantiates the original quantified body. -/
-theorem certificate_equiv (g : CapacityGraph) (s t : Nat) (result : Int) (a : List (List Int)) (lemma : Bool) :
-    certificate g s t result a lemma ↔ is_valid_flow g (rawFlow g a) s t ∧
-      (if lemma then flow_val g (rawFlow g a) s ≤ result else flow_val g (rawFlow g a) s = result) := by
+theorem certificate_equiv (g : CapacityGraph) (s t : Nat) (result : Int) (a : List (List Int)) (competitor : Bool) :
+    certificate g s t result a competitor ↔ is_valid_flow g (rawFlow g a) s t ∧
+      (if competitor then flow_val g (rawFlow g a) s ≤ result else flow_val g (rawFlow g a) s = result) := by
   exact and_congr (raw_valid_equiv g s t a) Iff.rfl
 
 #print axioms pre_equiv
