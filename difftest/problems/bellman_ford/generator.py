@@ -5,6 +5,10 @@ import json
 import random
 
 
+CERTIFICATE_SMOKE = True
+CERTIFICATE_THEOREMS = ("DiffTest.certificate_equiv",)
+
+
 DESCRIPTION = {
     "representation": "Vertices and start map from Lean Nat to Usize; weights and "
                       "present distances map from Lean Int to I64. Adjacencies retain "
@@ -15,7 +19,9 @@ DESCRIPTION = {
                       "Explicit certificate cases additionally compare the supplied "
                       "path's original witness obligations, preserving every vertex.",
     "control": "The weakened control retains the original input predicate and result "
-               "length, dropping the path and negative-cycle contracts.",
+               "length, dropping the path and negative-cycle contracts for existing cases. "
+               "Named certificate controls omit one path or cycle conjunct and retain all "
+               "other witness obligations and the original lower-bound checks.",
 }
 
 
@@ -190,6 +196,36 @@ def generate(seed=233):
                    "candidate": correct, "correct": correct, "expected_pre": True,
                    "certificate": certificate, "certificate_checks": checks,
                    "expected_post": all(checks.values()), "tags": [tag, "certificate-" + failure]}
+    yield from individual_certificates(seed, len(fixtures))
+
+
+def individual_certificates(seed, first_index):
+    """Pair each isolated witness failure with an exact single-conjunct control."""
+    groups = [([[(1, 1), (2, 0)], [(2, 0)], []], ["0", "1", "0"],
+               "path-certificates"),
+              ([[(1, -1), (2, -1)], [(0, 0)], [(2, 0)]], None,
+               "cycle-certificates")]
+    index = first_index
+    for graph, result, tag in groups:
+        kind = "path" if tag == "path-certificates" else "cycle"
+        for failure, vertices in certificates(tag):
+            if failure not in {"valid", "path", "start", "end", "weight", "closed", "negative"}:
+                continue
+            supplied = {"kind": kind, "path": list(map(str, vertices))}
+            if kind == "path":
+                supplied["vertex"] = "2"
+            checks = certificate_checks(graph, 0, result, supplied)
+            if failure != "valid" and [key for key, value in checks.items() if not value] != [failure]:
+                raise ValueError("certificate does not isolate " + failure)
+            yield {"schema": 1, "problem": "bellman_ford", "id": f"i{index:03d}-certificate",
+                   "input_index": index, "seed": seed, "input": encoded(graph, 0),
+                   "candidate": result, "correct": result, "expected_pre": True,
+                   "certificate": supplied, "certificate_checks": checks,
+                   "expected_post": all(checks.values()),
+                   **({"control_target": f"bellman_ford.{kind}.{failure}"}
+                      if failure != "valid" else {}),
+                   "tags": ["individual-certificate", kind, failure]}
+            index += 1
 
 
 def machine_bounds(case, bounds):
@@ -218,7 +254,8 @@ def encode_spark(cases):
     lines = []
     for case in cases:
         graph, candidate = case["input"]["graph"], case["candidate"]
-        lines.extend([case["id"], case["input"]["start"], str(len(graph))])
+        lines.extend([case["id"], case.get("control_target", "-"),
+                      case["input"]["start"], str(len(graph))])
         for row in graph:
             lines.append(str(len(row)))
             for v, w in row:

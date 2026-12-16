@@ -236,6 +236,58 @@ procedure Judge is
       return Candidate_State.Candidate;
    end Weak;
 
+   function Weak_Path
+     (Graph : Weighted_Graph; Start, V : Usize; Omit : String) return Paths.Sequence
+     with Ghost,
+       Pre => Well_Formed (Graph) and then Start < Usize (Size (Graph))
+         and then Weights_And_Size_Bounded (Graph) and then V < Usize (Size (Graph))
+         and then Candidate_State.Candidate.Present
+         and then Distances.Element (Candidate_State.Candidate.Dists, Natural (V) + 1).Present,
+       Post => Paths.Length (Weak_Path'Result) > 0
+         and then (Omit = "bellman_ford.path.path" or else Is_Path (Graph, Weak_Path'Result))
+         and then (Omit = "bellman_ford.path.start" or else Paths.Get (Weak_Path'Result, 1) = Start)
+         and then (Omit = "bellman_ford.path.end" or else
+           Paths.Get (Weak_Path'Result, Paths.Last (Weak_Path'Result)) = V)
+         and then (Omit = "bellman_ford.path.weight" or else
+           Path_Weight (Graph, Weak_Path'Result) = Integers.To_Big_Integer
+             (Distances.Element (Candidate_State.Candidate.Dists, Natural (V) + 1).Distance));
+   --  Check the supplied attaining path while weakening one named conjunct.
+   --  @param Graph Original weighted graph.
+   --  @param Start Required source vertex.
+   --  @param V Vertex whose distance is certified.
+   --  @param Omit Named path conjunct selected by the control case.
+   --  @return Supplied attaining path.
+
+   function Weak_Path
+     (Graph : Weighted_Graph; Start, V : Usize; Omit : String) return Paths.Sequence is
+   begin
+      return Candidate_State.Certificate;
+   end Weak_Path;
+   --  Return the supplied path through its single-conjunct control contract.
+
+   function Weak_Cycle
+     (Graph : Weighted_Graph; Start : Usize; Omit : String) return Paths.Sequence
+     with Ghost,
+       Pre => Well_Formed (Graph) and then Start < Usize (Size (Graph))
+         and then Weights_And_Size_Bounded (Graph) and then not Candidate_State.Candidate.Present,
+       Post => Paths.Length (Weak_Cycle'Result) > 1
+         and then (Omit = "bellman_ford.cycle.path" or else Is_Path (Graph, Weak_Cycle'Result))
+         and then (Omit = "bellman_ford.cycle.closed" or else
+           Paths.Get (Weak_Cycle'Result, 1) = Paths.Get (Weak_Cycle'Result, Paths.Last (Weak_Cycle'Result)))
+         and then (Omit = "bellman_ford.cycle.negative" or else Path_Weight (Graph, Weak_Cycle'Result) < 0);
+   --  Check a supplied cycle while weakening its named independent conjunct.
+   --  @param Graph Original weighted graph.
+   --  @param Start Bounded source of the original result contract.
+   --  @param Omit Named cycle conjunct selected by the control case.
+   --  @return Supplied proposed negative cycle.
+
+   function Weak_Cycle
+     (Graph : Weighted_Graph; Start : Usize; Omit : String) return Paths.Sequence is
+   begin
+      return Candidate_State.Certificate;
+   end Weak_Cycle;
+   --  Return the supplied cycle through its single-conjunct control contract.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Whether to select the weakened contract.
@@ -251,6 +303,8 @@ begin
          Judge_IO.Entered := False;
          begin
             declare
+               Target : constant String := Ada.Text_IO.Get_Line;
+               --  Named certificate control, or the broad control marker.
                Start : constant Usize := Usize'Value (Ada.Text_IO.Get_Line);
                --  Start vertex decoded before the graph.
                Graph : constant Weighted_Graph := Read_Graph;
@@ -264,13 +318,16 @@ begin
                        (if Control then Weak (Graph, Start) else Shortest_Paths (Graph, Start));
                      --  Candidate after the original or weakened length check.
                   begin
-                     if not Control then
+                     if not Control or else Target /= "-" then
                         if Result.Present then
                            for V in 1 .. Size (Graph) loop
                               if Distances.Element (Result.Dists, V).Present then
                                  declare
                                     P : constant Paths.Sequence :=
-                                      Witness_Path (Graph, Start, Usize (V - 1)) with Ghost;
+                                      (if Control and then Candidate_State.Certificate_Mode = 'P'
+                                         and then Candidate_State.Certificate_Vertex = Usize (V - 1)
+                                       then Weak_Path (Graph, Start, Usize (V - 1), Target)
+                                       else Witness_Path (Graph, Start, Usize (V - 1))) with Ghost;
                                     --  Attaining path checked by its original postcondition.
                                     pragma Unreferenced (P);
                                  begin
@@ -282,7 +339,9 @@ begin
                              (Graph, Start, Paths.Add (Paths.Empty_Sequence, Start), Size (Graph) + 1);
                         else
                            declare
-                              P : constant Paths.Sequence := Witness_Negative_Cycle (Graph, Start)
+                              P : constant Paths.Sequence :=
+                                (if Control then Weak_Cycle (Graph, Start, Target)
+                                 else Witness_Negative_Cycle (Graph, Start))
                                 with Ghost;
                               --  Negative closed walk checked by its original postcondition.
                               pragma Unreferenced (P);
