@@ -158,3 +158,6 @@ def encode_spark(cases):
 
 CERTIFICATE_THEOREMS = ("DiffTest.supplied_equiv",)
 """Equivalence roots for supplied-path comparisons."""
+
+CERTIFICATE_SMOKE = True
+"""Include isolated certificate probes in approved environment smokes."""
