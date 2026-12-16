@@ -40,6 +40,8 @@ with Judge_IO;
 with Scc_Tarjan; use Scc_Tarjan;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
+   use type Usize;
+
    procedure Check_Certificate (G : Graph; Start, Target : Usize; Omit : String)
      with Ghost,
        Post => Paths.Length (Candidate_State.Path) > 0
