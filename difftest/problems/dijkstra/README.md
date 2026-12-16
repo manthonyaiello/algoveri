@@ -16,6 +16,12 @@ its weight equality. The step fixture uses a missing edge of default weight
 zero. Its other SPARK witness clauses hold, while Lean rejects the full
 original attaining conjunction.
 
+The original relational weight witness itself requires every consecutive edge.
+Lean's edge-step clause therefore cannot fail alone while that weight witness
+holds. The step probe isolates the SPARK clause and compares the complete
+original Lean attaining body, which rejects the invalid path. It does not claim
+independent failure of Lean's logically dependent step and weight clauses.
+
 Nonemptiness follows from either optional endpoint equality. The competing
 path's endpoint bound follows from a bounded source, valid steps and graph
 well-formedness. A missing distance has no value to compare: the presence
