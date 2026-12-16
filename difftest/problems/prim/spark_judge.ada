@@ -23,7 +23,7 @@ package body Prim is
       Judge_IO.Entered := True;
       return Candidate_State.Path;
    end Witness_Graph_Path;
-   --  Provide the package's graph-path declaration with an exception body.
+   --  Return the supplied vertices through the original graph-path contract.
 
    function Witness_Tree_Path
      (Graph : Weighted_Graph; Tree : Trees.Vector; U, V : Usize)
@@ -32,7 +32,7 @@ package body Prim is
       Judge_IO.Entered := True;
       return Candidate_State.Path;
    end Witness_Tree_Path;
-   --  Provide the package's tree-path declaration with an exception body.
+   --  Return the supplied vertices through the original tree-path contract.
 
    procedure Lemma_Minimum (Graph : Weighted_Graph; Other : Trees.Vector) is
    begin
