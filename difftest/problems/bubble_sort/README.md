@@ -8,12 +8,16 @@ The native original arm executes `Witness_Permutation`; each control retains
 all other positional clauses, output length and sortedness. Each target must
 be caught independently.
 
-Certificate length cannot fail alone while every output correspondence is
-defined and retained: equal output length requires all original positions,
-and bounded distinct positions cannot contain additional entries. For the
-one-based range checks, all element accesses must also retain valid vector
-indices. Dropping bounds alone cannot yield a defined mismatching access.
-These are dependencies on retained clauses and access preconditions.
+A shorter position sequence cannot retain defined element correspondence for
+all output positions. A longer sequence can fail its length equality alone,
+but the first input-length positions still form a bounded distinct permutation
+and match every output element. Lean therefore accepts that output as a value
+permutation. Neither length-only form supplies a rejecting original Lean
+comparison while the other original clauses remain true and defined.
+
+Source index bounds are also requirements of the original vector element
+accesses. Omitting bounds alone cannot admit a defined out-of-range source
+access while retaining element correspondence.
 
 A malformed position certificate for an output that already satisfies
 `List.Perm` has no rejecting Lean counterpart. The new cases instead use
