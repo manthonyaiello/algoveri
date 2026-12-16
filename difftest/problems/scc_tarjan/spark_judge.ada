@@ -40,6 +40,25 @@ with Judge_IO;
 with Scc_Tarjan; use Scc_Tarjan;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
+   procedure Check_Certificate (G : Graph; Start, Target : Usize; Omit : String)
+     with Ghost,
+       Post => Paths.Length (Candidate_State.Path) > 0
+         and then (Omit = "steps" or else Is_Path (G, Candidate_State.Path))
+         and then (Omit = "start" or else Paths.Get (Candidate_State.Path, 1) = Start)
+         and then (Omit = "end" or else
+           Paths.Get (Candidate_State.Path, Paths.Last (Candidate_State.Path)) = Target);
+   --  Check each retained original path conjunct.
+   --  @param G Original directed graph.
+   --  @param Start Required first vertex.
+   --  @param Target Required final vertex.
+   --  @param Omit Single conjunct omitted by the seeded control.
+
+   procedure Check_Certificate (G : Graph; Start, Target : Usize; Omit : String) is
+   begin
+      null;
+   end Check_Certificate;
+   --  Execute the weakened supplied-path postcondition.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Select the forward-path postcondition variant of the maximality contract.
@@ -113,6 +132,10 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or omitted certificate conjunct.
+         Kind : constant String := Ada.Text_IO.Get_Line;
+         --  Internal witness or maximality-return comparison.
       begin
          Judge_IO.Entered := False;
          begin
@@ -123,6 +146,13 @@ begin
                --  Proposed ordered list of components, retaining duplicate vertices.
                Table : constant Vertex_Lists.Vector := Read_Matrix;
                --  One shortest path per ordered pair, with empty rows for unreachable pairs.
+               Supplied_Start : constant Usize := Usize'Value (Ada.Text_IO.Get_Line);
+               --  Source component member of the supplied challenge.
+               Supplied_End : constant Usize := Usize'Value (Ada.Text_IO.Get_Line);
+               --  Destination component member of the supplied challenge.
+               Supplied_Row : constant Vertices.Vector := Read_Row;
+               --  Independently supplied internal or return path.
+
 
                function Route (U, V : Usize) return Vertices.Vector is
                  (Vertex_Lists.Element (Table, Natural (U) * Size (G) + Natural (V) + 1));
@@ -138,6 +168,22 @@ begin
                      Q : Paths.Sequence with Ghost;
                      --  Reverse inter-component path.
                   begin
+                     if Mode /= "scalar" then
+                        Candidate_State.Path := To_Path (Supplied_Row);
+                        if Kind = "maximal" then
+                           P := Paths.Add (Paths.Add (Paths.Empty_Sequence, Supplied_Start), Supplied_End);
+                           Q := Candidate_State.Path;
+                           if Control then
+                              Weak_Maximal (G, 1, 2, P, Q);
+                           else
+                              Lemma_Maximal (G, 1, 2, P, Q);
+                           end if;
+                        elsif Control then
+                           Check_Certificate (G, Supplied_Start, Supplied_End, Mode);
+                        else
+                           P := Witness_Path (G, 1, Supplied_Start, Supplied_End);
+                        end if;
+                     else
                      for I in 1 .. Vertex_Lists.Last_Index (Result) loop
                         declare
                            C : constant Vertices.Vector := Vertex_Lists.Element (Result, I);
@@ -203,12 +249,14 @@ begin
                            end loop;
                         end;
                      end loop;
+                     end if;
                   end;
                   Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
                exception
                   when E : others =>
                      Ada.Text_IO.Put_Line
-                       ("VERDICT " & Id & " " & Judge_IO.Failure (E, "scc_tarjan.ads"));
+                       ("VERDICT " & Id & " " & Judge_IO.Failure (E, (if Control and then Mode /= "scalar"
+                          then "judge.adb" else "scc_tarjan.ads")));
                end;
             end;
          exception
