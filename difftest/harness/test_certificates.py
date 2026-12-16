@@ -5,7 +5,7 @@ import json
 import unittest
 
 from difftest.harness.run import compare, compare_baseline, gate_record
-from difftest.harness.worker import ROOT, adapter
+from difftest.harness.worker import ROOT, adapter, axiom_audit
 
 
 class CertificateTests(unittest.TestCase):
@@ -68,3 +68,30 @@ class CertificateTests(unittest.TestCase):
             failed = [key for key, value in case["certificate_checks"].items() if not value]
             self.assertEqual(failed, [case["control_target"].split(".")[-1]])
             self.assertLess(int(case["input"]["k"]), len(case["input"]["v"]))
+
+    def test_positional_probes_fail_only_the_target(self):
+        """Each added sorting certificate falsifies its original value-level permutation."""
+        for problem in ("bubble_sort", "insertion_sort", "quick_sort"):
+            probes = [case for case in adapter(problem).generate() if case.get("control_target")]
+            self.assertEqual({case["control_target"].split(".")[-1] for case in probes},
+                             {"distinctness", "element_match"})
+            for case in probes:
+                failed = [key for key, holds in case["certificate_checks"].items() if not holds]
+                self.assertEqual(failed, [case["control_target"].split(".")[-1]])
+                self.assertFalse(case["expected_post"])
+                self.assertNotEqual(sorted(next(iter(case["input"].values())), key=int),
+                                    sorted(case["candidate"], key=int))
+
+    def test_extra_certificate_roots_are_required_and_audited(self):
+        """An omitted certificate proof or an unattributed admission fails the audit."""
+        names = ["DiffTest.pre_equiv", "DiffTest.post_equiv", "DiffTest.certificate_equiv"]
+        records = [{"theorem": name, "axioms": [], "original_sorry_dependencies": []}
+                   for name in names]
+        output = "\n".join("DIFFTEST_AXIOM_AUDIT " + json.dumps(record) for record in records)
+        self.assertEqual(axiom_audit(output, names), records)
+        with self.assertRaises(RuntimeError):
+            axiom_audit(output, names[:2])
+        records[-1]["axioms"] = ["sorryAx"]
+        output = "\n".join("DIFFTEST_AXIOM_AUDIT " + json.dumps(record) for record in records)
+        with self.assertRaises(RuntimeError):
+            axiom_audit(output, names)
