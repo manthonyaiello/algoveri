@@ -176,20 +176,20 @@ theorem post_equiv (w v : List Nat) (cap result : Nat)
       cs, valid_mem w v cap hp cs hv, (valid_equiv _ _ _).mpr hv, heq⟩
 
 /-- Decide the original predicate for a supplied witness or competitor. -/
-def certificate (w v : List Nat) (cap result : Nat) (counts : List Int) (lemma : Bool) : Prop :=
+def certificate (w v : List Nat) (cap result : Nat) (counts : List Int) (competitor : Bool) : Prop :=
   valid counts (list_nat_to_int w) (cap : Int) ∧
-    (if lemma then total_value counts (list_nat_to_int v) ≤ (result : Int)
+    (if competitor then total_value counts (list_nat_to_int v) ≤ (result : Int)
      else total_value counts (list_nat_to_int v) = (result : Int))
 
 /-- Supplied finite certificates have executable decisions. -/
-instance certificateDecidable (w v : List Nat) (cap result : Nat) (counts : List Int) (lemma : Bool) : Decidable (certificate w v cap result counts lemma) := by
+instance certificateDecidable (w v : List Nat) (cap result : Nat) (counts : List Int) (competitor : Bool) : Decidable (certificate w v cap result counts competitor) := by
   unfold certificate
   infer_instance
 
 /-- The supplied certificate instantiates the original quantified body. -/
-theorem certificate_equiv (w v : List Nat) (cap result : Nat) (counts : List Int) (lemma : Bool) :
-    certificate w v cap result counts lemma ↔ is_valid_strategy counts (list_nat_to_int w) (cap : Int) ∧
-      (if lemma then total_value counts (list_nat_to_int v) ≤ (result : Int)
+theorem certificate_equiv (w v : List Nat) (cap result : Nat) (counts : List Int) (competitor : Bool) :
+    certificate w v cap result counts competitor ↔ is_valid_strategy counts (list_nat_to_int w) (cap : Int) ∧
+      (if competitor then total_value counts (list_nat_to_int v) ≤ (result : Int)
        else total_value counts (list_nat_to_int v) = (result : Int)) := by
   exact and_congr (valid_equiv counts (list_nat_to_int w) (cap : Int)) Iff.rfl
 
