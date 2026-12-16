@@ -117,19 +117,19 @@ theorem post_equiv (n : Nat) (prices : List Nat) (result : Nat)
     exact ⟨fun ys _ hy => upper ys hy, xs, complete xs valid, valid, equal⟩
 
 /-- Decide the original predicate for a supplied witness or competitor. -/
-def certificate (n : Nat) (prices : List Nat) (result : Nat) (cuts : List Nat) (lemma : Bool) : Prop :=
+def certificate (n : Nat) (prices : List Nat) (result : Nat) (cuts : List Nat) (competitor : Bool) : Prop :=
   is_valid_strategy cuts n prices ∧
-    (if lemma then calculate_revenue cuts prices ≤ result else calculate_revenue cuts prices = result)
+    (if competitor then calculate_revenue cuts prices ≤ result else calculate_revenue cuts prices = result)
 
 /-- Supplied finite certificates have executable decisions. -/
-instance certificateDecidable (n : Nat) (prices : List Nat) (result : Nat) (cuts : List Nat) (lemma : Bool) : Decidable (certificate n prices result cuts lemma) := by
+instance certificateDecidable (n : Nat) (prices : List Nat) (result : Nat) (cuts : List Nat) (competitor : Bool) : Decidable (certificate n prices result cuts competitor) := by
   unfold certificate
   infer_instance
 
 /-- The supplied certificate instantiates the original quantified body. -/
-theorem certificate_equiv (n : Nat) (prices : List Nat) (result : Nat) (cuts : List Nat) (lemma : Bool) :
-    certificate n prices result cuts lemma ↔ is_valid_strategy cuts n prices ∧
-      (if lemma then calculate_revenue cuts prices ≤ result else calculate_revenue cuts prices = result) := by
+theorem certificate_equiv (n : Nat) (prices : List Nat) (result : Nat) (cuts : List Nat) (competitor : Bool) :
+    certificate n prices result cuts competitor ↔ is_valid_strategy cuts n prices ∧
+      (if competitor then calculate_revenue cuts prices ≤ result else calculate_revenue cuts prices = result) := by
   rfl
 
 #print axioms pre_equiv
