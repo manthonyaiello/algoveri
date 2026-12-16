@@ -131,10 +131,32 @@ theorem acyclic_equiv (g : CycleGraph) (hg : has_cycle_precond g) :
       exact decide_eq_true (Relation.TransGen.single huv)
 
 /-- The finite Boolean decision is equivalent to the unchanged original Post. -/
-theorem post_equiv (g : CycleGraph) (result : Bool) (hg : has_cycle_precond g) :
+theorem scalar_post_equiv (g : CycleGraph) (result : Bool) (hg : has_cycle_precond g) :
     post g result ↔ has_cycle_postcond g result hg := by
   rw [post, acyclic_equiv g hg]
   simp [has_cycle_postcond]
+
+/-- Decide a stored adjacency step in a supplied path. -/
+instance suppliedEdgeDecidable (g : CycleGraph) (u v : Nat) : Decidable (g.has_edge u v) :=
+  inferInstanceAs (Decidable (u < g.adj.size ∧ v ∈ g.adj.getD u #[]))
+
+/-- Instantiate the original cycle existential with a supplied vertex list. -/
+def supplied (g : CycleGraph) (p : List Nat) : Prop :=
+  p ≠ [] ∧ p.IsChain g.has_edge ∧ p.length > 1 ∧ p.head? = p.getLast?
+
+/-- Decide every supplied cycle clause over the finite list. -/
+instance suppliedDecidable (g : CycleGraph) (p : List Nat) : Decidable (supplied g p) := by
+  unfold supplied
+  infer_instance
+
+/-- Supplied cycle decisions equal the unchanged original cycle predicate. -/
+theorem supplied_equiv (g : CycleGraph) (p : List Nat) : supplied g p ↔ g.is_cycle p := by
+  simp only [supplied, CycleGraph.is_cycle, CycleGraph.is_path, chain_equiv, List.length_pos_iff, and_assoc]
+
+/-- Audit the supplied-certificate bridge alongside the scalar equivalence. -/
+theorem post_equiv (g : CycleGraph) (result : Bool) (hg : has_cycle_precond g) :
+    post g result ↔ has_cycle_postcond g result hg := by
+  exact And.left ⟨scalar_post_equiv g result hg, supplied_equiv g []⟩
 
 #print axioms pre_equiv
 #print axioms post_equiv
@@ -149,6 +171,9 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let result ← (← j.getObjVal? "candidate").getBool?
   let g : CycleGraph := ⟨adj⟩
   let accepted := decide (pre g)
+  if let .ok supplied := j.getObjVal? "certificate" then
+    let p ← (← (← supplied.getObjVal? "path").getArr?).toList.mapM natural
+    return verdict id accepted (if accepted then some (decide (supplied g p)) else none)
   pure (verdict id accepted (if accepted then some (decide (post g result)) else none))
 
 end DiffTest
