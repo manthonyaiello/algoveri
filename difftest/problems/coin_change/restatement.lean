@@ -201,6 +201,22 @@ theorem post_equiv (coins : List Nat) (amount : Nat) (result : Int)
     · intro hr counts _ hc
       exact no hr counts ((valid_equiv _ _ _).mp hc)
 
+/-- Decide the original predicate for a supplied witness or competitor. -/
+def certificate (coins : List Nat) (amount : Nat) (result : Int) (counts : List Int) (lemma : Bool) : Prop :=
+  valid counts coins amount ∧ (if lemma then result ≠ -1 ∧ total_coins counts ≥ result
+    else total_coins counts = result)
+
+/-- Supplied finite certificates have executable decisions. -/
+instance certificateDecidable (coins : List Nat) (amount : Nat) (result : Int) (counts : List Int) (lemma : Bool) : Decidable (certificate coins amount result counts lemma) := by
+  unfold certificate
+  infer_instance
+
+/-- The supplied certificate instantiates the original quantified body. -/
+theorem certificate_equiv (coins : List Nat) (amount : Nat) (result : Int) (counts : List Int) (lemma : Bool) :
+    certificate coins amount result counts lemma ↔ is_valid_change counts (listNatToInt coins) (amount : Int) ∧
+      (if lemma then result ≠ -1 ∧ total_coins counts ≥ result else total_coins counts = result) := by
+  exact and_congr (valid_equiv counts coins amount) Iff.rfl
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -212,7 +228,14 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let amount ← natural (← input.getObjVal? "amount")
   let result ← integer (← j.getObjVal? "candidate")
   let accepted := decide (pre coins amount)
-  pure (verdict id accepted (if accepted then some (decide (post coins amount result)) else none))
+  if !accepted then return verdict id false none
+  let checked ← match j.getObjVal? "certificate" with
+    | .error _ => pure (decide (post coins amount result))
+    | .ok supplied => do
+      let counts ← (← supplied.getArr?).toList.mapM integer
+      let kind ← (← j.getObjVal? "certificate_kind").getStr?
+      pure (decide (certificate coins amount result counts (kind == "lemma")))
+  pure (verdict id true (some checked))
 
 end DiffTest
 
