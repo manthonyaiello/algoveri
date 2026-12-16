@@ -233,3 +233,6 @@ def encode_spark(cases):
                       certificate["end"] if certificate else "0", str(len(path)), *path])
         output.append("\n".join(lines) + "\n")
     return "".join(output)
+
+CERTIFICATE_SMOKE = True
+"""Include isolated certificate probes in approved environment smokes."""
