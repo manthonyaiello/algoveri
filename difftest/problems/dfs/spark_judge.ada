@@ -41,6 +41,8 @@ with Dfs; use Dfs;
 with Judge_IO;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
+   use type Usize;
+
    procedure Check_Certificate (G : Graph; Start, Target : Usize; Omit : String)
      with Ghost,
        Post => Vertices.Length (Candidate_State.Path) > 0
