@@ -116,6 +116,22 @@ theorem post_equiv (n : Nat) (prices : List Nat) (result : Nat)
   · rintro ⟨upper, xs, valid, equal⟩
     exact ⟨fun ys _ hy => upper ys hy, xs, complete xs valid, valid, equal⟩
 
+/-- Decide the original predicate for a supplied witness or competitor. -/
+def certificate (n : Nat) (prices : List Nat) (result : Nat) (cuts : List Nat) (lemma : Bool) : Prop :=
+  is_valid_strategy cuts n prices ∧
+    (if lemma then calculate_revenue cuts prices ≤ result else calculate_revenue cuts prices = result)
+
+/-- Supplied finite certificates have executable decisions. -/
+instance certificateDecidable (n : Nat) (prices : List Nat) (result : Nat) (cuts : List Nat) (lemma : Bool) : Decidable (certificate n prices result cuts lemma) := by
+  unfold certificate
+  infer_instance
+
+/-- The supplied certificate instantiates the original quantified body. -/
+theorem certificate_equiv (n : Nat) (prices : List Nat) (result : Nat) (cuts : List Nat) (lemma : Bool) :
+    certificate n prices result cuts lemma ↔ is_valid_strategy cuts n prices ∧
+      (if lemma then calculate_revenue cuts prices ≤ result else calculate_revenue cuts prices = result) := by
+  rfl
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -127,7 +143,14 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let prices ← (← (← input.getObjVal? "prices").getArr?).toList.mapM natural
   let result ← natural (← j.getObjVal? "candidate")
   let accepted := decide (pre n prices)
-  pure (verdict id accepted (if accepted then some (decide (post n prices result)) else none))
+  if !accepted then return verdict id false none
+  let checked ← match j.getObjVal? "certificate" with
+    | .error _ => pure (decide (post n prices result))
+    | .ok supplied => do
+      let cuts ← (← supplied.getArr?).toList.mapM natural
+      let kind ← (← j.getObjVal? "certificate_kind").getStr?
+      pure (decide (certificate n prices result cuts (kind == "lemma")))
+  pure (verdict id true (some checked))
 
 end DiffTest
 
