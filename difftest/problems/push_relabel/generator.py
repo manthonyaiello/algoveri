@@ -186,7 +186,7 @@ def certificate_cases(seed, first_index):
         ({"adj": [[["1", "1"]], [["2", "1"]], []], "s": "0", "t": "2"}, 2,
          [["0", "2", "0"], ["0", "0", "2"], ["0", "0", "0"]], "witness", "capacity"),
         ({"adj": [[["1", "1"]], [["2", "1"]], []], "s": "0", "t": "2"}, 0,
-         [["0", "0", "0"], ["0", "0", "0"], ["0", "0", "1"]], "witness", "capacity"),
+         [["0", "0", "0"], ["0", "0", "0"], ["0", "0", "1"]], "witness", "edge_support"),
         ({"adj": [[["1", "1"]], [["2", "1"]], []], "s": "0", "t": "2"}, 1,
          [["0", "1", "0"], ["0", "0", "0"], ["0", "0", "0"]], "witness", "conservation"),
         ({"adj": [[["1", "1"]], [["2", "1"]], []], "s": "0", "t": "2"}, 0,
@@ -203,7 +203,10 @@ def certificate_cases(seed, first_index):
         incoming = [sum(flow[v][u] for v in range(n)) for u in range(n)]
         outgoing = [sum(flow[u][v] for v, _ in adj[u]) for u in range(n)]
         total = outgoing[source] - incoming[source]
-        checks = {"capacity": all(amount <= 0 or any(v == target and amount <= cap for target, cap in adj[u])
+        checks = {"edge_support": all(amount <= 0 or any(v == target for target, _ in adj[u])
+                                      for u, row in enumerate(flow) for v, amount in enumerate(row)),
+                  "capacity": all(amount <= 0 or not any(v == target for target, _ in adj[u])
+                                  or any(v == target and amount <= cap for target, cap in adj[u])
                                   for u, row in enumerate(flow) for v, amount in enumerate(row)),
                   "conservation": all(incoming[u] == outgoing[u] for u in range(n) if u not in (source, sink)),
                   "nonnegative": all(amount >= 0 for row in flow for amount in row)}
