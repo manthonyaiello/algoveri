@@ -37,7 +37,7 @@ group, rather than one positional leaf.
 SPARK encodes value permutation through those positional leaves and has no
 additional value-permutation clause to omit while keeping its complete encoding.
 Retaining bounded distinct positions with defined complete correspondence would
-still force value permutation. The two positional controls below separately
+still force value permutation. The two positional controls above separately
 test the leaves that can fail alone against a rejecting Lean value predicate.
 
 The shared gate requires a
