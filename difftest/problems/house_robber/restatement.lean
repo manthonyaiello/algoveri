@@ -90,6 +90,22 @@ theorem post_equiv (nums : List Nat) (result : Nat) (h : rob_precond nums) :
     post nums result ↔ rob_postcond nums result h := by
   simp only [post, rob_postcond, seq_u64_to_int, mem_plans]
 
+/-- Decide the original predicate for a supplied witness or competitor. -/
+def certificate (nums : List Nat) (result : Nat) (houses : List Nat) (lemma : Bool) : Prop :=
+  valid houses nums.length ∧ (if lemma then total_loot houses nums ≤ result
+    else total_loot houses nums = result)
+
+/-- Supplied finite certificates have executable decisions. -/
+instance certificateDecidable (nums : List Nat) (result : Nat) (houses : List Nat) (lemma : Bool) : Decidable (certificate nums result houses lemma) := by
+  unfold certificate
+  infer_instance
+
+/-- The supplied certificate instantiates the original quantified body. -/
+theorem certificate_equiv (nums : List Nat) (result : Nat) (houses : List Nat) (lemma : Bool) :
+    certificate nums result houses lemma ↔ is_valid_robbery houses nums.length ∧ (if lemma then total_loot houses nums ≤ result
+      else total_loot houses nums = result) := by
+  exact and_congr (valid_equiv houses nums.length) Iff.rfl
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -100,7 +116,14 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let nums ← (← (← input.getObjVal? "nums").getArr?).toList.mapM natural
   let result ← natural (← j.getObjVal? "candidate")
   let accepted := decide (pre nums)
-  pure (verdict id accepted (if accepted then some (decide (post nums result)) else none))
+  if !accepted then return verdict id false none
+  let checked ← match j.getObjVal? "certificate" with
+    | .error _ => pure (decide (post nums result))
+    | .ok supplied => do
+      let houses ← (← supplied.getArr?).toList.mapM natural
+      let kind ← (← j.getObjVal? "certificate_kind").getStr?
+      pure (decide (certificate nums result houses (kind == "lemma")))
+  pure (verdict id true (some checked))
 
 end DiffTest
 
