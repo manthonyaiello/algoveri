@@ -97,8 +97,43 @@ theorem post_equiv (g : MaxMatchingGraph) (k : Nat)
       obtain ⟨hm, hc⟩ := subset_matching g s hs
       simpa [hc] using upper ⟨s.toList⟩ hm
 
+/-- Check a supplied finite matching against the original existential's body. -/
+def certificate (g : MaxMatchingGraph) (k : Nat) (s : Finset (Nat × Nat)) : Prop :=
+  (∀ e ∈ s, g.has_edge e.1 e.2) ∧ disjoint s ∧ s.card = k
+
+/-- Decide finite edge validity, endpoint disjointness and cardinality. -/
+instance certificateDecidable (g : MaxMatchingGraph) (k : Nat) (s : Finset (Nat × Nat)) :
+    Decidable (certificate g k s) := by
+  unfold certificate MaxMatchingGraph.has_edge
+  infer_instance
+
+/-- A supplied set instantiates the original duplicate-free matching witness. -/
+theorem certificate_equiv (g : MaxMatchingGraph) (k : Nat) (s : Finset (Nat × Nat)) :
+    certificate g k s ↔ is_matching g ⟨s.toList⟩ ∧ (Matching.mk s.toList).size = k := by
+  constructor
+  · rintro ⟨hv, hd, hc⟩
+    refine ⟨⟨?_, ?_, s.nodup_toList⟩, ?_⟩
+    · intro e he
+      exact hv e (Finset.mem_toList.mp he)
+    · intro e1 e2 h1 h2 hne
+      exact hd e1 (Finset.mem_toList.mp h1) e2 (Finset.mem_toList.mp h2) hne
+    · simpa [Matching.size] using hc
+  · rintro ⟨⟨hv, hd, _⟩, hc⟩
+    refine ⟨?_, ?_, ?_⟩
+    · intro e he
+      exact hv e (Finset.mem_toList.mpr he)
+    · intro e1 h1 e2 h2 hne
+      exact hd e1 e2 (Finset.mem_toList.mpr h1) (Finset.mem_toList.mpr h2) hne
+    · simpa [Matching.size] using hc
+
 #print axioms pre_equiv
 #print axioms post_equiv
+
+/-- Decode one natural endpoint pair for a supplied matching. -/
+def decodeEdge (j : Lean.Json) : Except String (Nat × Nat) := do
+  let fields ← j.getArr?
+  if fields.size != 2 then throw "expected matching edge pair"
+  pure (← natural fields[0]!, ← natural fields[1]!)
 
 /-- Decode graph metadata and the candidate scalar, then decide original contracts. -/
 def judgeCase (j : Lean.Json) : Except String Lean.Json := do
@@ -112,7 +147,15 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let k ← natural (← candidate.getObjVal? "size")
   let g : MaxMatchingGraph := ⟨left, right, adj⟩
   let accepted := decide (pre g)
-  pure (verdict id accepted (if accepted then some (decide (post g k)) else none))
+  if !accepted then return verdict id false none
+  let supplied ← match j.getObjVal? "certificate" with
+    | .error _ => pure false
+    | .ok value => value.getBool?
+  let checked ← if supplied then do
+    let pairs ← (← (← candidate.getObjVal? "witness").getArr?).toList.mapM decodeEdge
+    pure (decide (certificate g k pairs.toFinset))
+  else pure (decide (post g k))
+  pure (verdict id true (some checked))
 
 end DiffTest
 

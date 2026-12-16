@@ -5,6 +5,10 @@ import json
 import random
 
 
+CERTIFICATE_SMOKE = True
+CERTIFICATE_THEOREMS = ("DiffTest.certificate_equiv",)
+
+
 DESCRIPTION = {
     "representation": "Lean Nat metadata, neighbors and result map to Usize (unsigned 64-bit). "
                       "Adjacency storage uses Count; row lengths use Usize. Matching endpoints "
@@ -13,9 +17,13 @@ DESCRIPTION = {
                       "certificate and Lemma_No_Larger_Matching on every disjoint edge subset. "
                       "Valid scalar outputs have valid certificates; wrong scalars vary witness "
                       "edge validity, endpoint disjointness, cardinality and the universal bound. "
-                      "Certificates are auxiliary judge data, ignored by Lean's scalar contract.",
+                      "Certificates are auxiliary judge data in scalar cases. Separate supplied "
+                      "matching cases instantiate the original existential's validity and cardinality "
+                      "body, interpreting both representations as sets of natural endpoint pairs.",
     "control": "The weakened control retains the graph precondition and witness matching/cardinality "
-               "contracts, dropping the universal upper-bound lemma.",
+               "contracts, dropping the universal upper-bound lemma for scalar cases. Supplied "
+               "matching cases instead weaken edge validity, left disjointness, right disjointness "
+               "or cardinality individually, with a required detection for each target.",
 }
 
 
@@ -116,6 +124,31 @@ def generate(seed=236):
                    "candidate": value, "correct": candidate(maximum, best[0]),
                    "expected_pre": valid, "expected_post": accepted,
                    "tags": [tag, *labels, "correct" if accepted else "wrong"]}
+    yield from supplied_matching_cases(seed, len(inputs))
+
+
+def supplied_matching_cases(seed, first_index):
+    """Isolate each supplied matching obligation independently of scalar maximality."""
+    graph = {"left": "2", "right": "2", "adj": [["0", "1"], ["0", "1"]]}
+    options = [(2, [(0, 0), (1, 1)], None), (1, [(0, 0)], None),
+               (1, [(2, 2)], "valid_edges"), (2, [(0, 0), (0, 1)], "left_disjoint"),
+               (2, [(0, 0), (1, 0)], "right_disjoint"), (2, [(0, 0)], "cardinality")]
+    allowed = {(u, int(v)) for u, row in enumerate(graph["adj"]) for v in row}
+    for index, (size, witness, target) in enumerate(options, first_index):
+        pairs = set(witness)
+        checks = {"valid_edges": pairs <= allowed,
+                  "left_disjoint": len({u for u, _ in pairs}) == len(pairs),
+                  "right_disjoint": len({v for _, v in pairs}) == len(pairs),
+                  "cardinality": len(pairs) == size}
+        if target and [name for name, value in checks.items() if not value] != [target]:
+            raise ValueError("matching certificate does not isolate " + target)
+        yield {"schema": 1, "problem": "max_matching", "id": f"i{index:03d}-certificate",
+               "input_index": index, "seed": seed, "input": graph,
+               "candidate": candidate(size, witness), "correct": candidate(2, [(0, 0), (1, 1)]),
+               "certificate": True, "certificate_checks": checks,
+               "expected_pre": True, "expected_post": all(checks.values()),
+               **({"control_target": "max_matching." + target} if target else {}),
+               "tags": ["supplied-matching", target or "valid", "scalar-independent"]}
 
 
 def machine_bounds(case, bounds):
@@ -138,7 +171,9 @@ def encode_spark(cases):
     lines = []
     for case in cases:
         graph, value = case["input"], case["candidate"]
-        lines.extend([case["id"], graph["left"], graph["right"], str(len(graph["adj"]))])
+        lines.extend([case["id"], "certificate" if case.get("certificate") else "scalar",
+                      case.get("control_target", "-"),
+                      graph["left"], graph["right"], str(len(graph["adj"]))])
         for row in graph["adj"]:
             lines.extend([str(len(row)), *row])
         lines.extend([value["size"], str(len(value["witness"]))])
