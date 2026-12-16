@@ -29,6 +29,8 @@ From: ubuntu:24.04
     export SPARKLIB_INSTALLED=False
 
 %test
+    set -eu
     gnatprove --version | grep 'FSF 16.1'
     gnatchop --version
+    gprbuild --version
     test -f /opt/sparklib/sparklib.gpr
