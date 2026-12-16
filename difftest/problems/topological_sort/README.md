@@ -19,5 +19,5 @@ result. They do not exercise mutations of the lemma's precondition or its
 negated cycle predicate. Dropping a conjunct inside `Is_Cycle` strengthens
 the negated conclusion, reversing the witness control's direction. A separate
 universal-certificate mode would need to compare that negated predicate on
-arbitrary lists. The current controls establish witness coverage only;
-sensitivity to individual universal clauses remains untested.
+arbitrary lists. The named supplied-path controls establish witness coverage
+only; sensitivity to individual universal clauses remains untested.
