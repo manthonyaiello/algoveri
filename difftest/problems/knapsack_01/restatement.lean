@@ -98,19 +98,19 @@ theorem post_equiv (ws vs : List Nat) (capacity result : Nat)
         (outcomes_spec ws vs h _).mpr ⟨s, hs.1, rfl, rfl⟩, hs.2, hr⟩
 
 /-- Decide the original predicate for a supplied witness or competitor. -/
-def certificate (w v : List Nat) (cap result : Nat) (selected : List Bool) (lemma : Bool) : Prop :=
+def certificate (w v : List Nat) (cap result : Nat) (selected : List Bool) (competitor : Bool) : Prop :=
   is_valid_strategy selected w cap ∧
-    (if lemma then total_value selected v ≤ result else total_value selected v = result)
+    (if competitor then total_value selected v ≤ result else total_value selected v = result)
 
 /-- Supplied finite certificates have executable decisions. -/
-instance certificateDecidable (w v : List Nat) (cap result : Nat) (selected : List Bool) (lemma : Bool) : Decidable (certificate w v cap result selected lemma) := by
+instance certificateDecidable (w v : List Nat) (cap result : Nat) (selected : List Bool) (competitor : Bool) : Decidable (certificate w v cap result selected competitor) := by
   unfold certificate is_valid_strategy
   infer_instance
 
 /-- The supplied certificate instantiates the original quantified body. -/
-theorem certificate_equiv (w v : List Nat) (cap result : Nat) (selected : List Bool) (lemma : Bool) :
-    certificate w v cap result selected lemma ↔ is_valid_strategy selected w cap ∧
-      (if lemma then total_value selected v ≤ result else total_value selected v = result) := by
+theorem certificate_equiv (w v : List Nat) (cap result : Nat) (selected : List Bool) (competitor : Bool) :
+    certificate w v cap result selected competitor ↔ is_valid_strategy selected w cap ∧
+      (if competitor then total_value selected v ≤ result else total_value selected v = result) := by
   rfl
 
 #print axioms pre_equiv
