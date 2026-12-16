@@ -38,6 +38,23 @@ with Judge_IO;
 with Topological_Sort; use Topological_Sort;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
+   procedure Check_Certificate (G : Graph; Omit : String)
+     with Ghost,
+       Post => Paths.Length (Candidate_State.Path) > 0
+         and then (Omit = "steps" or else Is_Path (G, Candidate_State.Path))
+         and then (Omit = "length" or else Paths.Length (Candidate_State.Path) > 1)
+         and then (Omit = "closed" or else Paths.Get (Candidate_State.Path, 1)
+           = Paths.Get (Candidate_State.Path, Paths.Last (Candidate_State.Path)));
+   --  Check every original cycle clause except the selected weakening.
+   --  @param G Original directed graph.
+   --  @param Omit Single independently weakened cycle clause.
+
+   procedure Check_Certificate (G : Graph; Omit : String) is
+   begin
+      null;
+   end Check_Certificate;
+   --  Execute the weakened supplied-cycle postcondition.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Select the ordering-only weakened control.
@@ -62,6 +79,8 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or omitted certificate conjunct.
       begin
          Judge_IO.Entered := False;
          begin
@@ -96,7 +115,13 @@ begin
                end loop;
                begin
                   Result := Sort (G);
-                  if not Control then
+                  if Mode /= "scalar" then
+                     if Control then
+                        Check_Certificate (G, Mode);
+                     else
+                        Certificate := Witness_Cycle (G);
+                     end if;
+                  elsif not Control then
                      if Result.Present then
                         Lemma_No_Cycle (G, Candidate_State.Path);
                      else
@@ -107,7 +132,8 @@ begin
                exception
                   when E : others =>
                      Ada.Text_IO.Put_Line
-                       ("VERDICT " & Id & " " & Judge_IO.Failure (E, "topological_sort.ads"));
+                       ("VERDICT " & Id & " " & Judge_IO.Failure (E, (if Control and then Mode /= "scalar"
+                          then "judge.adb" else "topological_sort.ads")));
                end;
             end;
          exception
