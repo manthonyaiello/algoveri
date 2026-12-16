@@ -41,6 +41,7 @@ with Knapsack_Unbounded; use Knapsack_Unbounded;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Candidate_State;
 with Judge_IO;
+with Certificate_Judge;
 procedure Judge is
    use type U64;
    use type Index;
@@ -112,7 +113,13 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or supplied-certificate control target.
+         --  Stable case identifier.
       begin
+         if Mode /= "scalar" then
+            Certificate_Judge (Id, Mode, Control);
+         else
          Judge_IO.Entered := False;
          begin
             Candidate_State.Candidate := U64'Value (Ada.Text_IO.Get_Line);
@@ -140,7 +147,93 @@ begin
             when E : others =>
                Ada.Text_IO.Put_Line ("VERDICT " & Id & " error " & Ada.Exceptions.Exception_Name (E));
          end;
+         end if;
       end;
    end if;
 end Judge;
 --  Compare original contracts or the attainment-only control for one case.
+
+with Ada.Exceptions;
+with Ada.Text_IO;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
+with Knapsack_Unbounded; use Knapsack_Unbounded;
+with Candidate_State;
+with Judge_IO;
+procedure Certificate_Judge (Id, Target : String; Control : Boolean) is
+
+   Kind : constant String := Ada.Text_IO.Get_Line;
+   --  Witness attainment or competitor-bound comparison.
+   function Read_Vector return Vectors.Sequence is
+      Count : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+      --  Number of supplied elements.
+      Items : Vectors.Sequence;
+      --  One-based value sequence.
+   begin
+      for I in 1 .. Count loop
+         Items := Vectors.Add (Items, U64'Value (Ada.Text_IO.Get_Line));
+      end loop;
+      return Items;
+   end Read_Vector;
+   --  Decode an independently framed input sequence.
+   Candidate : constant U64 := U64'Value (Ada.Text_IO.Get_Line);
+   --  Supplied scalar value.
+   Cap : constant U64 := U64'Value (Ada.Text_IO.Get_Line);
+   --  Input capacity.
+   W : constant Vectors.Sequence := Read_Vector;
+   --  Input weights.
+   V : constant Vectors.Sequence := Read_Vector;
+   --  Input values.
+   Count : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+   --  Number of supplied counts.
+   Cert : Int_Seqs.Sequence with Ghost;
+   --  Arbitrary supplied counts.
+   Result : U64;
+   --  Scalar checked by the unchanged input contract.
+   procedure Weak_Certificate
+     with Ghost, Post => Int_Seqs.Length (Cert) = Int_Seqs.Length (Seq_U64_To_Int (W)) and then (Target =
+       "knapsack_unbounded.nonnegative" or else (for all I in Cert => Int_Seqs.Get (Cert, I) >= 0)) and
+       then (Target = "knapsack_unbounded.capacity" or else Total_Weight (Cert, Seq_U64_To_Int (W)) <=
+       U64_Integers.To_Big_Integer (Cap)) and then (if Kind = "lemma" then (Target =
+       "knapsack_unbounded.upper_bound" or else Total_Value (Cert, Seq_U64_To_Int (V)) <=
+       U64_Integers.To_Big_Integer (Candidate)) else (Target = "knapsack_unbounded.attainment" or else
+       Total_Value (Cert, Seq_U64_To_Int (V)) = U64_Integers.To_Big_Integer (Candidate)));
+   --  Retain every certificate conjunct except the selected weakening.
+   procedure Weak_Certificate is
+   begin
+      null;
+   end Weak_Certificate;
+   --  Execute the selected weakened certificate contract.
+
+begin
+   Judge_IO.Entered := False;
+   for I in 1 .. Count loop
+      Cert := Int_Seqs.Add (Cert, From_String (Ada.Text_IO.Get_Line));
+   end loop;
+   Candidate_State.Candidate := Candidate;
+   Candidate_State.Counts := Cert;
+   Result := Solve_Knapsack_Unbounded (W, V, Cap);
+   if Control then
+      Weak_Certificate;
+   else
+      if Kind = "lemma" then
+         Lemma_Upper_Bound (W, V, Cap, Cert);
+      else
+         declare
+            Checked : constant Int_Seqs.Sequence := Witness_Counts (W, V, Cap) with Ghost;
+            --  Supplied counts checked by the original witness contract.
+         begin
+            null;
+         end;
+      end if;
+   end if;
+   Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
+exception
+   when E : others =>
+      Ada.Text_IO.Put_Line
+        ("VERDICT " & Id & " " & Judge_IO.Failure
+          (E, (if Control then "certificate_judge.adb" else "knapsack_unbounded.ads")));
+end Certificate_Judge;
+--  Judge the supplied witness separately from the scalar existential.
+--  @param Id Stable identifier for the supplied certificate.
+--  @param Target Conjunct selected for the control weakening.
+--  @param Control True selects the independently weakened certificate contract.

@@ -33,7 +33,7 @@ def smoke_cases():
                                     ("smoke-after-malformed", "4"), ("smoke-ambient", "4")]]
 
 
-def generate(seed=179, include_near_misses=True):
+def scalar_cases(seed=179, include_near_misses=True):
     """Yield eighty valid inputs followed by each input-clause near miss."""
     fixtures = [([1], [0], 0), ([1], [0], 6), ([1], [2], 2), ([2], [3], 5),
                 ([7], [1000], 6), ([1], [1000], 6), ([1000], [1000], 0),
@@ -83,7 +83,7 @@ def machine_bounds(case, bounds):
             for key, value in fields if not low <= int(value) <= high]
 
 
-def encode_spark(cases):
+def scalar_wire(cases):
     """Frame independent weight and value vectors for each native invocation."""
     lines = []
     for case in cases:
@@ -91,4 +91,73 @@ def encode_spark(cases):
         lines.extend([case["id"], case["candidate"], data["capacity"],
                       str(len(data["weights"])), *data["weights"],
                       str(len(data["values"])), *data["values"]])
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+CERTIFICATE_THEOREMS = ("DiffTest.certificate_equiv",)
+"""Additional original-predicate equivalence root checked by the Lean auditor."""
+
+DESCRIPTION["representation"] += (
+    " Supplied-certificate modes additionally instantiate the original witness or competitor "
+    "predicate, independently of the scalar existential. The README records conjunct dependencies."
+)
+DESCRIPTION["control"] += (
+    " Supplied-certificate controls omit one named independent conjunct; "
+    "each control_target must be caught separately."
+)
+
+
+def generate(seed=179, include_near_misses=True):
+    """Retain scalar cases and append independently perturbed witness certificates."""
+    last = -1
+    for case in scalar_cases(seed, include_near_misses):
+        last = max(last, case["input_index"])
+        yield case
+    yield from certificate_cases(seed, last + 1)
+
+
+def certificate_cases(seed, first_index):
+    """Supply isolated failures of the original witness or competitor conditions."""
+    probes = [
+        ({"weights": ["1", "2"], "values": ["2", "5"], "capacity": "2"}, 5, ["0", "1"], "witness", None),
+        ({"weights": ["1", "2"], "values": ["2", "5"], "capacity": "2"}, 6, ["-2", "2"], "witness", "nonnegative"),
+        ({"weights": ["1", "2"], "values": ["2", "5"], "capacity": "2"}, 6, ["3", "0"], "witness", "capacity"),
+        ({"weights": ["1", "2"], "values": ["2", "5"], "capacity": "2"}, 4, ["0", "1"], "witness", "attainment"),
+        ({"weights": ["1"], "values": ["2"], "capacity": "2"}, 0, [], "witness", None),
+        ({"weights": ["1", "2"], "values": ["2", "5"], "capacity": "2"}, 0, ["0", "1"], "lemma", "upper_bound")
+    ]
+    for offset, (data, candidate, values, kind, target) in enumerate(probes):
+        counts = list(map(int, values))
+        total = sum(c * int(v) for c, v in zip(counts, data["values"]))
+        checks = {"length": len(counts) == len(data["weights"]),
+                  "nonnegative": all(c >= 0 for c in counts),
+                  "capacity": sum(c * int(w) for c, w in zip(counts, data["weights"])) <= int(data["capacity"])}
+        checks.update({"upper_bound": total <= candidate} if kind == "lemma"
+                      else {"attainment": total == candidate})
+        failures = [name for name, passed in checks.items() if not passed]
+        if target and failures != [target]:
+            raise ValueError("certificate does not isolate " + target)
+        yield {"schema": 1, "problem": "knapsack_unbounded",
+               "id": f"certificate-{offset:02d}", "input_index": first_index + offset,
+               "seed": seed, "input": data, "candidate": str(candidate), "correct": "0",
+               "expected_post": all(checks.values()), "certificate": values,
+               "certificate_kind": kind, "certificate_checks": checks,
+               **({"control_target": "knapsack_unbounded." + target} if target else {}),
+               "tags": ["supplied-certificate", kind, target or "diagnostic"]}
+
+
+def encode_spark(cases):
+    """Frame scalar cases separately from supplied-certificate comparisons."""
+    lines = []
+    for case in cases:
+        if "certificate" not in case:
+            framed = scalar_wire([case]).splitlines()
+            lines.extend([framed[0], "scalar", *framed[1:]])
+        else:
+            data = case["input"]
+            values = case["certificate"]
+            lines.extend([case["id"], case.get("control_target", "certificate"),
+                          case["certificate_kind"], case["candidate"]])
+            lines.extend([data["capacity"], str(len(data["weights"])), *data["weights"],
+                          str(len(data["values"])), *data["values"], str(len(values)), *values])
     return "\n".join(lines) + ("\n" if lines else "")
