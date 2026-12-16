@@ -111,3 +111,6 @@ def generate(seed=191):
 
 CERTIFICATE_SMOKE = True
 """Exercise named certificate failures in each environment smoke."""
+
+CERTIFICATE_SMOKE_START = 80
+"""First input index included in certificate and boundary smokes."""
