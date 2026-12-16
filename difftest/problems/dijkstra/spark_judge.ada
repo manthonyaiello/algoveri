@@ -1,5 +1,9 @@
 with Dijkstra;
 package Candidate_State is
+   Supplied : Boolean := False;
+   --  Whether this case provides an explicit path certificate.
+   Path : Dijkstra.Paths.Sequence;
+   --  Independently supplied vertex occurrences.
    Candidate : Dijkstra.Distances.Vector;
    --  Candidate returned by each tested shortest-path function.
    function Find_Path
@@ -70,6 +74,9 @@ package body Dijkstra is
    function Witness_Path
      (Graph : Weighted_Graph; Start, V : Usize) return Paths.Sequence is
    begin
+      if Candidate_State.Supplied then
+         return Candidate_State.Path;
+      end if;
       return Candidate_State.Find_Path
         (Graph, Start, V, Distances.Element (Candidate_State.Candidate, Natural (V) + 1).Distance);
    end Witness_Path;
@@ -87,10 +94,58 @@ with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Text_IO;
 with Dijkstra; use Dijkstra;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
    use type Usize, I64;
+   procedure Check_Certificate (Graph : Weighted_Graph; Start, V : Usize; Omit : String)
+     with Ghost,
+       Post => Paths.Length (Candidate_State.Path) > 0
+         and then (Omit = "steps" or else Is_Path (Graph, Candidate_State.Path))
+         and then (Omit = "start" or else Paths.Get (Candidate_State.Path, 1) = Start)
+         and then (Omit = "end" or else Paths.Get
+           (Candidate_State.Path, Paths.Last (Candidate_State.Path)) = V)
+         and then (Omit = "weight" or else Path_Weight (Graph, Candidate_State.Path)
+           = Integers.To_Big_Integer (Distances.Element (Candidate_State.Candidate,
+               Natural (V) + 1).Distance));
+   --  Retain every attaining-path clause except the selected conjunct.
+   --  @param Graph Original weighted adjacency graph.
+   --  @param Start Required source vertex.
+   --  @param V Required destination vertex.
+   --  @param Omit Single independently weakened path clause.
+
+   procedure Check_Certificate (Graph : Weighted_Graph; Start, V : Usize; Omit : String) is
+   begin
+      null;
+   end Check_Certificate;
+   --  Execute the weakened attaining-path postcondition.
+
+   procedure Check_Lemma (Graph : Weighted_Graph; Start : Usize; Omit : String)
+     with Ghost,
+       Pre => Is_Path (Graph, Candidate_State.Path)
+         and then Paths.Get (Candidate_State.Path, 1) = Start,
+       Post => Paths.Get (Candidate_State.Path, Paths.Last (Candidate_State.Path))
+           < Usize (Size (Graph))
+         and then (Omit = "present" or else Distances.Element
+           (Candidate_State.Candidate,
+            Natural (Paths.Get (Candidate_State.Path, Paths.Last (Candidate_State.Path))) + 1).Present)
+         and then (not Distances.Element (Candidate_State.Candidate,
+           Natural (Paths.Get (Candidate_State.Path, Paths.Last (Candidate_State.Path))) + 1).Present
+           or else Omit = "bound" or else Path_Weight (Graph, Candidate_State.Path)
+             >= Integers.To_Big_Integer (Distances.Element (Candidate_State.Candidate,
+               Natural (Paths.Get (Candidate_State.Path, Paths.Last (Candidate_State.Path))) + 1).Distance));
+   --  Retain the original competing-path conclusions except one selected clause.
+   --  @param Graph Original weighted adjacency graph.
+   --  @param Start Required source vertex.
+   --  @param Omit Distance presence or weight bound selected for weakening.
+
+   procedure Check_Lemma (Graph : Weighted_Graph; Start : Usize; Omit : String) is
+   begin
+      null;
+   end Check_Lemma;
+   --  Execute the weakened competing-path postcondition.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Select the weakened output contract.
@@ -159,6 +214,10 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or omitted certificate conjunct.
+         Kind : constant String := Ada.Text_IO.Get_Line;
+         --  Attaining witness or competing-path lemma mode.
       begin
          Judge_IO.Entered := False;
          begin
@@ -169,6 +228,10 @@ begin
                --  Number of adjacency rows.
                Graph : Weighted_Graph;
                --  Graph preserving row order and edge multiplicity.
+               V : Usize;
+               --  Destination vertex selected by the supplied certificate.
+               Certificate : Paths.Sequence with Ghost;
+               --  Supplied witness returned through its original contract.
                Result : Distances.Vector;
                --  Output returned by the tested function.
             begin
@@ -217,8 +280,33 @@ begin
                      end;
                   end loop;
                end;
+               V := Usize'Value (Ada.Text_IO.Get_Line);
+               Candidate_State.Supplied := Mode /= "scalar";
+               Candidate_State.Path := Paths.Empty_Sequence;
+               declare
+                  Length : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+                  --  Number of independently supplied vertices.
                begin
-                  if Control then
+                  for I in 1 .. Length loop
+                     Candidate_State.Path := Paths.Add
+                       (Candidate_State.Path, Usize'Value (Ada.Text_IO.Get_Line));
+                  end loop;
+               end;
+               begin
+                  if Mode /= "scalar" then
+                     Result := Shortest_Paths (Graph, Start);
+                     if Kind = "lemma" then
+                        if Control then
+                           Check_Lemma (Graph, Start, Mode);
+                        else
+                           Lemma_No_Shorter (Graph, Start, Candidate_State.Path);
+                        end if;
+                     elsif Control then
+                        Check_Certificate (Graph, Start, V, Mode);
+                     else
+                        Certificate := Witness_Path (Graph, Start, V);
+                     end if;
+                  elsif Control then
                      Result := Weak (Graph, Start);
                   else
                      Result := Shortest_Paths (Graph, Start);

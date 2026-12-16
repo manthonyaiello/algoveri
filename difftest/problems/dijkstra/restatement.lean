@@ -403,6 +403,143 @@ theorem post_equiv (g : WeightedGraph) (s : Nat) (result : List (Option Int))
       | none => simpa only [ho, unreachable v.val] using hv
       | some d => exact (shortest_equiv g s v.val d hf hn hs).mpr (by simpa only [ho] using hv)
 
+/-- Look up a target's stored weight, using zero when it is absent. -/
+def lookup (v : Nat) : List (Nat × Int) → Int
+  | [] => 0
+  | p :: ps => if p.1 = v then p.2 else lookup v ps
+
+/-- Unique targets make the finite lookup agree with any matching stored entry. -/
+theorem lookup_eq (v : Nat) (ps : List (Nat × Int)) (p : Nat × Int)
+    (hp : p ∈ ps) (hv : p.1 = v)
+    (unique : ∀ q ∈ ps, q.1 = v → q = p) : lookup v ps = p.2 := by
+  induction ps with
+  | nil => simp at hp
+  | cons q qs ih =>
+    by_cases hq : q.1 = v
+    · rw [lookup, if_pos hq]
+      exact congrArg Prod.snd (unique q (by simp) hq)
+    · have hmem : p ∈ qs := by
+        rcases List.mem_cons.mp hp with he | hm
+        · subst q
+          exact (hq hv).elim
+        · exact hm
+      simp only [lookup, if_neg hq]
+      exact ih hmem (fun r hr he => unique r (by simp [hr]) he)
+
+/-- Interpret a stored edge weight as a mathematical integer. -/
+def edgeWeight (g : WeightedGraph) (u v : Nat) : Int := lookup v ((g.adj.getD u #[]).toList)
+
+/-- Every original edge has exactly the finite lookup's weight. -/
+theorem edgeWeight_eq (g : WeightedGraph) (wf : g.well_formed)
+    (u v : Nat) (w : Int) (he : g.has_edge u v w) : edgeWeight g u v = w := by
+  rcases he with ⟨hu, p, hp, hv, hw⟩
+  have h := lookup_eq v ((g.adj.getD u #[]).toList) p (by simpa [] using hp) hv ?_
+  · exact h.trans hw
+  · intro q hq hqv
+    exact (wf u hu).2 q p (by simpa [] using hq) hp (hqv.trans hv.symm)
+
+/-- Compute the mathematical weight of a finite vertex list. -/
+def cost (g : WeightedGraph) : List Nat → Int
+  | [] | [_] => 0
+  | u :: v :: rest => edgeWeight g u v + cost g (v :: rest)
+
+/-- Decide the stored edges of a nonempty supplied weighted path. -/
+def certificatePath (g : WeightedGraph) (p : List Nat) : Prop :=
+  p ≠ [] ∧ p.IsChain (connected g)
+
+/-- Supplied paths have a finite consecutive-edge decision. -/
+instance certificatePathDecidable (g : WeightedGraph) (p : List Nat) :
+    Decidable (certificatePath g p) := by
+  unfold certificatePath
+  infer_instance
+
+/-- Consecutive stored edges preserve Dijkstra's original indexed path predicate. -/
+theorem certificate_path_equiv (g : WeightedGraph) (p : List Nat) :
+    certificatePath g p ↔ g.is_path p := by
+  rw [certificatePath, WeightedGraph.is_path, List.isChain_iff_getElem]
+  constructor
+  · rintro ⟨hn, hp⟩
+    refine ⟨List.length_pos_iff.mpr hn, ?_⟩
+    intro i hi
+    apply (connected_equiv g _ _).mp
+    simpa [List.getD_eq_getElem, Nat.lt_of_succ_lt hi, hi] using hp i hi
+  · rintro ⟨hn, hp⟩
+    refine ⟨List.ne_nil_of_length_pos hn, ?_⟩
+    intro i hi
+    have he := (connected_equiv g _ _).mpr (hp i hi)
+    simpa [List.getD_eq_getElem, Nat.lt_of_succ_lt hi, hi] using he
+
+/-- A valid path's original relational weight is the computed weight. -/
+theorem cost_equiv (g : WeightedGraph) (wf : g.well_formed) (p : List Nat)
+    (hp : certificatePath g p) (w : Int) : g.path_has_weight p w ↔ w = cost g p := by
+  induction p using List.twoStepInduction generalizing w with
+  | nil => simp [path] at hp
+  | singleton u => simp [WeightedGraph.path_has_weight, cost]
+  | cons_cons u v rest ih ihcons =>
+    have hc : connected g u v ∧ (v :: rest).IsChain (edge g) := by
+      simpa [List.isChain_cons] using hp.2
+    have ep : connected g u v := hc.1
+    have tail : certificatePath g (v :: rest) := ⟨by simp, hp.2.tail⟩
+    constructor
+    · rintro ⟨we, wr, he, hr, hw⟩
+      rw [ihcons v tail wr] at hr
+      rw [← edgeWeight_eq g wf u v we he, hr] at hw
+      exact hw
+    · intro hw
+      obtain ⟨we, he⟩ := (connected_equiv g u v).mp ep
+      refine ⟨we, cost g (v :: rest), he, (ihcons v tail _).mpr rfl, ?_⟩
+      simpa [cost, edgeWeight_eq g wf u v we he] using hw
+
+/-- Instantiate the original attaining-path existential body. -/
+def supplied (g : WeightedGraph) (s v : Nat) (d : Int) (p : List Nat) : Prop :=
+  certificatePath g p ∧ p.head? = some s ∧ p.getLast? = some v ∧ cost g p = d
+
+/-- Decide a supplied attaining path without existential path search. -/
+instance suppliedDecidable (g : WeightedGraph) (s v : Nat) (d : Int) (p : List Nat) :
+    Decidable (supplied g s v d p) := by
+  unfold supplied
+  infer_instance
+
+/-- The supplied attaining decision preserves all original witness clauses. -/
+theorem supplied_equiv (g : WeightedGraph) (wf : g.well_formed)
+    (s v : Nat) (d : Int) (p : List Nat) :
+    supplied g s v d p ↔ g.is_path p ∧ p.head? = some s ∧
+      p.getLast? = some v ∧ g.path_has_weight p d := by
+  constructor
+  · rintro ⟨hp, hs, hv, hw⟩
+    exact ⟨(certificate_path_equiv g p).mp hp, hs, hv,
+      (cost_equiv g wf p hp d).mpr hw.symm⟩
+  · rintro ⟨hp, hs, hv, hw⟩
+    have hp' := (certificate_path_equiv g p).mpr hp
+    exact ⟨hp', hs, hv, ((cost_equiv g wf p hp' d).mp hw).symm⟩
+
+/-- Decide the original distance-presence and competing-weight conclusions. -/
+def suppliedLemma (g : WeightedGraph) (p : List Nat) (r : Option Int) : Prop :=
+  match r with
+  | none => False
+  | some d => cost g p ≥ d
+
+/-- Competing-path conclusions have finite optional-distance decisions. -/
+instance suppliedLemmaDecidable (g : WeightedGraph) (p : List Nat) (r : Option Int) :
+    Decidable (suppliedLemma g p r) := by
+  cases r <;> unfold suppliedLemma <;> infer_instance
+
+/-- A valid supplied competitor preserves the original relational-weight lower bound. -/
+theorem supplied_lemma_equiv (g : WeightedGraph) (wf : g.well_formed)
+    (p : List Nat) (hp : certificatePath g p) (r : Option Int) :
+    suppliedLemma g p r ↔ match r with
+      | none => False
+      | some d => ∀ w, g.path_has_weight p w → w ≥ d := by
+  cases r with
+  | none => rfl
+  | some d =>
+    constructor
+    · intro hc w hw
+      have he := (cost_equiv g wf p hp w).mp hw
+      simpa [he] using hc
+    · intro h
+      exact h (cost g p) ((cost_equiv g wf p hp _).mpr rfl)
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -426,6 +563,18 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let result ← (← (← j.getObjVal? "candidate").getArr?).toList.mapM distance
   let g : WeightedGraph := ⟨adj⟩
   let accepted := decide (pre g s)
+  if let .ok rawCertificate := j.getObjVal? "certificate" then
+    let p ← (← (← rawCertificate.getObjVal? "path").getArr?).toList.mapM natural
+    let v ← natural (← rawCertificate.getObjVal? "vertex")
+    let kind ← (← rawCertificate.getObjVal? "kind").getStr?
+    if kind == "lemma" then
+      let domain := accepted && decide (certificatePath g p ∧ p.head? = some s)
+      return verdict id domain (if domain then
+        some (decide (suppliedLemma g p (result.getD (p.getLastD 0) none))) else none)
+    let value := result.getD v none
+    let domain := accepted && decide (v < g.size) && value.isSome
+    return verdict id domain (if domain then
+      some (decide (supplied g s v (value.getD 0) p)) else none)
   pure (verdict id accepted (if accepted then some (decide (post g s result)) else none))
 
 end DiffTest
