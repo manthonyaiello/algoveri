@@ -175,6 +175,24 @@ theorem post_equiv (w v : List Nat) (cap result : Nat)
     exact ⟨fun cs _ h => upper cs ((valid_equiv _ _ _).mp h),
       cs, valid_mem w v cap hp cs hv, (valid_equiv _ _ _).mpr hv, heq⟩
 
+/-- Decide the original predicate for a supplied witness or competitor. -/
+def certificate (w v : List Nat) (cap result : Nat) (counts : List Int) (competitor : Bool) : Prop :=
+  valid counts (list_nat_to_int w) (cap : Int) ∧
+    (if competitor then total_value counts (list_nat_to_int v) ≤ (result : Int)
+     else total_value counts (list_nat_to_int v) = (result : Int))
+
+/-- Supplied finite certificates have executable decisions. -/
+instance certificateDecidable (w v : List Nat) (cap result : Nat) (counts : List Int) (competitor : Bool) : Decidable (certificate w v cap result counts competitor) := by
+  unfold certificate
+  infer_instance
+
+/-- The supplied certificate instantiates the original quantified body. -/
+theorem certificate_equiv (w v : List Nat) (cap result : Nat) (counts : List Int) (competitor : Bool) :
+    certificate w v cap result counts competitor ↔ is_valid_strategy counts (list_nat_to_int w) (cap : Int) ∧
+      (if competitor then total_value counts (list_nat_to_int v) ≤ (result : Int)
+       else total_value counts (list_nat_to_int v) = (result : Int)) := by
+  exact and_congr (valid_equiv counts (list_nat_to_int w) (cap : Int)) Iff.rfl
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -187,7 +205,14 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let cap ← natural (← input.getObjVal? "capacity")
   let result ← natural (← j.getObjVal? "candidate")
   let accepted := decide (pre w v cap)
-  pure (verdict id accepted (if accepted then some (decide (post w v cap result)) else none))
+  if !accepted then return verdict id false none
+  let checked ← match j.getObjVal? "certificate" with
+    | .error _ => pure (decide (post w v cap result))
+    | .ok supplied => do
+      let counts ← (← supplied.getArr?).toList.mapM integer
+      let kind ← (← j.getObjVal? "certificate_kind").getStr?
+      pure (decide (certificate w v cap result counts (kind == "lemma")))
+  pure (verdict id true (some checked))
 
 end DiffTest
 

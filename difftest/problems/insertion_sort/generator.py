@@ -3,6 +3,11 @@
 from collections import Counter
 import random
 
+from difftest.harness.certificates import permutation_cases
+
+EXTRA_SOURCES = ("difftest/harness/certificates.py",)
+"""Shared positional certificate generation source."""
+
 
 TOTAL_PRECONDITION_ARMS = {"lean", "spark", "control"}
 
@@ -85,5 +90,27 @@ def encode_spark(cases):
     lines = []
     for case in cases:
         initial, candidate = case["input"]["seq"], case["candidate"]
-        lines.extend([case["id"], str(len(initial)), *initial, str(len(candidate)), *candidate])
+        lines.extend([case["id"], case.get("control_target", "scalar"), str(len(initial)), *initial, str(len(candidate)), *candidate])
+        if "certificate" in case:
+            lines.extend(case["certificate"])
     return "\n".join(lines) + ("\n" if lines else "")
+
+
+_value_cases = generate
+"""Original scalar candidate population retained without modification."""
+
+
+def generate(seed=191):
+    """Append isolated positional failures to the original scalar population."""
+    last = -1
+    for case in _value_cases(seed):
+        last = max(last, case["input_index"])
+        yield case
+    yield from permutation_cases("insertion_sort", seed, last + 1, "seq", 1)
+
+
+CERTIFICATE_SMOKE = True
+"""Exercise named certificate failures in each environment smoke."""
+
+CERTIFICATE_SMOKE_START = 80
+"""First input index included in certificate and boundary smokes."""

@@ -127,7 +127,7 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": data, "candidate": good}]
 
 
-def generate(seed=234):
+def scalar_cases(seed=234):
     """Yield eighty deterministic inputs with conjunct-directed candidate near misses."""
     fixtures = [
         (graph(1, []), "singleton"),
@@ -204,7 +204,7 @@ def generate(seed=234):
                    "tags": [origin, *tags]}
 
 
-def machine_bounds(case, bounds):
+def scalar_bounds(case, bounds):
     """List every field outside its compiler-observed machine representation."""
     data = case["input"]
     fields = [("input.size", int(data.get("empty_rows", len(data["adj"]))), "Natural"),
@@ -223,7 +223,7 @@ def machine_bounds(case, bounds):
             for field, value, kind in fields if not bounds[kind][0] <= value <= bounds[kind][1]]
 
 
-def encode_spark(cases):
+def scalar_wire(cases):
     """Frame a graph and its candidate edge list for each native invocation."""
     lines = []
     for case in cases:
@@ -239,3 +239,66 @@ def encode_spark(cases):
         lines.append(str(len(case["candidate"])))
         lines.extend(value for edge in case["candidate"] for value in edge)
     return "\n".join(lines) + ("\n" if lines else "")
+
+
+from difftest.harness.path_certificates import certificate_cases, path_bounds, path_checks
+
+EXTRA_SOURCES = ("difftest/harness/path_certificates.py",)
+"""Shared path-conjunct and native bound checks."""
+CERTIFICATE_THEOREMS = ("DiffTest.graph_supplied_equiv", "DiffTest.tree_supplied_equiv")
+"""Audited bridges for the original graph and tree path clauses."""
+
+DESCRIPTION["representation"] = "Scalar cases: " + DESCRIPTION["representation"] + (
+    " Separate graph-path and tree-path modes execute the corresponding original "
+    "witnesses on supplied paths and compare their original Lean path clauses.")
+DESCRIPTION["control"] += (
+    " Each supplied-path control drops exactly one start, end or edge-step clause.")
+
+
+def generate(seed=234):
+    """Retain every scalar tree case and independently vary both path witnesses."""
+    cases = list(scalar_cases(seed))
+    yield from cases
+    first = max(case["input_index"] for case in cases) + 1
+    data = undirected(3, [(0, 1, 1), (1, 2, 1), (0, 0, 0), (1, 1, 0), (2, 2, 0)])
+    data["adj"] = [[["0", "0"], ["1", "1"]],
+                   [["0", "1"], ["1", "0"], ["2", "1"]],
+                   [["1", "1"], ["2", "0"]]]
+    tree = [["0", "1", "1"], ["1", "2", "1"]]
+    probes = []
+    for kind, adj, paths in [
+            ("graph", [[0, 1], [0, 1, 2], [1, 2]],
+             [([0, 1, 2], None), ([1, 1, 2], "start"), ([0, 1, 1], "end"), ([0, 2], "steps")]),
+            ("tree", [[1], [0, 2], [1]],
+             [([0, 1, 2], None), ([2, 1, 2], "start"), ([0, 1, 0], "end"), ([0, 2], "steps")])]:
+        for path, target in paths:
+            probes.append({"input": data, "candidate": tree, "path": path, "target": target,
+                           "kind": kind, "checks": path_checks(adj, path, 0, 2),
+                           "fields": {"kind": kind, "start": "0", "end": "2"}})
+    yield from certificate_cases("prim", seed, first, probes)
+
+
+def machine_bounds(case, bounds):
+    """Check scalar graph/tree fields and supplied path vertices."""
+    return scalar_bounds(case, bounds) + path_bounds(case, bounds, "Usize")
+
+
+def encode_spark(cases):
+    """Frame a path mode and append its endpoints and independently supplied vertices."""
+    output = []
+    for case in cases:
+        certificate = case.get("certificate")
+        lines = scalar_wire([case]).splitlines()
+        lines[1:1] = ([certificate["target"], certificate["kind"]] if certificate
+                      else ["scalar", "scalar"])
+        path = certificate["path"] if certificate else []
+        lines.extend([certificate["start"] if certificate else "0",
+                      certificate["end"] if certificate else "0", str(len(path)), *path])
+        output.append("\n".join(lines) + "\n")
+    return "".join(output)
+
+CERTIFICATE_SMOKE = True
+"""Include isolated certificate probes in approved environment smokes."""
+
+CERTIFICATE_SMOKE_START = 80
+"""First input index included in certificate and boundary smokes."""

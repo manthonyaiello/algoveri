@@ -5,6 +5,9 @@ import random
 
 TOTAL_PRECONDITION_ARMS = {"lean", "spark", "control"}
 
+CERTIFICATE_SMOKE = True
+"""Include both named certificate failures in each environment's smoke."""
+
 DESCRIPTION = {
     "representation": "Lean List Int maps to a one-based SPARKlib vector of I32. "
                       "The original Sort contract checks sortedness and length; its ghost "
@@ -12,8 +15,10 @@ DESCRIPTION = {
                       "Cases record source-index certificates, including isolated distinctness "
                       "and element-match violations for non-permutation outputs. "
                       "Machine bounds following Verus are listed separately.",
-    "control": "The weakened control retains sortedness, output length, certificate length "
-               "and index bounds, dropping certificate distinctness and element matching.",
+    "control": "Existing cases retain the weakened control that checks sortedness, output "
+               "length, certificate length and index bounds while dropping distinctness and "
+               "element matching together. Two appended copies select separate named controls "
+               "that omit only distinctness or only element matching, retaining the other clause.",
 }
 
 
@@ -29,7 +34,7 @@ def smoke_cases():
                 ("smoke-ambient", ["0", "1"], ["2", "1"])]]
 
 
-def generate(seed=192):
+def scalar_cases(seed=192):
     """Yield total-precondition inputs and candidates targeting ordering, length and multiplicity."""
     low, high = -(2**31), 2**31 - 1
     fixtures = [[], [0], [1, 0], [0, 1], [1, 1, 1], [-2, 0, 0, 3],
@@ -87,6 +92,25 @@ def generate(seed=192):
                    "tags": [tag, *tags]}
 
 
+def generate(seed=192):
+    """Retain every existing case and append two isolated named-control copies."""
+    sources = {
+        "i002-c10": ("merge-certificate-distinctness", "merge_sort.distinct"),
+        "i001-c04": ("merge-certificate-element-match", "merge_sort.element_match"),
+    }
+    selected = {}
+    for case in scalar_cases(seed):
+        if case["id"] in sources:
+            selected[case["id"]] = case
+        yield case
+    for source_id, (case_id, target) in sources.items():
+        source = selected[source_id]
+        failures = {name for name, passed in source["certificate_checks"].items() if not passed}
+        if failures != {target.split(".")[-1]} or source["expected_post"]:
+            raise ValueError("named control does not isolate " + target)
+        yield dict(source, id=case_id, control_target=target)
+
+
 def machine_bounds(case, bounds):
     """List input and output scalars or lengths outside compiler-observed ranges."""
     fields = []
@@ -128,6 +152,6 @@ def encode_spark(cases):
     for case in cases:
         initial, candidate = case["input"]["v"], case["candidate"]
         positions = case["certificate"]
-        lines.extend([case["id"], str(len(initial)), *initial,
+        lines.extend([case["id"], case.get("control_target", "scalar"), str(len(initial)), *initial,
                       str(len(candidate)), *candidate, str(len(positions)), *positions])
     return "\n".join(lines) + ("\n" if lines else "")

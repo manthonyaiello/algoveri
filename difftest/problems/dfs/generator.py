@@ -42,7 +42,7 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": True}]
 
 
-def generate(seed=227):
+def scalar_cases(seed=227):
     """Yield small cyclic graphs, boundary exclusions and each input near miss."""
     high = 2**64 - 1
     fixtures = [([[]], 0, 0, "singleton"), ([[0]], 0, 0, "self-loop"),
@@ -81,7 +81,7 @@ def generate(seed=227):
                    "tags": [tag, "correct" if candidate == correct else "wrong"]}
 
 
-def machine_bounds(case, bounds):
+def scalar_bounds(case, bounds):
     """List every scalar exclusion using compiler-observed machine limits."""
     data = case["input"]
     fields = [("input.start", int(data["start"]), "Usize"),
@@ -95,7 +95,7 @@ def machine_bounds(case, bounds):
             for field, value, kind in fields if not bounds[kind][0] <= value <= bounds[kind][1]]
 
 
-def encode_spark(cases):
+def scalar_wire(cases):
     """Frame graph storage and a derived connecting path for the ghost contracts."""
     lines = []
     for case in cases:
@@ -109,3 +109,58 @@ def encode_spark(cases):
             lines.extend([str(len(row)), *map(str, row)])
         lines.extend([str(len(path)), *map(str, path)])
     return "\n".join(lines) + ("\n" if lines else "")
+
+
+from difftest.harness.path_certificates import (
+    certificate_cases, path_bounds, path_checks, replace_path,
+)
+
+EXTRA_SOURCES = ("difftest/harness/path_certificates.py",)
+"""Shared supplied-path generation and encoding inputs."""
+
+DESCRIPTION["representation"] = "Scalar cases: " + DESCRIPTION["representation"] + (
+    " Supplied-certificate cases independently vary the original path conjuncts. "
+    "They compare the supplied path rather than the original existential result.")
+DESCRIPTION["control"] += (
+    " Each supplied-certificate control drops only its named conjunct; every named "
+    "target must be detected separately.")
+
+
+def generate(seed=227):
+    """Retain scalar cases and append isolated supplied-certificate failures."""
+    cases = list(scalar_cases(seed))
+    yield from cases
+    first = max(case["input_index"] for case in cases) + 1
+    adj = [[0, 1], [1, 2], [2]]
+    data = {"adj": [[str(v) for v in row] for row in adj], "start": "0", "target": "2"}
+    probes = []
+    for path, target in [([0, 1, 2], None), ([1, 2], 'start'), ([0, 1], 'end'), ([0, 2], 'steps')]:
+        probes.append({"input": data, "candidate": True, "path": path,
+                       "target": target, "checks": path_checks(adj, path, 0, 2)})
+    yield from certificate_cases("dfs", seed, first, probes)
+
+
+def machine_bounds(case, bounds):
+    """Check scalar fields and every supplied certificate vertex."""
+    return scalar_bounds(case, bounds) + path_bounds(case, bounds, "Usize")
+
+
+def encode_spark(cases):
+    """Preserve scalar framing and substitute explicitly supplied path certificates."""
+    lines = []
+    for case in cases:
+        data = case["input"]
+        adj = [[int(v) for v in row] for row in data["adj"]]
+        start, target = int(data["start"]), int(data["target"])
+        path = connecting_path(adj, start, target) if valid_input(adj, start, target) else []
+        lines.append(replace_path(scalar_wire([case]), path, case))
+    return "".join(lines)
+
+CERTIFICATE_THEOREMS = ("DiffTest.supplied_equiv",)
+"""Equivalence roots for supplied-path comparisons."""
+
+CERTIFICATE_SMOKE = True
+"""Include isolated certificate probes in approved environment smokes."""
+
+CERTIFICATE_SMOKE_START = 128
+"""First input index included in certificate and boundary smokes."""

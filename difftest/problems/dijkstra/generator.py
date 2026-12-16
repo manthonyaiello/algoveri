@@ -50,7 +50,7 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": correct}]
 
 
-def generate(seed=232):
+def scalar_cases(seed=232):
     """Yield eighty graph inputs with contract-directed candidate mutations."""
     fixtures = [([[]], 0, "singleton"), ([[], []], 0, "unreachable"),
                 ([[(1, 1)], []], 0, "edge"), ([[(1, 0)], [(0, 0)]], 0, "zero-cycle"),
@@ -104,7 +104,7 @@ def generate(seed=232):
                    "expected_post": candidate == correct, "tags": [tag, *tags]}
 
 
-def machine_bounds(case, bounds):
+def scalar_bounds(case, bounds):
     """List out-of-range vertices, weights, distances and container lengths."""
     data = case["input"]
     fields = [("input.start", int(data["start"]), "Usize"),
@@ -122,7 +122,7 @@ def machine_bounds(case, bounds):
             for field, value, kind in fields if not bounds[kind][0] <= value <= bounds[kind][1]]
 
 
-def encode_spark(cases):
+def scalar_wire(cases):
     """Frame graph rows and optional distance candidates for one-case native processes."""
     lines = []
     for case in cases:
@@ -138,3 +138,71 @@ def encode_spark(cases):
             if d is not None:
                 lines.append(d)
     return "\n".join(lines) + ("\n" if lines else "")
+
+
+CERTIFICATE_SMOKE = True
+"""Include supplied-certificate fixtures in environment smokes."""
+
+CERTIFICATE_SMOKE_START = 80
+"""First input index included in certificate and boundary smokes."""
+
+
+from difftest.harness.path_certificates import certificate_cases, path_bounds, path_checks
+
+EXTRA_SOURCES = ("difftest/harness/path_certificates.py",)
+"""Shared supplied-path generation and scalar bound checks."""
+CERTIFICATE_THEOREMS = ("DiffTest.supplied_equiv", "DiffTest.supplied_lemma_equiv")
+"""Audited bridges for attaining paths and competing-path conclusions."""
+
+DESCRIPTION["representation"] = "Scalar cases: " + DESCRIPTION["representation"] + (
+    " Separate supplied-path modes instantiate attaining-path and competing-path "
+    "clauses from the original Lean predicate and execute the original SPARK "
+    "witness or lemma on that same path.")
+DESCRIPTION["control"] += (
+    " Each supplied-path control omits only its named endpoint, step, weight, "
+    "distance-presence or lower-bound conjunct.")
+
+
+def generate(seed=232):
+    """Retain scalar vectors and append isolated supplied-path obligations."""
+    cases = list(scalar_cases(seed))
+    yield from cases
+    first = max(case["input_index"] for case in cases) + 1
+    rows = [[(0, 0), (1, 0), (2, 1)], [(1, 0), (2, 0)], [(2, 0)]]
+    adj = [[v for v, _ in row] for row in rows]
+    probes = []
+    for path, target in [([0, 1, 2], None), ([1, 1, 2], "start"),
+                         ([0, 1, 1], "end"), ([0, 1, 0, 1, 2], "steps"),
+                         ([0, 2], "weight")]:
+        checks = path_checks(adj, path, 0, 2)
+        cost = sum(next((w for v, w in rows[u] if v == target), 0)
+                   for u, target in zip(path, path[1:]))
+        checks["weight"] = cost == 0
+        probes.append({"input": encoded_input(rows, 0), "candidate": ["0", "0", "0"],
+                       "path": path, "target": target, "checks": checks,
+                       "fields": {"kind": "witness", "vertex": "2"}})
+    for value, target in [(None, "present"), ("1", "bound")]:
+        checks = {"present": value is not None, "bound": value is None or int(value) <= 0}
+        probes.append({"input": encoded_input(rows, 0), "candidate": ["0", "0", value],
+                       "path": [0, 1, 2], "target": target, "kind": "lemma", "checks": checks,
+                       "fields": {"kind": "lemma", "vertex": "2"}})
+    yield from certificate_cases("dijkstra", seed, first, probes)
+
+
+def machine_bounds(case, bounds):
+    """Check original scalars and every supplied path vertex."""
+    return scalar_bounds(case, bounds) + path_bounds(case, bounds, "Usize")
+
+
+def encode_spark(cases):
+    """Append the explicit path after each retained graph and candidate frame."""
+    output = []
+    for case in cases:
+        certificate = case.get("certificate")
+        lines = scalar_wire([case]).splitlines()
+        lines[1:1] = ([certificate["target"], certificate["kind"]] if certificate
+                      else ["scalar", "scalar"])
+        path = certificate["path"] if certificate else []
+        lines.extend([certificate["vertex"] if certificate else "0", str(len(path)), *path])
+        output.append("\n".join(lines) + "\n")
+    return "".join(output)

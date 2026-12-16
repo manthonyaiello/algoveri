@@ -102,6 +102,31 @@ class SmokeRetryTests(unittest.TestCase):
         self.assertTrue(gate_record([{"input_index": 0}], evidence,
                                    {"control_caught": True, "case_errors": []})["passed"])
 
+    def test_clean_smokes_reuse_identical_inputs_in_the_same_environment(self):
+        """A different commit cannot invalidate an executed smoke with identical arm inputs."""
+        evidence = []
+        for arm in ("lean", "spark", "control"):
+            result = {**self.result, "head_sha": "after", "environment": arm, "revision": "1.0.0"}
+            evidence.append({"item": arm + "-0", "sources": {"source": "unchanged"}, "result": result})
+            if arm != "control":
+                evidence.append({"item": "smoke-" + arm, "sources": {"source": "unchanged"},
+                                 "result": {**result, "head_sha": "before"}})
+        evidence.append({"item": "tests", "result": {**self.result, "head_sha": "after"}})
+        summary = {"control_caught": True, "case_errors": []}
+        gate = gate_record([{"input_index": 0}], evidence, summary)
+        self.assertTrue(gate["passed"], gate["failures"])
+        self.assertEqual(len(gate["retained_smokes"]), 2)
+        for field, value in (("sources", {"source": "changed"}), ("environment", "different"),
+                             ("revision", "2.0.0"), ("clean_worktree", False),
+                             ("action_wall_seconds", 301), ("action_wall_seconds", None),
+                             ("action_deadline_seconds", 600)):
+            changed = copy.deepcopy(evidence)
+            if field == "sources":
+                changed[1][field] = value
+            else:
+                changed[1]["result"][field] = value
+            self.assertFalse(gate_record([{"input_index": 0}], changed, summary)["passed"])
+
     def test_passed_batch_retry_still_requires_changed_sources(self):
         """The smoke exception leaves passed judge-shard retry rules intact."""
         self.jobs["lean-0"] = [{"arm": "lean", "smoke": False, "shard": 0,

@@ -38,6 +38,7 @@ with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Longest_Increasing_Subsequence; use Longest_Increasing_Subsequence;
 with Candidate_State;
 with Judge_IO;
+with Certificate_Judge;
 procedure Judge is
    use type I32, U64, Index;
 
@@ -88,8 +89,14 @@ begin
    if not Ada.Text_IO.End_Of_File then
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
+         --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or supplied-certificate control target.
          --  Stable identifier of this framed case.
       begin
+         if Mode /= "scalar" then
+            Certificate_Judge (Id, Mode, Control);
+         else
          Judge_IO.Entered := False;
          begin
             declare
@@ -131,7 +138,94 @@ begin
                Ada.Text_IO.Put_Line ("VERDICT " & Id & " error "
                  & Ada.Exceptions.Exception_Name (E));
          end;
+         end if;
       end;
    end if;
 end Judge;
 --  Decide the Skolem-form contracts by exhaustive increasing index subsets.
+
+with Ada.Exceptions;
+with Ada.Text_IO;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
+with Longest_Increasing_Subsequence; use Longest_Increasing_Subsequence;
+with Candidate_State;
+with Judge_IO;
+procedure Certificate_Judge (Id, Target : String; Control : Boolean) is
+   use type I32, Index;
+
+   Kind : constant String := Ada.Text_IO.Get_Line;
+   --  Witness attainment or competitor-bound comparison.
+   Candidate : constant U64 := U64'Value (Ada.Text_IO.Get_Line);
+   --  Supplied subsequence length.
+   Size : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+   --  Number of input elements.
+   Seq : Vectors.Sequence;
+   --  Original input elements.
+   Cert : Indices.Sequence with Ghost;
+   --  Supplied zero-based positions.
+   Result : U64;
+   --  Scalar checked by the original input contract.
+   function Value_At (I : Big_Integer) return I32 is
+     (Vectors.Get (Seq, Positions.From_Big_Integer (I) + 1))
+     with Ghost, Pre => I >= 0
+       and then I < Positions.To_Big_Integer (Vectors.Last (Seq));
+   --  Read a selected input value within the original lookup domain.
+   procedure Weak_Certificate
+     with Ghost, Post => (for all I in Cert => Indices.Get (Cert, I) >= 0) and then (for all I in Cert =>
+       Indices.Get (Cert, I) < Positions.To_Big_Integer (Vectors.Last (Seq))) and then (Target =
+       "longest_increasing_subsequence.index_order" or else (for all I in Cert => (for all J in Cert =>
+       (if I < J then Indices.Get (Cert, I) < Indices.Get (Cert, J))))) and then (Target =
+       "longest_increasing_subsequence.value_order" or else (for all I in Cert => (for all J in Cert =>
+       (if I < J then Value_At (Indices.Get (Cert, I)) < Value_At (Indices.Get (Cert, J)))))) and then
+       (if Kind = "lemma" then (Target = "longest_increasing_subsequence.upper_bound" or else
+       Indices.Length (Cert) <= Results.To_Big_Integer (Candidate)) else (Target =
+       "longest_increasing_subsequence.attainment" or else Indices.Length (Cert) = Results.To_Big_Integer
+       (Candidate)));
+   --  Retain every certificate conjunct except the selected weakening.
+   procedure Weak_Certificate is
+   begin
+      null;
+   end Weak_Certificate;
+   --  Execute the selected weakened certificate contract.
+
+begin
+   Judge_IO.Entered := False;
+   for I in 1 .. Size loop
+      Seq := Vectors.Add (Seq, I32'Value (Ada.Text_IO.Get_Line));
+   end loop;
+   declare
+      Count : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+      --  Number of supplied positions.
+   begin
+      for I in 1 .. Count loop
+         Cert := Indices.Add (Cert, From_String (Ada.Text_IO.Get_Line));
+      end loop;
+   end;
+   Candidate_State.Candidate := Candidate;
+   Candidate_State.Witness := Cert;
+   Result := LIS (Seq);
+   if Control then
+      Weak_Certificate;
+   else
+      if Kind = "lemma" then
+         Lemma_Upper_Bound (Seq, Cert);
+      else
+         declare
+            Checked : constant Indices.Sequence := Witness_Indices (Seq) with Ghost;
+            --  Supplied positions checked by the original witness contract.
+         begin
+            null;
+         end;
+      end if;
+   end if;
+   Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
+exception
+   when E : others =>
+      Ada.Text_IO.Put_Line
+        ("VERDICT " & Id & " " & Judge_IO.Failure
+          (E, (if Control then "certificate_judge.adb" else "longest_increasing_subsequence.ads")));
+end Certificate_Judge;
+--  Judge the supplied witness separately from the scalar existential.
+--  @param Id Stable identifier for the supplied certificate.
+--  @param Target Conjunct selected for the control weakening.
+--  @param Control True selects the independently weakened certificate contract.

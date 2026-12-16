@@ -84,6 +84,40 @@ procedure Judge is
          end loop;
       end if;
    end Check_All;
+
+   function Left_Disjoint (M : Matching) return Boolean is
+     (for all E1 of M => (for all E2 of M => (if E1 /= E2 then E1.U /= E2.U)))
+     with Ghost => SPARKlib_Full;
+   --  Return whether distinct matching edges have distinct left endpoints.
+   --  @param M Finite edge set preserving mathematical endpoints.
+   --  @return True when no two distinct edges share a left vertex.
+
+   function Right_Disjoint (M : Matching) return Boolean is
+     (for all E1 of M => (for all E2 of M => (if E1 /= E2 then E1.V /= E2.V)))
+     with Ghost => SPARKlib_Full;
+   --  Return whether distinct matching edges have distinct right endpoints.
+   --  @param M Finite edge set preserving mathematical endpoints.
+   --  @return True when no two distinct edges share a right vertex.
+
+   function Weak_Witness (Graph : Bipartite_Graph; Omit : String) return Matching
+     with Ghost => SPARKlib_Full,
+       Pre => Well_Formed (Graph) and then Size_Bounded (Graph),
+       Post => (Omit = "max_matching.valid_edges" or else
+           Matching_Valid_Edges (Graph, Weak_Witness'Result))
+         and then (Omit = "max_matching.left_disjoint" or else Left_Disjoint (Weak_Witness'Result))
+         and then (Omit = "max_matching.right_disjoint" or else Right_Disjoint (Weak_Witness'Result))
+         and then (Omit = "max_matching.cardinality" or else Matchings.Length (Weak_Witness'Result)
+           = Sizes.To_Big_Integer (Candidate_State.Size));
+   --  Check a supplied matching while weakening one named witness conjunct.
+   --  @param Graph Original graph with bounded natural vertex metadata.
+   --  @param Omit Named edge, disjointness or cardinality conjunct to omit.
+   --  @return Supplied matching set.
+
+   function Weak_Witness (Graph : Bipartite_Graph; Omit : String) return Matching is
+   begin
+      return Candidate_State.Witness;
+   end Weak_Witness;
+   --  Return the supplied matching through its individual control contract.
 begin
    Ada.Text_IO.Put_Line
      ("BOUNDS Usize " & Usize'Image (Usize'First) & " " & Usize'Image (Usize'Last)
@@ -93,6 +127,10 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar maximum or instantiated matching-witness comparison.
+         Target : constant String := Ada.Text_IO.Get_Line;
+         --  Named witness conjunct selected for the control.
       begin
          Judge_IO.Entered := False;
          begin
@@ -136,15 +174,19 @@ begin
                end loop;
                begin
                   Result := Max_Bipartite_Matching (Graph);
-                  Certificate := Witness_Matching (Graph);
-                  if not Control then
+                  Certificate := (if Control and then Mode = "certificate"
+                                  then Weak_Witness (Graph, Target)
+                                  else Witness_Matching (Graph));
+                  if not Control and then Mode = "scalar" then
                      Check_All (Graph, 0, Matchings.Empty_Set);
                   end if;
                   Ada.Text_IO.Put_Line ("VERDICT " & Id & " true true");
                exception
                   when E : others =>
                      Ada.Text_IO.Put_Line
-                       ("VERDICT " & Id & " " & Judge_IO.Failure (E, "max_matching.ads"));
+                       ("VERDICT " & Id & " " & Judge_IO.Failure
+                          (E, (if Control and then Mode = "certificate"
+                               then "judge.adb" else "max_matching.ads")));
                end;
             end;
          exception

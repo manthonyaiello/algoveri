@@ -39,3 +39,22 @@ compiler-observed ranges.
 
 Run the shared driver with `--problem coin_change --seed 177 --tick 177` and
 report against BASE `6294269`. Results belong in `difftest/results/coin_change/`.
+
+
+## Supplied certificates
+
+Scalar cases retain their existing existential and universal comparisons.
+Supplied-count cases compare the instantiated original `is_valid_change` and
+attainment predicates, or the instantiated lower-bound lemma. The original arm
+executes `Witness_Counts` or `Lemma_Lower_Bound` on those counts. Independent
+controls omit nonnegativity, amount equality, attainment, feasibility or the
+count lower bound, retaining every other conjunct. These cases also exercise
+the validity predicate that restricts the lemma's quantified domain.
+
+The empty wrong-length certificate is a diagnostic rejection. Equal count and
+coin lengths are also required by the retained `Total_Amount` precondition;
+omitting only the outer length conjunct cannot make that certificate accepted
+while this helper precondition remains. Its control is therefore dependent.
+The negative-count probe uses `[-2,2]` for denominations `[1,2]`, amount `2`,
+and candidate `0`, so amount and attainment still hold. No scalar case or
+original specification changes. `certificate_equiv` is separately audited.

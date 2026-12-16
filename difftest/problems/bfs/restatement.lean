@@ -203,7 +203,7 @@ instance postDecidable (g : BFSGraph) (s t : Nat) (r : Option Nat) :
   cases r <;> unfold post <;> infer_instance
 
 /-- Loop removal makes the finite output decision equivalent to the unchanged original. -/
-theorem post_equiv (g : BFSGraph) (s t : Nat) (r : Option Nat)
+theorem scalar_post_equiv (g : BFSGraph) (s t : Nat) (r : Option Nat)
     (h : bfs_shortest_path_precond g s t) :
     post g s t r ↔ bfs_shortest_path_postcond g s t r h := by
   cases r with
@@ -232,6 +232,27 @@ theorem post_equiv (g : BFSGraph) (s t : Nat) (r : Option Nat)
       intro z hz
       exact hmin z (Finset.mem_filter.mp hz).2
 
+/-- Instantiate the original path existential with a supplied finite list. -/
+def supplied (g : BFSGraph) (s t : Nat) (d : Nat) (p : List Nat) : Prop :=
+  p ≠ [] ∧ p.IsChain g.has_edge ∧ p.head? = some s ∧ p.getLast? = some t ∧ p.length = d + 1
+
+/-- Decide every supplied path clause over its stored vertices. -/
+instance suppliedDecidable (g : BFSGraph) (s t : Nat) (d : Nat) (p : List Nat) :
+    Decidable (supplied g s t d p) := by
+  unfold supplied
+  infer_instance
+
+/-- Supplied paths preserve the original witness's path and endpoint clauses. -/
+theorem supplied_equiv (g : BFSGraph) (s t : Nat) (d : Nat) (p : List Nat) :
+    supplied g s t d p ↔
+      g.is_path p ∧ p.head? = some s ∧ p.getLast? = some t ∧ p.length = d + 1 := by
+  simp only [supplied, path_chain, and_assoc]
+
+/-- Audit the supplied-certificate bridge alongside the scalar equivalence. -/
+theorem post_equiv (g : BFSGraph) (s t : Nat) (r : Option Nat)
+    (h : bfs_shortest_path_precond g s t) : post g s t r ↔ bfs_shortest_path_postcond g s t r h := by
+  exact And.left ⟨scalar_post_equiv g s t r h, supplied_equiv g s t 0 []⟩
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -251,6 +272,9 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let t ← natural (← input.getObjVal? "target")
   let r ← distance (← j.getObjVal? "candidate")
   let accepted := decide (pre g s t)
+  if let .ok rawCertificate := j.getObjVal? "certificate" then
+    let p ← (← (← rawCertificate.getObjVal? "path").getArr?).toList.mapM natural
+    return verdict id accepted (if accepted then some (decide (supplied g s t (r.getD 0) p)) else none)
   pure (verdict id accepted (if accepted then some (decide (post g s t r)) else none))
 
 end DiffTest

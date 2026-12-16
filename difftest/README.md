@@ -71,8 +71,9 @@ conditional on such a failure. Multiple `--retry` arguments are allowed.
 A passed batch or unit-test item can be retried only when its recorded source
 inputs have changed. Passed smokes can be rerun at the current clean head with
 `smoke --retry smoke-lean --retry smoke-spark`, including after a rebase or a
-judge-only fix. Both current-head smokes are required by the gate, even when
-their source inputs match an earlier head. Every attempt stays in the checkpoint
+judge-only fix. Both successful clean smokes are required by the gate. An earlier
+head's smoke can be retained when its full arm-source fingerprint and resolved
+environment revision match every current batch shard. Every attempt stays in the checkpoint
 and exported evidence.
 Explicit smoke retries bypass the action cache to request a fresh execution.
 Every lost-operation retry also bypasses it, including batch judge and unit-test
@@ -88,8 +89,9 @@ measurement remain visible. An unresolved loss, other missing current-head
 measurements, and every measured deadline miss still fail the gate.
 `batch --rerun-batch` explicitly submits all fifteen judge shards at the current
 clean head and retains previous complete runs as prior evidence. The gate requires
-the full batch, both smokes and unit tests to record that same clean execution
-head. After executable changes, run the smokes and unit tests at the final code
+the full batch and unit tests to record that same clean execution head. Each
+smoke must execute at that head or record the identical-source and environment
+evidence described above. After executable changes, run the smokes and unit tests at the final code
 commit before submitting this full batch. Later results-only commits are recorded
 separately from the execution head.
 An item with case errors retains its successful records. Retrying it submits
@@ -205,6 +207,50 @@ Problems with several valid outputs add Boolean `expected_post`, rather than
 requiring equality with the single illustrative `correct` candidate. The Lean
 decision checks that oracle. Cases without the field retain the original
 equality check; binary_search's cases are unchanged.
+
+Problems may add a separate supplied-certificate mode that instantiates the
+matching part of the original Lean predicate. Existing scalar cases retain their
+original comparison. For each independent certificate conjunct, an isolated
+negative case carries a nonempty string `control_target` naming the weakening
+selected by that case in the control arm. The report lists detections by target.
+The gate requires every target to have a case accepted on Pre by all three arms,
+rejected on Post by Lean and original SPARK, and accepted by weakened SPARK.
+A detection for another target cannot satisfy this requirement. Case metadata
+such as `certificate_checks` can record each original conjunct's truth value.
+Each problem's README records dependencies between conjuncts and clauses without
+an original Lean counterpart.
+
+Adapters opt into bounded certificate smokes with `CERTIFICATE_SMOKE = True`.
+Their generated named-control probes and records carrying `smoke_probe: true`
+join the ordinary environment fixtures. `CERTIFICATE_SMOKE_START` may identify
+the first appended input index, including accepted certificates and boundary
+cases, so rejecting every supplied certificate cannot satisfy the smoke.
+These checks execute the selected fixtures alongside the mandatory acceptance,
+rejection, recovery and exception-path checks. They do not execute retained
+scalar batch populations.
+
+`python3 -m difftest.harness.certificate_units run --problem <problem> --state
+<checkpoint> --sparklib <release>` runs a separate FSF integration unit containing
+only the named control probes. It checks that every weakening accepts its
+isolated counterexample. The checkpoint retains failed and successful attempts.
+Use `--retry` to resubmit an unchanged failed check. No batch shards run in this
+command.
+
+`CERTIFICATE_THEOREMS` lists additional `DiffTest` bridge declarations for the
+same admission audit as `pre_equiv` and `post_equiv`. Keep the two existing
+`#print axioms` commands; the extra roots are checked through the structured
+audit records. Adapters importing shared source helpers list their repo-relative
+paths in `EXTRA_SOURCES`, which adds those files to source fingerprints.
+
+`python3 -m difftest.harness.manifest <problems...> --output <file>` counts the
+exact planned population, shards, arm actions and checks without running any
+judges. It verifies that every case in each committed report retains identical
+fields and reports all appended identifiers and named controls.
+
+`--baseline-results` also accepts an earlier population contained in the current
+population. Every retained case must have identical fields and an identical
+verdict in each arm. New cases are assessed separately; removing or changing an
+earlier case fails the baseline comparison.
 
 The shared Lean protocol decodes JSON and returns an ID, Boolean `pre`, and
 Boolean or null `post`. A rejected precondition has an unevaluated null

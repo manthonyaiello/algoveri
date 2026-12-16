@@ -322,6 +322,31 @@ theorem post_equiv (g : WeightedGraph) (es : List MSTEdge) (h : prim_mst_precond
     exact ⟨(spanning_equiv g es hf).mpr ht,
       fun other _ ho => hm other ((spanning_equiv g other hf).mp ho)⟩
 
+/-- Instantiate the endpoint and path clauses of a supplied witness. -/
+def supplied (r : Nat → Nat → Prop) (s t : Nat) (p : List Nat) : Prop :=
+  p.head? = some s ∧ p.getLast? = some t ∧ p ≠ [] ∧ p.IsChain r
+
+/-- Decide all stored endpoint and edge-step clauses. -/
+instance suppliedDecidable (r : Nat → Nat → Prop) [DecidableRel r]
+    (s t : Nat) (p : List Nat) : Decidable (supplied r s t p) := by
+  unfold supplied
+  infer_instance
+
+/-- Supplied graph paths preserve each original existential path clause. -/
+theorem graph_supplied_equiv (g : WeightedGraph) (s t : Nat) (p : List Nat) :
+    supplied (anyEdge g) s t p ↔
+      p.head? = some s ∧ p.getLast? = some t ∧ path_follows_graph g p := by
+  simpa only [supplied, follows, path_follows_graph, ← anyEdge_equiv] using
+    (and_congr Iff.rfl (and_congr Iff.rfl (follows_equiv (anyEdge g) p).symm))
+
+/-- Supplied tree paths preserve the original undirected selected-edge predicate. -/
+theorem tree_supplied_equiv (es : List MSTEdge) (s t : Nat) (p : List Nat) :
+    supplied (contains es) s t p ↔
+      p.head? = some s ∧ p.getLast? = some t ∧ path_follows_edges es p := by
+  change (p.head? = some s ∧ p.getLast? = some t ∧ p ≠ [] ∧ p.IsChain (contains es)) ↔
+    (p.head? = some s ∧ p.getLast? = some t ∧ follows (contains es) p)
+  rw [follows_equiv]
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -347,6 +372,16 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let g : WeightedGraph := ⟨adj⟩
   let es ← (← (← j.getObjVal? "candidate").getArr?).toList.mapM decodeEdge
   let accepted := decide (pre g)
+  if let .ok rawCertificate := j.getObjVal? "certificate" then
+    let p ← (← (← rawCertificate.getObjVal? "path").getArr?).toList.mapM natural
+    let s ← natural (← rawCertificate.getObjVal? "start")
+    let t ← natural (← rawCertificate.getObjVal? "end")
+    let kind ← (← rawCertificate.getObjVal? "kind").getStr?
+    let domain := accepted && decide (s < g.size ∧ t < g.size) &&
+      (kind == "graph" || decide (spanning g es))
+    let checked := if kind == "graph" then decide (supplied (anyEdge g) s t p)
+                   else decide (supplied (contains es) s t p)
+    return verdict id domain (if domain then some checked else none)
   pure (verdict id accepted (if accepted then some (decide (post g es)) else none))
 
 end DiffTest

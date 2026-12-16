@@ -37,6 +37,11 @@ def provenance():
 def sources(problem, arm):
     """Fingerprint inputs that can affect an arm without invalidating reporting-only edits."""
     paths = [ROOT / "difftest/harness/worker.py", ROOT / "difftest/problems" / problem / "generator.py"]
+    for extra in getattr(adapter(problem, ROOT), "EXTRA_SOURCES", ()):
+        path = Path(extra)
+        if path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] != "difftest":
+            raise ValueError("extra source must be a difftest-relative path")
+        paths.append(ROOT / path)
     if arm == "lean":
         paths += [ROOT / "difftest/lean_baseline/check.py",
                   ROOT / "difftest/harness/axiom_audit.lean",
@@ -56,6 +61,8 @@ def sources(problem, arm):
                   ROOT / "difftest/harness/run.py", ROOT / "difftest/harness/axiom_audit.lean",
                   *sorted((ROOT / "difftest/harness").glob("test_*.py")),
                   *sorted((ROOT / "difftest/harness/fixtures").glob("*.ada"))]
+        paths += [path for name in ("manifest.py", "certificate_units.py")
+                  if (path := ROOT / "difftest/harness" / name).is_file()]
     return {str(path.relative_to(ROOT)): digest(path.read_bytes()) for path in paths}
 
 
@@ -355,7 +362,21 @@ def compare(cases, arms):
     caught = any(record["lean"]["pre"] and record["control"]["pre"]
                  and record["lean"]["post"] is False and record["control"]["post"] is True
                  for record in controls)
+    targeted = {}
+    for case in cases:
+        target = case.get("control_target")
+        if target is None:
+            continue
+        if not isinstance(target, str) or not target:
+            raise ValueError("control_target must be a nonempty string")
+        records = {arm: indexed[arm][case["id"]] for arm in indexed}
+        detected = all(records[arm].get("pre") is True for arm in records) and (
+            records["lean"].get("post") is False
+            and records["spark"].get("post") is False
+            and records["control"].get("post") is True)
+        targeted.setdefault(target, []).extend([case["id"]] if detected else [])
     return {"disagreements": disagreements, "control_disagreements": controls,
+            **({"targeted_controls": targeted} if targeted else {}),
             "machine_bounds": bounds, "control_caught": caught, "case_errors": errors,
             "representable_inputs_tested": len(tested_inputs),
             "representable_inputs_rejected_by_spark_pre": len(rejected_inputs),
@@ -386,6 +407,9 @@ def gate_record(cases, evidence, summary):
     problems = []
     if not summary["control_caught"]:
         problems.append("seeded control was not caught")
+    for target, detections in summary.get("targeted_controls", {}).items():
+        if not detections:
+            problems.append("seeded certificate control was not caught: " + target)
     if summary["case_errors"]:
         problems.append("population has case errors")
     if len(batch) != len(keys) or len(heads) != 1 or not heads[0]:
@@ -427,9 +451,30 @@ def gate_record(cases, evidence, summary):
         ):
             problems.append("undocumented nonstandard deadline: " + record["item"])
     checks = keys + ["smoke-lean", "smoke-spark", "tests"]
+    retained_smokes = []
     for key in checks:
         record = latest.get(key, {}).get("result", {})
-        if record.get("status") != "pass" or record.get("clean_worktree") is not True or record.get("head_sha") != head:
+        same_execution = record.get("head_sha") == head
+        if key.startswith("smoke-") and not same_execution and head:
+            arm = key.removeprefix("smoke-")
+            inputs = latest.get(key, {}).get("sources")
+            arm_items = [latest.get(name, {}) for name in keys if name.startswith(arm + "-")]
+            wall = record.get("action_wall_seconds")
+            same_execution = (isinstance(wall, (int, float)) and 0 <= wall <= 300
+                and record.get("action_deadline_seconds") == 300
+                and bool(inputs) and bool(arm_items) and all(
+                item.get("sources") == inputs
+                and item.get("result", {}).get("head_sha") == head
+                and record.get("environment") is not None
+                and item.get("result", {}).get("environment") == record.get("environment")
+                and record.get("revision") is not None
+                and item.get("result", {}).get("revision") == record.get("revision")
+                for item in arm_items))
+            if same_execution and record.get("status") == "pass" and record.get("clean_worktree") is True:
+                retained_smokes.append({"item": key, "execution_head": record.get("head_sha"),
+                                        "batch_head": head, "identical_sources": inputs,
+                                        "environment": record["environment"], "revision": record["revision"]})
+        if record.get("status") != "pass" or record.get("clean_worktree") is not True or not same_execution:
             problems.append("missing successful clean-head check: " + key)
         if key.startswith("smoke-") and (record.get("non_contract_exception_check") or {}).get("passed") is not True:
             problems.append("missing executed exception-path check: " + key)
@@ -461,6 +506,7 @@ def gate_record(cases, evidence, summary):
     return {"passed": not problems, "head_sha": head, "clean_worktree": bool(batch) and
             all(record.get("clean_worktree") is True for record in batch),
             "environments": environments, "shards": deadlines, "failures": problems, "smokes": smokes,
+            **({"retained_smokes": retained_smokes} if retained_smokes else {}),
             "attempt_deadlines": attempt_deadlines, "current_deadline_misses": current_misses,
             "historical_deadline_misses": historical_misses,
             "unknown_attempt_deadlines": [record for record in attempt_deadlines if not record["measurement_known"]]}
@@ -505,14 +551,19 @@ def compare_runs(cases, arms, evidence, current_head):
 
 def compare_baseline(cases, arms, baseline, current_head):
     """Compare all current verdicts with a retained committed population and verdict set."""
-    if baseline["cases"] != cases or set(baseline["verdicts"]) != set(arms):
+    current_cases = {case["id"]: case for case in cases}
+    if (any(current_cases.get(case["id"]) != case for case in baseline["cases"])
+            or set(baseline["verdicts"]) != set(arms)):
         raise ValueError("baseline population or arms differ")
+    baseline_ids = {case["id"] for case in baseline["cases"]}
+    retained = {arm: [record for record in records if record["id"] in baseline_ids]
+                for arm, records in arms.items()}
     evidence = [{"arm": arm, "shard": 0, "smoke": False,
                  "result": {"status": "pass", "head_sha": baseline["head_sha"], "verdicts": records}}
                 for arm, records in baseline["verdicts"].items()]
     for records in baseline["verdicts"].values():
-        verify_ids(cases, records)
-    comparisons = compare_runs(cases, arms, evidence, current_head)
+        verify_ids(baseline["cases"], records)
+    comparisons = compare_runs(baseline["cases"], retained, evidence, current_head)
     if len(comparisons) != 1:
         raise ValueError("baseline must precede the execution head")
     return {**comparisons[0], "committed_baseline_sha256": baseline["sha256"]}
@@ -533,6 +584,15 @@ def toolchain_lines(evidence):
             lines.add(f"SPARK: {result['toolchain']}; SPARKlib {result.get('sparklib_version', 'unrecorded')}; "
                       f"`{flags}`; resolved `{environment}`.")
     return sorted(lines) or ["Tool versions and compile flags are unrecorded in the supplied evidence."]
+
+
+def timing_description(output):
+    """Keep historical report replay stable while using public prose for newly exported evidence."""
+    if output.get("report_style") == "public":
+        return "Each action and orchestration step records wall seconds in results.json. "
+    return ("Each action and orchestration step records wall seconds in results.json; "
+            f"steps over ten seconds have `tick-{output['tick']}:gate` ledger rows, "
+            "with the item name in the size field. ")
 
 
 def tree_observations(cases, arms):
@@ -564,7 +624,7 @@ def report(args):
         cases = list(adapter(state["problem"]).generate(state["seed"]))
         arms = {arm: [] for arm in ("lean", "spark", "control")}
         evidence = []
-        data = {"retained_evidence": [],
+        data = {"retained_evidence": [], "report_style": "public",
                 "problem_description": getattr(adapter(state["problem"]), "DESCRIPTION", {})}
         jobs = state["jobs"]
     for key, attempts in jobs.items():
@@ -675,16 +735,29 @@ def report(args):
                      f"{result.get('head_sha')} | {result.get('clean_worktree')} | "
                      f"{result.get('environment')}@{result.get('revision')} | "
                      f"{result.get('action_wall_seconds')} |")
+    if gate.get("retained_smokes"):
+        lines += ["", "## Retained smoke inputs", "",
+                  "These clean smoke executions have the same complete arm-source fingerprints "
+                  "and resolved environment revisions as every corresponding batch shard. "
+                  "Their recorded execution heads are retained.", "",
+                  "| Smoke | Execution head | Batch head | Environment |", "|---|---|---|---|"]
+        for item in gate["retained_smokes"]:
+            lines.append(f"| {item['item']} | {item['execution_head']} | {item['batch_head']} | "
+                         f"{item['environment']}@{item['revision']} |")
     lines += ["", "## Disagreements", ""]
     for record in summary["disagreements"]:
         lines.append("- `" + json.dumps(record, sort_keys=True) + "`")
     if not summary["disagreements"]:
         lines.append("The recorded cases have no original-spec disagreement.")
+    if summary.get("targeted_controls"):
+        lines += ["", "## Certificate controls", "", "| Weakened conjunct | Detecting cases |",
+                  "|---|---|"]
+        for target, detections in summary["targeted_controls"].items():
+            lines.append(f"| {target} | {', '.join(detections) or 'UNCAUGHT'} |")
     first = next(iter(summary["control_disagreements"]), None)
     lines += ["", "## Seeded control example", "", "```json", json.dumps(first, indent=2), "```",
               "", "## Timing and scope", "",
-              "Each action and orchestration step records wall seconds in results.json; "
-              f"steps over ten seconds have `tick-{output['tick']}:gate` ledger rows, with the item name in the size field. "
+              timing_description(output) +
               "The smoke evidence below lists the recorded contract decisions and error controls. "
               "The [earlier Lean baseline](../../lean_baseline/results.md) is a separate run. "
               "Finite test cases establish the reported observations, rather than universal equivalence of the two languages."]

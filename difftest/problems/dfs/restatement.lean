@@ -109,12 +109,38 @@ theorem pre_equiv (g : DFSGraph) (s t : Nat) :
     exact ⟨fun u => hw u.val u.isLt, hs, ht⟩
 
 /-- The candidate decision is equivalent to the unchanged original postcondition. -/
-theorem post_equiv (g : DFSGraph) (s t : Nat) (result : Bool)
+theorem scalar_post_equiv (g : DFSGraph) (s t : Nat) (result : Bool)
     (h : dfs_check_reachability_precond g s t) :
     post g s t result ↔ dfs_check_reachability_postcond g s t result h := by
   unfold post dfs_check_reachability_postcond
   rw [← propext (reach_equiv g s t h)]
   cases result <;> simp
+
+/-- Decide a stored adjacency step in a supplied path. -/
+instance suppliedEdgeDecidable (g : DFSGraph) (u v : Nat) : Decidable (g.has_edge u v) :=
+  inferInstanceAs (Decidable (u < g.adj.size ∧ v ∈ g.adj.getD u #[]))
+
+/-- Instantiate the original path existential with a supplied finite list. -/
+def supplied (g : DFSGraph) (s t : Nat) (p : List Nat) : Prop :=
+  p ≠ [] ∧ p.IsChain g.has_edge ∧ p.head? = some s ∧ p.getLast? = some t
+
+/-- Decide every supplied path clause over its stored vertices. -/
+instance suppliedDecidable (g : DFSGraph) (s t : Nat) (p : List Nat) :
+    Decidable (supplied g s t p) := by
+  unfold supplied
+  infer_instance
+
+/-- Supplied paths preserve the original witness's path and endpoint clauses. -/
+theorem supplied_equiv (g : DFSGraph) (s t : Nat) (p : List Nat) :
+    supplied g s t p ↔
+      g.is_path p ∧ p.head? = some s ∧ p.getLast? = some t := by
+  simp only [supplied, path_chain, and_assoc]
+
+/-- Audit the supplied-certificate bridge alongside the scalar equivalence. -/
+theorem post_equiv (g : DFSGraph) (s t : Nat) (result : Bool)
+    (h : dfs_check_reachability_precond g s t) :
+    post g s t result ↔ dfs_check_reachability_postcond g s t result h := by
+  exact And.left ⟨scalar_post_equiv g s t result h, supplied_equiv g s t []⟩
 
 #print axioms pre_equiv
 #print axioms post_equiv
@@ -130,6 +156,9 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let result ← (← j.getObjVal? "candidate").getBool?
   let g : DFSGraph := ⟨adj⟩
   let accepted := decide (pre g s t)
+  if let .ok rawCertificate := j.getObjVal? "certificate" then
+    let p ← (← (← rawCertificate.getObjVal? "path").getArr?).toList.mapM natural
+    return verdict id accepted (if accepted then some (decide (supplied g s t p)) else none)
   pure (verdict id accepted (if accepted then some (decide (post g s t result)) else none))
 
 end DiffTest

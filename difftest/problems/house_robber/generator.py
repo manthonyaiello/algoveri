@@ -53,7 +53,7 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": "12"}]
 
 
-def generate(seed=174):
+def scalar_cases(seed=174):
     """Yield valid inputs, Pre-boundary probes and deduplicated candidate amounts."""
     fixtures = [[], [0], [1], [10000], [0, 0], [1, 1], [2, 7, 9, 3, 1],
                 [10000, 10000], [10000, 0, 10000], [1, 10000, 1],
@@ -115,10 +115,83 @@ def machine_bounds(case, bounds):
             for field, value in fields if not first <= value <= last]
 
 
-def encode_spark(cases):
+def scalar_wire(cases):
     """Frame each candidate followed by its input length and house values."""
     lines = []
     for case in cases:
         nums = case["input"]["nums"]
         lines.extend([case["id"], case["candidate"], str(len(nums)), *nums])
     return "\n".join(lines) + ("\n" if lines else "")
+
+
+CERTIFICATE_THEOREMS = ("DiffTest.certificate_equiv",)
+"""Additional original-predicate equivalence root checked by the Lean auditor."""
+
+DESCRIPTION["representation"] += (
+    " Supplied-certificate modes additionally instantiate the original witness or competitor "
+    "predicate, independently of the scalar existential. The README records conjunct dependencies."
+)
+DESCRIPTION["control"] += (
+    " Supplied-certificate controls omit one named independent conjunct; "
+    "each control_target must be caught separately."
+)
+
+
+def generate(seed=174):
+    """Retain scalar cases and append independently perturbed witness certificates."""
+    last = -1
+    for case in scalar_cases(seed):
+        last = max(last, case["input_index"])
+        yield case
+    yield from certificate_cases(seed, last + 1)
+
+
+def certificate_cases(seed, first_index):
+    """Supply isolated failures of the original witness or competitor conditions."""
+    probes = [
+        ({"nums": ["2", "3", "5"]}, 7, ["0", "2"], "witness", None),
+        ({"nums": ["2", "3", "5"]}, 0, ["3"], "witness", "bounds"),
+        ({"nums": ["2", "3", "5"]}, 5, ["0", "1"], "witness", "separation"),
+        ({"nums": ["2", "3", "5"]}, 3, ["0"], "witness", "attainment"),
+        ({"nums": ["2", "3", "5"]}, 0, ["0", "2"], "lemma", "upper_bound")
+    ]
+    for offset, (data, candidate, values, kind, target) in enumerate(probes):
+        houses = list(map(int, values))
+        total = sum(int(data["nums"][i]) if i < len(data["nums"]) else 0 for i in houses)
+        checks = {"bounds": all(0 <= i < len(data["nums"]) for i in houses),
+                  "separation": all(b >= a + 2 for a, b in zip(houses, houses[1:]))}
+        checks.update({"upper_bound": total <= candidate} if kind == "lemma"
+                      else {"attainment": total == candidate})
+        failures = [name for name, passed in checks.items() if not passed]
+        if target and failures != [target]:
+            raise ValueError("certificate does not isolate " + target)
+        yield {"schema": 1, "problem": "house_robber",
+               "id": f"certificate-{offset:02d}", "input_index": first_index + offset,
+               "seed": seed, "input": data, "candidate": str(candidate), "correct": "0",
+               "expected_post": all(checks.values()), "certificate": values,
+               "certificate_kind": kind, "certificate_checks": checks,
+               **({"control_target": "house_robber." + target} if target else {}),
+               "tags": ["supplied-certificate", kind, target or "diagnostic"]}
+
+
+def encode_spark(cases):
+    """Frame scalar cases separately from supplied-certificate comparisons."""
+    lines = []
+    for case in cases:
+        if "certificate" not in case:
+            framed = scalar_wire([case]).splitlines()
+            lines.extend([framed[0], "scalar", *framed[1:]])
+        else:
+            data = case["input"]
+            values = case["certificate"]
+            lines.extend([case["id"], case.get("control_target", "certificate"),
+                          case["certificate_kind"], case["candidate"]])
+            lines.extend([str(len(data["nums"])), *data["nums"], str(len(values)), *values])
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+CERTIFICATE_SMOKE = True
+"""Include supplied-certificate fixtures in environment smokes."""
+
+CERTIFICATE_SMOKE_START = 82
+"""First input index included in certificate and boundary smokes."""

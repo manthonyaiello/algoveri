@@ -85,7 +85,7 @@ def smoke_cases():
             {"id": "smoke-ambient", "input": valid, "candidate": correct}]
 
 
-def generate(seed=231):
+def scalar_cases(seed=231):
     """Generate small graph partitions and an inclusive size-boundary precondition probe."""
     fixtures = [[], [[]], [[0]], [[], []], [[1], [0]], [[1], []],
                 [[1], [2], [0]], [[1], [0, 2], [3], [2]],
@@ -139,7 +139,7 @@ def generate(seed=231):
            "tags": ["fixture", "size-1000", "missing-coverage"]}
 
 
-def machine_bounds(case, bounds):
+def scalar_bounds(case, bounds):
     """List vertex and container-length exclusions using the compiler's scalar limits."""
     fields = []
     for name, rows in [("input.adj", case["input"]["adj"]), ("candidate", case["candidate"])]:
@@ -160,7 +160,7 @@ def matrix_wire(rows):
     return result
 
 
-def encode_spark(cases):
+def scalar_wire(cases):
     """Supply canonical paths for component candidates with potential path obligations.
 
     Empty candidates on nonempty graphs fail coverage before ghost path calls, so
@@ -174,3 +174,68 @@ def encode_spark(cases):
         lines.extend([case["id"], *matrix_wire(adj), *matrix_wire(case["candidate"]),
                       *matrix_wire(table)])
     return "\n".join(lines) + ("\n" if lines else "")
+
+
+from difftest.harness.path_certificates import certificate_cases, path_bounds, path_checks
+
+EXTRA_SOURCES = ("difftest/harness/path_certificates.py",)
+"""Shared path-clause generation and bound checks."""
+CERTIFICATE_THEOREMS = ("DiffTest.supplied_equiv", "DiffTest.supplied_return_equiv")
+"""Audited bridges for internal witnesses and maximality return paths."""
+
+DESCRIPTION["representation"] = "Scalar cases: " + DESCRIPTION["representation"] + (
+    " Separate internal-path and maximality-return modes compare supplied paths "
+    "with the matching original Lean clauses, preserving their endpoints.")
+DESCRIPTION["control"] += (
+    " Supplied internal paths weaken one endpoint or step clause. Supplied "
+    "return-path controls weaken only the prohibition of valid return steps.")
+
+
+def generate(seed=231):
+    """Retain component-result cases and append isolated certificate challenges."""
+    cases = list(scalar_cases(seed))
+    yield from cases
+    first = max(case["input_index"] for case in cases) + 1
+    adj = [[0, 1], [1, 2], [2, 0]]
+    data = {"adj": [[str(v) for v in row] for row in adj]}
+    probes = []
+    for path, target in [([0, 1, 2], None), ([1, 1, 2], "start"),
+                         ([0, 1, 1], "end"), ([0, 2], "steps")]:
+        probes.append({"input": data, "candidate": [["0", "1", "2"]], "path": path,
+                       "target": target, "checks": path_checks(adj, path, 0, 2),
+                       "fields": {"kind": "internal", "start": "0", "end": "2"}})
+    adj = [[1], [0]]
+    for path, target in [([1, 1, 0], None), ([1, 0], "return")]:
+        checks = {"nonempty": bool(path), "start": path[0] == 1, "end": path[-1] == 0,
+                  "return": not path_checks(adj, path)["steps"]}
+        probes.append({"input": {"adj": [["1"], ["0"]]},
+                       "candidate": [["0"], ["1"]], "path": path, "target": target,
+                       "kind": "maximal", "checks": checks,
+                       "fields": {"kind": "maximal", "start": "0", "end": "1"}})
+    yield from certificate_cases("scc_tarjan", seed, first, probes)
+
+
+def machine_bounds(case, bounds):
+    """Check component data and every independently supplied path vertex."""
+    return scalar_bounds(case, bounds) + path_bounds(case, bounds, "Usize")
+
+
+def encode_spark(cases):
+    """Append one supplied path and its endpoints after the retained route table."""
+    output = []
+    for case in cases:
+        certificate = case.get("certificate")
+        lines = scalar_wire([case]).splitlines()
+        lines[1:1] = ([certificate["target"], certificate["kind"]] if certificate
+                      else ["scalar", "scalar"])
+        path = certificate["path"] if certificate else []
+        lines.extend([certificate["start"] if certificate else "0",
+                      certificate["end"] if certificate else "0", str(len(path)), *path])
+        output.append("\n".join(lines) + "\n")
+    return "".join(output)
+
+CERTIFICATE_SMOKE = True
+"""Include isolated certificate probes in approved environment smokes."""
+
+CERTIFICATE_SMOKE_START = 81
+"""First input index included in certificate and boundary smokes."""

@@ -1,5 +1,7 @@
 with Prim;
 package Candidate_State is
+   Path : Prim.Paths.Sequence;
+   --  Independently supplied witness vertices.
    Candidate : Prim.Trees.Vector;
    --  Candidate returned by every contract invocation for this case.
 end Candidate_State;
@@ -18,19 +20,19 @@ package body Prim is
    function Witness_Graph_Path
      (Graph : Weighted_Graph; U, V : Usize) return Paths.Sequence is
    begin
-      raise Program_Error;
-      return Paths.Empty_Sequence;
+      Judge_IO.Entered := True;
+      return Candidate_State.Path;
    end Witness_Graph_Path;
-   --  Provide the package's graph-path declaration with an exception body.
+   --  Return the supplied vertices through the original graph-path contract.
 
    function Witness_Tree_Path
      (Graph : Weighted_Graph; Tree : Trees.Vector; U, V : Usize)
       return Paths.Sequence is
    begin
-      raise Program_Error;
-      return Paths.Empty_Sequence;
+      Judge_IO.Entered := True;
+      return Candidate_State.Path;
    end Witness_Tree_Path;
-   --  Provide the package's tree-path declaration with an exception body.
+   --  Return the supplied vertices through the original tree-path contract.
 
    procedure Lemma_Minimum (Graph : Weighted_Graph; Other : Trees.Vector) is
    begin
@@ -45,7 +47,9 @@ with Ada.Text_IO;
 with Candidate_State;
 with Judge_IO;
 with Prim; use Prim;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
+   use type Usize;
    function Read_Graph return Weighted_Graph;
    --  Read row counts and each stored neighbor in order.
 
@@ -151,6 +155,45 @@ procedure Judge is
       return Candidate_State.Candidate;
    end Weak;
 
+   function Read_Path return Paths.Sequence is
+      Length : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+      --  Number of independently supplied vertex occurrences.
+      Result : Paths.Sequence := Paths.Empty_Sequence;
+      --  Sequence assembled in supplied order.
+   begin
+      for I in 1 .. Length loop
+         Result := Paths.Add (Result, Usize'Value (Ada.Text_IO.Get_Line));
+      end loop;
+      return Result;
+   end Read_Path;
+   --  Decode a length-prefixed supplied path.
+
+   procedure Check_Certificate (G : Weighted_Graph; S, T : Usize; Tree : Boolean; Omit : String)
+     with Ghost,
+       Pre => Well_Formed (G) and then Size (G) > 0 and then Weights_Bounded (G)
+         and then Graph_Is_Connected (G) and then S < Usize (Size (G))
+         and then T < Usize (Size (G))
+         and then (not Tree or else Is_Spanning_Tree (G, Candidate_State.Candidate)),
+       Post => Paths.Length (Candidate_State.Path) > 0
+         and then (Omit = "start" or else Paths.Get (Candidate_State.Path, 1) = S)
+         and then (Omit = "end" or else Paths.Get
+           (Candidate_State.Path, Paths.Last (Candidate_State.Path)) = T)
+         and then (Omit = "steps" or else
+           (if Tree then Path_Follows_Edges (Candidate_State.Candidate, Candidate_State.Path)
+            else Path_Follows_Graph (G, Candidate_State.Path)));
+   --  Retain the original witness domain and all but one path conjunct.
+   --  @param G Original weighted adjacency graph.
+   --  @param S Required first vertex.
+   --  @param T Required final vertex.
+   --  @param Tree True selects undirected tree-edge steps.
+   --  @param Omit Single independently weakened path conjunct.
+
+   procedure Check_Certificate (G : Weighted_Graph; S, T : Usize; Tree : Boolean; Omit : String) is
+   begin
+      Judge_IO.Entered := True;
+   end Check_Certificate;
+   --  Execute the weakened supplied-path postcondition.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Whether to invoke the weakened contract.
@@ -163,18 +206,39 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or omitted certificate conjunct.
+         Kind : constant String := Ada.Text_IO.Get_Line;
+         --  Graph-path or tree-path comparison.
       begin
          Judge_IO.Entered := False;
          begin
             declare
                G : constant Weighted_Graph := Read_Graph;
                --  Graph passed to the original input contract.
+               Certificate : Paths.Sequence with Ghost;
+               --  Supplied witness returned through its original contract.
                Result : Trees.Vector;
                --  Candidate observed through the tested function.
             begin
                Candidate_State.Candidate := Read_Tree;
+               declare
+                  S : constant Usize := Usize'Value (Ada.Text_IO.Get_Line);
+                  --  Required source vertex of the supplied path.
+                  T : constant Usize := Usize'Value (Ada.Text_IO.Get_Line);
+                  --  Required destination vertex of the supplied path.
                begin
-                  if Control then
+                  Candidate_State.Path := Read_Path;
+               begin
+                  if Mode /= "scalar" then
+                     if Control then
+                        Check_Certificate (G, S, T, Kind = "tree", Mode);
+                     elsif Kind = "graph" then
+                        Certificate := Witness_Graph_Path (G, S, T);
+                     else
+                        Certificate := Witness_Tree_Path (G, Candidate_State.Candidate, S, T);
+                     end if;
+                  elsif Control then
                      Result := Weak (G);
                   else
                      Result := Prim_MST (G);
@@ -185,6 +249,7 @@ begin
                   when E : others =>
                      Ada.Text_IO.Put_Line ("VERDICT " & Id & " "
                        & Judge_IO.Failure (E, (if Control then "judge.adb" else "prim.ads")));
+               end;
                end;
             end;
          exception

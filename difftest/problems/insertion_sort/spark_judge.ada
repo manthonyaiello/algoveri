@@ -1,6 +1,10 @@
 with Insertion_Sort;
 package Candidate_State is
    --  Share the candidate vector with the contract bodies.
+   Supplied : Boolean := False;
+   --  Whether the case provides a positional certificate.
+   Certificate : Insertion_Sort.Permutations.Sequence;
+   --  Supplied source positions for the original permutation contract.
    Candidate : Insertion_Sort.Vectors.Vector;
    --  Candidate returned by Sort and checked by the certificate contract.
 end Candidate_State;
@@ -23,6 +27,9 @@ package body Insertion_Sort is
       Match : Natural;
       --  Unused matching position, or zero when the candidate has an extra value.
    begin
+      if Candidate_State.Supplied then
+         return Candidate_State.Certificate;
+      end if;
       for I in 1 .. Vectors.Last_Index (Candidate_State.Candidate) loop
          Match := 0;
          for J in 1 .. Vectors.Last_Index (V) loop
@@ -44,10 +51,13 @@ end Insertion_Sort;
 with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Text_IO;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Insertion_Sort; use Insertion_Sort;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type I32;
+
    function Read_Vector return Vectors.Vector;
    --  Read a length-prefixed list into one-based vector storage.
 
@@ -74,6 +84,36 @@ procedure Judge is
       return Candidate_State.Candidate;
    end Weak;
 
+   function Weak_Positions (V : Vectors.Vector; Omit : String) return Vectors.Vector
+     with Post => Is_Sorted (Weak_Positions'Result)
+       and then Vectors.Last_Index (Weak_Positions'Result) = Vectors.Last_Index (V)
+       and then Permutations.Length (Candidate_State.Certificate)
+         = To_Big_Integer (Vectors.Last_Index (V))
+       and then (for all I in 1 .. Vectors.Last_Index (V) =>
+         Permutations.Get (Candidate_State.Certificate, To_Big_Integer (I)) >= 1
+         and then Permutations.Get (Candidate_State.Certificate, To_Big_Integer (I))
+           < To_Big_Integer (Vectors.Last_Index (V)) + 1)
+       and then (Omit = "insertion_sort.distinctness" or else
+         (for all I in 1 .. Vectors.Last_Index (V) =>
+           (for all J in I .. Vectors.Last_Index (V) =>
+             (if I < J then Permutations.Get (Candidate_State.Certificate, To_Big_Integer (I))
+               /= Permutations.Get (Candidate_State.Certificate, To_Big_Integer (J))))))
+       and then (Omit = "insertion_sort.element_match" or else
+         (for all I in 1 .. Vectors.Last_Index (V) =>
+           Vectors.Element (Weak_Positions'Result, I) = Vectors.Element (V,
+             To_Integer (Permutations.Get (Candidate_State.Certificate, To_Big_Integer (I))) )));
+   --  Retain ordering, length and every positional clause except the named target.
+   --  @param V Original values whose multiplicities are preserved.
+   --  @param Omit Positional conjunct selected for the control.
+   --  @return The supplied candidate vector.
+
+   function Weak_Positions (V : Vectors.Vector; Omit : String) return Vectors.Vector is
+   begin
+      Judge_IO.Entered := True;
+      return Candidate_State.Candidate;
+   end Weak_Positions;
+   --  Return the candidate through the single-conjunct weakening.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Whether this invocation checks the weakened contract.
@@ -89,6 +129,8 @@ begin
          Judge_IO.Entered := False;
          begin
             declare
+               Mode : constant String := Ada.Text_IO.Get_Line;
+               --  Scalar comparison or named positional control.
                V : constant Vectors.Vector := Read_Vector;
                --  Original input vector.
                Result : Vectors.Vector;
@@ -97,8 +139,17 @@ begin
                --  Certificate whose original postcondition checks permutation.
             begin
                Candidate_State.Candidate := Read_Vector;
+               Candidate_State.Supplied := Mode /= "scalar";
+               if Candidate_State.Supplied then
+                  for I in 1 .. Vectors.Last_Index (Candidate_State.Candidate) loop
+                     Candidate_State.Certificate := Permutations.Add
+                       (Candidate_State.Certificate, From_String (Ada.Text_IO.Get_Line));
+                  end loop;
+               end if;
                begin
-                  if Control then
+                  if Control and then Mode /= "scalar" then
+                     Result := Weak_Positions (V, Mode);
+                  elsif Control then
                      Result := Weak (V);
                   else
                      Result := Sort (V);

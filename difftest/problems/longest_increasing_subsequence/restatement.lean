@@ -67,6 +67,20 @@ theorem post_equiv (seq : List Int) (result : Nat)
     exact ⟨fun s _ hs => upper s ((valid_equiv seq s).mp hs),
       ⟨sub, valid_enumerated seq sub hf, hf, heq⟩⟩
 
+/-- Decide the original predicate for a supplied witness or competitor. -/
+def certificate (seq : List Int) (result : Nat) (sub : List Nat) (competitor : Bool) : Prop :=
+  valid seq sub ∧ (if competitor then sub.length ≤ result else sub.length = result)
+
+/-- Supplied finite certificates have executable decisions. -/
+instance certificateDecidable (seq : List Int) (result : Nat) (sub : List Nat) (competitor : Bool) : Decidable (certificate seq result sub competitor) := by
+  unfold certificate
+  infer_instance
+
+/-- The supplied certificate instantiates the original quantified body. -/
+theorem certificate_equiv (seq : List Int) (result : Nat) (sub : List Nat) (competitor : Bool) :
+    certificate seq result sub competitor ↔ is_valid_is seq sub ∧ (if competitor then sub.length ≤ result else sub.length = result) := by
+  exact and_congr (valid_equiv seq sub) Iff.rfl
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -77,7 +91,13 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let elements ← (← input.getObjVal? "seq").getArr?
   let seq ← elements.toList.mapM integer
   let result ← natural (← j.getObjVal? "candidate")
-  pure (verdict id (decide (pre seq)) (some (decide (post seq result))))
+  let checked ← match j.getObjVal? "certificate" with
+    | .error _ => pure (decide (post seq result))
+    | .ok supplied => do
+      let sub ← (← supplied.getArr?).toList.mapM natural
+      let kind ← (← j.getObjVal? "certificate_kind").getStr?
+      pure (decide (certificate seq result sub (kind == "lemma")))
+  pure (verdict id (decide (pre seq)) (some checked))
 
 end DiffTest
 

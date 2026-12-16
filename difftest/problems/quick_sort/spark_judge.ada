@@ -33,6 +33,8 @@ with Candidate_State;
 with Judge_IO;
 with SPARK.Big_Integers; use SPARK.Big_Integers;
 procedure Judge is
+   use type Int32;
+
    function Read_Vector return Vectors.Vector;
    --  Decode a length-prefixed vector of signed machine integers.
 
@@ -59,6 +61,36 @@ procedure Judge is
       return Candidate_State.Candidate;
    end Weak;
 
+   function Weak_Positions (V : Vectors.Vector; Omit : String) return Vectors.Vector
+     with Post => Is_Sorted (Weak_Positions'Result)
+       and then Vectors.Last_Index (Weak_Positions'Result) = Vectors.Last_Index (V)
+       and then Permutations.Length (Candidate_State.Certificate)
+         = To_Big_Integer (Vectors.Last_Index (V))
+       and then (for all I in 1 .. Vectors.Last_Index (V) =>
+         Permutations.Get (Candidate_State.Certificate, To_Big_Integer (I)) >= 0
+         and then Permutations.Get (Candidate_State.Certificate, To_Big_Integer (I))
+           < To_Big_Integer (Vectors.Last_Index (V)) + 0)
+       and then (Omit = "quick_sort.distinctness" or else
+         (for all I in 1 .. Vectors.Last_Index (V) =>
+           (for all J in I .. Vectors.Last_Index (V) =>
+             (if I < J then Permutations.Get (Candidate_State.Certificate, To_Big_Integer (I))
+               /= Permutations.Get (Candidate_State.Certificate, To_Big_Integer (J))))))
+       and then (Omit = "quick_sort.element_match" or else
+         (for all I in 1 .. Vectors.Last_Index (V) =>
+           Vectors.Element (Weak_Positions'Result, I) = Vectors.Element (V,
+             To_Integer (Permutations.Get (Candidate_State.Certificate, To_Big_Integer (I))) + 1)));
+   --  Retain ordering, length and every positional clause except the named target.
+   --  @param V Original values whose multiplicities are preserved.
+   --  @param Omit Positional conjunct selected for the control.
+   --  @return The supplied candidate vector.
+
+   function Weak_Positions (V : Vectors.Vector; Omit : String) return Vectors.Vector is
+   begin
+      Judge_IO.Entered := True;
+      return Candidate_State.Candidate;
+   end Weak_Positions;
+   --  Return the candidate through the single-conjunct weakening.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Whether this action judges the weakened contract.
@@ -73,6 +105,8 @@ begin
          Judge_IO.Entered := False;
          begin
             declare
+               Mode : constant String := Ada.Text_IO.Get_Line;
+               --  Scalar comparison or named positional control.
                V : constant Vectors.Vector := Read_Vector;
                --  Original input values.
             begin
@@ -83,7 +117,8 @@ begin
                end loop;
                begin
                   declare
-                     Result : constant Vectors.Vector := (if Control then Weak (V) else Sort (V));
+                     Result : constant Vectors.Vector := (if Control and then Mode /= "scalar" then Weak_Positions (V, Mode)
+                        elsif Control then Weak (V) else Sort (V));
                      --  Candidate assessed by the sorting contract.
                   begin
                      if not Control then

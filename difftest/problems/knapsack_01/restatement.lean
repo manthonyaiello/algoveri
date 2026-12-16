@@ -97,6 +97,22 @@ theorem post_equiv (ws vs : List Nat) (capacity result : Nat)
     · exact ⟨(total_weight s ws, total_value s vs),
         (outcomes_spec ws vs h _).mpr ⟨s, hs.1, rfl, rfl⟩, hs.2, hr⟩
 
+/-- Decide the original predicate for a supplied witness or competitor. -/
+def certificate (w v : List Nat) (cap result : Nat) (selected : List Bool) (competitor : Bool) : Prop :=
+  is_valid_strategy selected w cap ∧
+    (if competitor then total_value selected v ≤ result else total_value selected v = result)
+
+/-- Supplied finite certificates have executable decisions. -/
+instance certificateDecidable (w v : List Nat) (cap result : Nat) (selected : List Bool) (competitor : Bool) : Decidable (certificate w v cap result selected competitor) := by
+  unfold certificate is_valid_strategy
+  infer_instance
+
+/-- The supplied certificate instantiates the original quantified body. -/
+theorem certificate_equiv (w v : List Nat) (cap result : Nat) (selected : List Bool) (competitor : Bool) :
+    certificate w v cap result selected competitor ↔ is_valid_strategy selected w cap ∧
+      (if competitor then total_value selected v ≤ result else total_value selected v = result) := by
+  rfl
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -109,7 +125,14 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let capacity ← natural (← input.getObjVal? "capacity")
   let result ← natural (← j.getObjVal? "candidate")
   let accepted := decide (pre ws vs capacity)
-  pure (verdict id accepted (if accepted then some (decide (post ws vs capacity result)) else none))
+  if !accepted then return verdict id false none
+  let checked ← match j.getObjVal? "certificate" with
+    | .error _ => pure (decide (post ws vs capacity result))
+    | .ok supplied => do
+      let selected ← (← supplied.getArr?).toList.mapM Lean.Json.getBool?
+      let kind ← (← j.getObjVal? "certificate_kind").getStr?
+      pure (decide (certificate ws vs capacity result selected (kind == "lemma")))
+  pure (verdict id true (some checked))
 
 end DiffTest
 

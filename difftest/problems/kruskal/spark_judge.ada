@@ -77,18 +77,25 @@ procedure Judge is
    end Read_Edges;
    --  Read one length-prefixed selected-edge list.
 
-   function Weak_Path (Graph : Weighted_Graph; U, V : Usize)
+   function Weak_Path (Graph : Weighted_Graph; U, V : Usize; Omit : String)
      return Paths.Sequence
      with Ghost,
        Pre => Well_Formed (Graph) and then Size (Graph) > 0
          and then Weights_Bounded (Graph) and then Graph_Is_Connected (Graph)
          and then U < Size (Graph) and then V < Size (Graph),
        Post => Paths.Length (Weak_Path'Result) > 0
-         and then Paths.Get (Weak_Path'Result, 1) = U
-         and then Paths.Get (Weak_Path'Result, Paths.Last (Weak_Path'Result)) = V;
-   --  Retain witness endpoints and nonemptiness while weakening path validity.
+         and then (Omit = "kruskal.graph-path.start" or else Paths.Get (Weak_Path'Result, 1) = U)
+         and then (Omit = "kruskal.graph-path.end" or else
+           Paths.Get (Weak_Path'Result, Paths.Last (Weak_Path'Result)) = V)
+         and then (Omit = "kruskal.graph-path.steps" or else Path_Follows_Graph (Graph, Weak_Path'Result));
+   --  Check a directed witness while weakening one named path conjunct.
+   --  @param Graph Original directed graph.
+   --  @param U Required source vertex.
+   --  @param V Required destination vertex.
+   --  @param Omit Named endpoint or edge-step conjunct omitted by the control.
+   --  @return Supplied path certificate.
 
-   function Weak_Path (Graph : Weighted_Graph; U, V : Usize)
+   function Weak_Path (Graph : Weighted_Graph; U, V : Usize; Omit : String)
      return Paths.Sequence is
    begin
       Judge_IO.Entered := True;
@@ -96,19 +103,27 @@ procedure Judge is
    end Weak_Path;
 
    function Weak_Tree_Path
-     (Graph : Weighted_Graph; Edges : Edge_Lists.Sequence; U, V : Usize)
+     (Graph : Weighted_Graph; Edges : Edge_Lists.Sequence; U, V : Usize; Omit : String)
      return Paths.Sequence
      with Ghost,
        Pre => Well_Formed (Graph) and then Weights_Bounded (Graph)
          and then Is_Spanning_Tree (Graph, Edges)
          and then U < Size (Graph) and then V < Size (Graph),
        Post => Paths.Length (Weak_Tree_Path'Result) > 0
-         and then Paths.Get (Weak_Tree_Path'Result, 1) = U
-         and then Paths.Get (Weak_Tree_Path'Result, Paths.Last (Weak_Tree_Path'Result)) = V;
-   --  Retain the tree-witness precondition, nonemptiness and endpoints.
+         and then (Omit = "kruskal.tree-path.start" or else Paths.Get (Weak_Tree_Path'Result, 1) = U)
+         and then (Omit = "kruskal.tree-path.end" or else
+           Paths.Get (Weak_Tree_Path'Result, Paths.Last (Weak_Tree_Path'Result)) = V)
+         and then (Omit = "kruskal.tree-path.steps" or else Path_Follows_Edges (Edges, Weak_Tree_Path'Result));
+   --  Check a tree witness while weakening one named path conjunct.
+   --  @param Graph Graph whose spanning tree supplies the path edges.
+   --  @param Edges Candidate spanning tree, retaining edge orientation and weight.
+   --  @param U Required source vertex.
+   --  @param V Required destination vertex.
+   --  @param Omit Named endpoint or edge-step conjunct omitted by the control.
+   --  @return Supplied path certificate.
 
    function Weak_Tree_Path
-     (Graph : Weighted_Graph; Edges : Edge_Lists.Sequence; U, V : Usize)
+     (Graph : Weighted_Graph; Edges : Edge_Lists.Sequence; U, V : Usize; Omit : String)
      return Paths.Sequence is
    begin
       Judge_IO.Entered := True;
@@ -125,6 +140,8 @@ begin
          --  Stable case identifier.
          Mode : constant String := Ada.Text_IO.Get_Line;
          --  Main tree or a named path-witness contract.
+         Target : constant String := Ada.Text_IO.Get_Line;
+         --  Path conjunct selected for the control weakening.
          Length : constant Index'Base := Index'Base'Value (Ada.Text_IO.Get_Line);
          --  Number of adjacency rows.
          Graph : Weighted_Graph;
@@ -188,9 +205,9 @@ begin
                         end loop;
                      end;
                   elsif Control and Mode = "tree-path" then
-                     Certificate := Weak_Tree_Path (Graph, Candidate_State.Edges, U, V);
+                     Certificate := Weak_Tree_Path (Graph, Candidate_State.Edges, U, V, Target);
                   elsif Control then
-                     Certificate := Weak_Path (Graph, U, V);
+                     Certificate := Weak_Path (Graph, U, V, Target);
                   elsif Mode = "graph-path" then
                      Certificate := Witness_Graph_Path (Graph, U, V);
                   else

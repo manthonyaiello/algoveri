@@ -162,6 +162,34 @@ theorem post_equiv (g : SCCGraph) (cs : List (List Nat)) (h : find_sccs_precond 
       exact ⟨hne, hv, fun u hu v hv => hp u v hu hv⟩
     · exact fun c hcm d hdm hne => hm c d hcm hdm hne
 
+/-- Decide stored edges for independently supplied SCC path certificates. -/
+instance suppliedEdgeDecidable (g : SCCGraph) (u v : Nat) : Decidable (g.has_edge u v) :=
+  inferInstanceAs (Decidable (u < g.adj.size ∧ v ∈ g.adj.getD u #[]))
+
+/-- Instantiate the original internal-reachability witness body. -/
+def supplied (g : SCCGraph) (s t : Nat) (p : List Nat) : Prop :=
+  p ≠ [] ∧ p.IsChain g.has_edge ∧ p.head? = some s ∧ p.getLast? = some t
+
+/-- Decide all internal witness clauses over the supplied list. -/
+instance suppliedDecidable (g : SCCGraph) (s t : Nat) (p : List Nat) :
+    Decidable (supplied g s t p) := by
+  unfold supplied
+  infer_instance
+
+/-- The finite internal witness body is the original path and endpoint conjunction. -/
+theorem supplied_equiv (g : SCCGraph) (s t : Nat) (p : List Nat) :
+    supplied g s t p ↔ g.is_path p ∧ p.head? = some s ∧ p.getLast? = some t := by
+  simp only [supplied, path_chain, and_assoc]
+
+/-- Nonempty return paths retain the original maximality prohibition. -/
+theorem supplied_return_equiv (g : SCCGraph) (q : List Nat) (hn : q ≠ []) :
+    (¬ q.IsChain g.has_edge) ↔ ¬ g.is_path q := by
+  constructor
+  · intro h hp
+    exact h ((path_chain g q).mp hp).2
+  · intro h hc
+    exact h ((path_chain g q).mpr ⟨hn, hc⟩)
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -175,6 +203,14 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
     (fun row => do (← row.getArr?).toList.mapM natural)
   let g : SCCGraph := ⟨adj⟩
   let accepted := decide (pre g)
+  if let .ok rawCertificate := j.getObjVal? "certificate" then
+    let p ← (← (← rawCertificate.getObjVal? "path").getArr?).toList.mapM natural
+    let s ← natural (← rawCertificate.getObjVal? "start")
+    let t ← natural (← rawCertificate.getObjVal? "end")
+    let kind ← (← rawCertificate.getObjVal? "kind").getStr?
+    let checked := if kind == "maximal" then decide (¬ p.IsChain g.has_edge)
+                   else decide (supplied g s t p)
+    return verdict id accepted (if accepted then some checked else none)
   pure (verdict id accepted (if accepted then some (decide (post g result)) else none))
 
 end DiffTest

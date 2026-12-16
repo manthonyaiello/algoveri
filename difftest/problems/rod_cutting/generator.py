@@ -52,7 +52,7 @@ def smoke_cases():
                 ("smoke-ambient", valid, "3")]]
 
 
-def generate(seed=176, include_pre_near_misses=True):
+def scalar_cases(seed=176, include_pre_near_misses=True):
     """Yield eighty valid inputs and five independent precondition near-misses."""
     high = 2**64 - 1
     fixtures = [(0, []), (0, [10000]), (1, [0]), (1, [10000]),
@@ -109,7 +109,7 @@ def machine_bounds(case, bounds):
             for field, value in fields if not bounds["U64"][0] <= value <= bounds["U64"][1]]
 
 
-def encode_spark(cases):
+def scalar_wire(cases):
     """Frame inputs and an equality witness for the original existential contract."""
     lines = []
     for case in cases:
@@ -123,3 +123,78 @@ def encode_spark(cases):
         lines.extend([case["id"], case["candidate"], str(n), str(len(prices)), *prices,
                       str(len(witness)), *map(str, witness)])
     return "\n".join(lines) + ("\n" if lines else "")
+
+
+CERTIFICATE_THEOREMS = ("DiffTest.certificate_equiv",)
+"""Additional original-predicate equivalence root checked by the Lean auditor."""
+
+DESCRIPTION["representation"] += (
+    " Supplied-certificate modes additionally instantiate the original witness or competitor "
+    "predicate, independently of the scalar existential. The README records conjunct dependencies."
+)
+DESCRIPTION["control"] += (
+    " Supplied-certificate controls omit one named independent conjunct; "
+    "each control_target must be caught separately."
+)
+
+
+def generate(seed=176, include_pre_near_misses=True):
+    """Retain scalar cases and append independently perturbed witness certificates."""
+    last = -1
+    for case in scalar_cases(seed, include_pre_near_misses):
+        last = max(last, case["input_index"])
+        yield case
+    yield from certificate_cases(seed, last + 1)
+
+
+def certificate_cases(seed, first_index):
+    """Supply isolated failures of the original witness or competitor conditions."""
+    probes = [
+        ({"n": "2", "prices": ["0", "5"]}, 5, ["2"], "witness", None),
+        ({"n": "2", "prices": ["0", "5"]}, 5, ["0", "2"], "witness", "positive"),
+        ({"n": "2", "prices": ["0", "5"]}, 0, ["1"], "witness", "sum"),
+        ({"n": "2", "prices": ["0", "5"]}, 0, ["2"], "witness", "attainment"),
+        ({"n": "2", "prices": ["0", "5"]}, 0, ["2"], "lemma", "upper_bound")
+    ]
+    for offset, (data, candidate, values, kind, target) in enumerate(probes):
+        cuts = list(map(int, values))
+        prices = list(map(int, data["prices"]))
+        total = sum(prices[max(0, cut-1)] if max(0, cut-1) < len(prices) else 0 for cut in cuts)
+        checks = {"positive": all(cut > 0 for cut in cuts),
+                  "price_bound": all(max(0, cut-1) < len(prices) for cut in cuts),
+                  "sum": sum(cuts) == int(data["n"])}
+        checks.update({"upper_bound": total <= candidate} if kind == "lemma"
+                      else {"attainment": total == candidate})
+        failures = [name for name, passed in checks.items() if not passed]
+        if target and failures != [target]:
+            raise ValueError("certificate does not isolate " + target)
+        yield {"schema": 1, "problem": "rod_cutting",
+               "id": f"certificate-{offset:02d}", "input_index": first_index + offset,
+               "seed": seed, "input": data, "candidate": str(candidate), "correct": "0",
+               "expected_post": all(checks.values()), "certificate": values,
+               "certificate_kind": kind, "certificate_checks": checks,
+               **({"control_target": "rod_cutting." + target} if target else {}),
+               "tags": ["supplied-certificate", kind, target or "diagnostic"]}
+
+
+def encode_spark(cases):
+    """Frame scalar cases separately from supplied-certificate comparisons."""
+    lines = []
+    for case in cases:
+        if "certificate" not in case:
+            framed = scalar_wire([case]).splitlines()
+            lines.extend([framed[0], "scalar", *framed[1:]])
+        else:
+            data = case["input"]
+            values = case["certificate"]
+            lines.extend([case["id"], case.get("control_target", "certificate"),
+                          case["certificate_kind"], case["candidate"]])
+            lines.extend([data["n"], str(len(data["prices"])), *data["prices"], str(len(values)), *values])
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+CERTIFICATE_SMOKE = True
+"""Include supplied-certificate fixtures in environment smokes."""
+
+CERTIFICATE_SMOKE_START = 85
+"""First input index included in certificate and boundary smokes."""

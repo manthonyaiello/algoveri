@@ -56,6 +56,27 @@ with K_Smallest; use K_Smallest;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type I32;
+
+   function Weak_Permutation
+     (V, S : Values.Sequence; P : Indices.Sequence; Omit : String) return Boolean is
+     (Indices.Length (P) = Values.Length (V)
+      and then (for all I in P => Indices.Get (P, I) >= 0
+        and then Indices.Get (P, I) < Values.Length (V))
+      and then (Omit = "k_smallest.distinctness" or else
+        (for all I in P => (for all J in P =>
+          (if I < J then Indices.Get (P, I) /= Indices.Get (P, J)))))
+      and then Values.Length (V) = Values.Length (S)
+      and then (Omit = "k_smallest.element_match" or else
+        (for all I in S => Values.Get (S, I) = Values.Get (V, Indices.Get (P, I) + 1))))
+     with Ghost;
+   --  Check every permutation leaf except the selected positional conjunct.
+   --  @param V Original input values.
+   --  @param S Proposed sorted-list certificate.
+   --  @param P Zero-based source positions.
+   --  @param Omit Positional conjunct selected for the control.
+   --  @return True when the retained permutation clauses hold.
+
    function Weak (V : Values.Sequence; K : Usize) return Selection_Result
      with Pre => Sizes.To_Big_Integer (K) < Values.Length (V),
        Post => Values.Length (Weak'Result.Data) = Values.Length (V)
@@ -68,6 +89,29 @@ procedure Judge is
       Judge_IO.Entered := True;
       return (V, Candidate_State.Candidate);
    end Weak;
+
+   function Weak_Certificate
+     (V : Values.Sequence; K : Usize; Omit : String) return Values.Sequence
+     with Ghost,
+       Pre => Sizes.To_Big_Integer (K) < Values.Length (V),
+       Post => Values.Length (Weak_Certificate'Result) = Values.Length (V)
+         and then (Omit = "k_smallest.sorted" or else Is_Sorted (Weak_Certificate'Result))
+         and then (Omit = "k_smallest.selected" or else Values.Get
+           (Weak_Certificate'Result, Sizes.To_Big_Integer (K) + 1) = Candidate_State.Candidate)
+         and then (Omit = "k_smallest.permutation" or else Weak_Permutation
+           (V, Weak_Certificate'Result, Candidate_State.Permutation, Omit));
+   --  Check the supplied certificate while omitting its named conjunct.
+   --  @param V Original values whose permutation is required.
+   --  @param K Zero-based selected position.
+   --  @param Omit Conjunct selected for the control weakening.
+   --  @return Supplied sorted-list certificate.
+
+   function Weak_Certificate
+     (V : Values.Sequence; K : Usize; Omit : String) return Values.Sequence is
+   begin
+      return Candidate_State.Sorted;
+   end Weak_Certificate;
+   --  Return the supplied certificate through the weakened contract.
 
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
@@ -84,12 +128,14 @@ begin
          Judge_IO.Entered := False;
          begin
             declare
+               Mode : constant String := Ada.Text_IO.Get_Line;
+               --  Scalar mode or supplied-certificate control target.
                Given : constant I32 := I32'Value (Ada.Text_IO.Get_Line);
                --  Selected-value candidate.
                K : constant Usize := Usize'Value (Ada.Text_IO.Get_Line);
                --  Zero-based selection index.
                Size : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
-               --  Length of the input and its certificates.
+               --  Length of the input.
                V : Values.Sequence := Values.Empty_Sequence;
                --  Original input sequence.
             begin
@@ -97,24 +143,43 @@ begin
                   V := Values.Add (V, I32'Value (Ada.Text_IO.Get_Line));
                end loop;
                Candidate_State.Candidate := Given;
-               for I in 1 .. Size loop
-                  Candidate_State.Sorted := Values.Add
-                    (Candidate_State.Sorted, I32'Value (Ada.Text_IO.Get_Line));
-               end loop;
-               for I in 1 .. Size loop
-                  Candidate_State.Permutation := Indices.Add
-                    (Candidate_State.Permutation, From_String (Ada.Text_IO.Get_Line));
-               end loop;
+               declare
+                  Sorted_Size : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+                  --  Number of supplied sorted-list values.
+               begin
+                  for I in 1 .. Sorted_Size loop
+                     Candidate_State.Sorted := Values.Add
+                       (Candidate_State.Sorted, I32'Value (Ada.Text_IO.Get_Line));
+                  end loop;
+               end;
+               declare
+                  Permutation_Size : constant Natural := Natural'Value (Ada.Text_IO.Get_Line);
+                  --  Number of supplied source positions.
+               begin
+                  for I in 1 .. Permutation_Size loop
+                     Candidate_State.Permutation := Indices.Add
+                       (Candidate_State.Permutation, From_String (Ada.Text_IO.Get_Line));
+                  end loop;
+               end;
                begin
                   declare
                      Result : constant Selection_Result :=
-                       (if Control then Weak (V, K) else Quick_Select (V, K));
+                       (if Control and then Mode = "scalar" then Weak (V, K)
+                        else Quick_Select (V, K));
                      --  Result whose original Data length contract has executed.
                      Output_P : constant Indices.Sequence :=
                        Witness_Output_Permutation (V, K) with Ghost;
                      --  Checked certificate for preservation of the output data.
                   begin
-                     if not Control then
+                     if Control and then Mode /= "scalar" then
+                        declare
+                           Sorted : constant Values.Sequence := Weak_Certificate (V, K, Mode)
+                             with Ghost;
+                           --  Supplied witness checked with one conjunct weakened.
+                        begin
+                           null;
+                        end;
+                     elsif not Control then
                         declare
                            Sorted : constant Values.Sequence := Witness_Sorted (V, K) with Ghost;
                            --  Checked sorted witness attaining the candidate at K.

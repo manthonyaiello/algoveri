@@ -57,12 +57,12 @@ def library_output_levels(source):
     return source
 
 
-def axiom_audit(output):
+def axiom_audit(output, names=("DiffTest.pre_equiv", "DiffTest.post_equiv")):
     """Require both trusted audits and retain the original admission dependencies."""
     prefix = "DIFFTEST_AXIOM_AUDIT "
     audits = [json.loads(line.removeprefix(prefix)) for line in output.splitlines()
               if line.startswith(prefix)]
-    if [record["theorem"] for record in audits] != ["DiffTest.pre_equiv", "DiffTest.post_equiv"]:
+    if [record["theorem"] for record in audits] != list(names):
         raise RuntimeError("equivalence axiom audit failed: " + output)
     for record in audits:
         if "sorryAx" in record["axioms"] and not record["original_sorry_dependencies"]:
@@ -108,12 +108,12 @@ def runtime_library(work, sparklib):
             "source_selection": {"SPARK": "sparklib/src/spark__exec.ads"}}
 
 
-def adapter(problem):
+def adapter(problem, root=None):
     """Load the three-file problem's Python generation and wire adapter."""
     if not re.fullmatch(r"[a-z][a-z0-9_]*", problem):
         raise ValueError("invalid problem name")
     spec = importlib.util.spec_from_file_location(
-        "problem_generator", ROOT / "difftest/problems" / problem / "generator.py")
+        "problem_generator", (ROOT if root is None else root) / "difftest/problems" / problem / "generator.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -300,10 +300,17 @@ def lean(problem, cases, smoke=False, process_timeout=280):
                          "definition": "def List.Sorted := @List.Pairwise",
                          "insert_after": "import Mathlib"}
     audit = (ROOT / "difftest/harness/axiom_audit.lean").read_bytes()
+    names = ["DiffTest.pre_equiv", "DiffTest.post_equiv"]
+    if (ROOT / "difftest/problems" / problem / "generator.py").is_file():
+        names.extend(getattr(adapter(problem), "CERTIFICATE_THEOREMS", ()))
+    if len(set(names)) != len(names) or any(
+            not re.fullmatch(r"DiffTest\.[A-Za-z][A-Za-z0-9_]*", name) for name in names):
+        raise ValueError("invalid certificate audit roots")
+    roots = ("#[" + ", ".join("``" + name for name in names) + "]").encode()
     source = (b"import DiffTestAudit\n" + checked_original
               + "\nrun_cmd DiffTestAudit.originalEnvironment.set (some (← Lean.getEnv))\n".encode()
               + protocol + b"\n" + restatement
-              + b"\nrun_cmd DiffTestAudit.check #[``DiffTest.pre_equiv, ``DiffTest.post_equiv]\n")
+              + b"\nrun_cmd DiffTestAudit.check " + roots + b"\n")
     with tempfile.TemporaryDirectory() as directory:
         (Path(directory) / "DiffTestAudit.lean").write_bytes(audit)
         checked(["lean", "-o", "DiffTestAudit.olean", "DiffTestAudit.lean"], directory)
@@ -319,7 +326,7 @@ def lean(problem, cases, smoke=False, process_timeout=280):
                   or "does not depend on any axioms" in line]
         if len(axioms) != 2:
             raise RuntimeError("equivalence axiom audit failed: " + output + run["process_stderr"])
-        original_audits = axiom_audit(output + run["process_stderr"])
+        original_audits = axiom_audit(output + run["process_stderr"], names)
         boundary = None
         if smoke:
             fixture = Path(directory) / "ExceptionCheck.lean"
@@ -417,6 +424,14 @@ def execute(problem, arm, shard, seed, smoke=False, case_ids=None, process_timeo
     total_arms = total_precondition_arms(module)
     cases = module.smoke_cases() if smoke else [case for case in module.generate(seed)
                                                if case["input_index"] // 16 == shard]
+    probes = []
+    if smoke and getattr(module, "CERTIFICATE_SMOKE", False):
+        probes = [case for case in module.generate(seed)
+                  if case.get("control_target") or case.get("smoke_probe")
+                  or case["input_index"] >= getattr(module, "CERTIFICATE_SMOKE_START", float("inf"))]
+        if not probes:
+            raise ValueError("certificate smoke declared without target cases")
+        cases += probes
     if smoke and arm in total_arms:
         cases = [case for case in cases if case["id"] != "smoke-pre"]
     if case_ids:
@@ -435,6 +450,12 @@ def execute(problem, arm, shard, seed, smoke=False, case_ids=None, process_timeo
                     "smoke-after-malformed": (True, True), "smoke-ambient": (True, True)}
         if arm not in total_arms:
             expected["smoke-pre"] = (False, None)
+        for case in probes:
+            if case.get("expected_pre", True) and type(case.get("expected_post")) is not bool:
+                raise ValueError("certificate smoke requires an explicit Post oracle")
+            accepted = case.get("expected_pre", True)
+            expected[case["id"]] = (accepted, (True if arm == "control" else case.get("expected_post"))
+                                    if accepted else None)
         if actual != expected or errors != {"smoke-malformed"}:
             raise RuntimeError("environment smoke failed its contract controls")
         if (result.get("non_contract_exception_check") or {}).get("passed") is not True:

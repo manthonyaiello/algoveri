@@ -185,9 +185,31 @@ theorem pre_equiv (g : TopoGraph) : pre g ↔ topological_sort_precond g := by
     exact h u.val u.isLt
 
 /-- The finite output predicate equals the unchanged original for every valid input. -/
-theorem post_equiv (g : TopoGraph) (r : Option (Array Nat))
+theorem scalar_post_equiv (g : TopoGraph) (r : Option (Array Nat))
     (h : topological_sort_precond g) : post g r ↔ topological_sort_postcond g r h := by
   cases r <;> simp only [post, topological_sort_postcond, cycle_equiv g h, ordering_equiv]
+
+/-- Decide a stored adjacency step in a supplied path. -/
+instance suppliedEdgeDecidable (g : TopoGraph) (u v : Nat) : Decidable (g.has_edge u v) :=
+  inferInstanceAs (Decidable (u < g.adj.size ∧ v ∈ g.adj.getD u #[]))
+
+/-- Instantiate the original cycle existential with a supplied vertex list. -/
+def supplied (g : TopoGraph) (p : List Nat) : Prop :=
+  p ≠ [] ∧ p.IsChain g.has_edge ∧ p.length > 1 ∧ p.head? = p.getLast?
+
+/-- Decide every supplied cycle clause over the finite list. -/
+instance suppliedDecidable (g : TopoGraph) (p : List Nat) : Decidable (supplied g p) := by
+  unfold supplied
+  infer_instance
+
+/-- Supplied cycle decisions equal the unchanged original cycle predicate. -/
+theorem supplied_equiv (g : TopoGraph) (p : List Nat) : supplied g p ↔ g.is_cycle p := by
+  simp only [supplied, TopoGraph.is_cycle, path_chain, and_assoc]
+
+/-- Audit the supplied-certificate bridge alongside the scalar equivalence. -/
+theorem post_equiv (g : TopoGraph) (r : Option (Array Nat))
+    (h : topological_sort_precond g) : post g r ↔ topological_sort_postcond g r h := by
+  exact And.left ⟨scalar_post_equiv g r h, supplied_equiv g []⟩
 
 #print axioms pre_equiv
 #print axioms post_equiv
@@ -203,6 +225,9 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
     pure (some (← (← raw.getArr?).mapM natural))
   let g : TopoGraph := ⟨adj⟩
   let accepted := decide (pre g)
+  if let .ok rawCertificate := j.getObjVal? "certificate" then
+    let p ← (← (← rawCertificate.getObjVal? "path").getArr?).toList.mapM natural
+    return verdict id accepted (if accepted then some (decide (supplied g p)) else none)
   pure (verdict id accepted (if accepted then some (decide (post g result)) else none))
 
 end DiffTest

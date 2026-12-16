@@ -121,6 +121,25 @@ theorem post_equiv (nums : List Nat) (result : Bool) (h : can_jump_precond nums)
       exact ⟨path, path_enumerated path nums hv, (valid_equiv path nums).mpr hv⟩
   exact iff_congr Iff.rfl hr
 
+/-- The added large-input mode checks a direct path and its Boolean result. -/
+def directPost (nums : List Nat) (result : Bool) : Prop :=
+  valid [0, nums.length - 1] nums ∧ result = true
+
+/-- A direct path gives a finite decision without enumerating input subsets. -/
+instance directPostDecidable (nums : List Nat) (result : Bool) :
+    Decidable (directPost nums result) := by
+  unfold directPost
+  infer_instance
+
+/-- A checked direct witness reduces the original existential result to its Boolean. -/
+theorem direct_post_equiv (nums : List Nat) (result : Bool) (h : can_jump_precond nums)
+    (hp : valid [0, nums.length - 1] nums) :
+    directPost nums result ↔ can_jump_postcond nums result h := by
+  have hr : reachable nums := ⟨[0, nums.length - 1],
+    path_enumerated _ nums ((valid_equiv _ nums).mp hp), hp⟩
+  rw [← post_equiv nums result h]
+  simp only [directPost, hp, true_and, post, hr, iff_true]
+
 #print axioms pre_equiv
 #print axioms post_equiv
 
@@ -131,6 +150,14 @@ def judgeCase (j : Lean.Json) : Except String Lean.Json := do
   let nums ← (← (← input.getObjVal? "nums").getArr?).toList.mapM natural
   let result ← (← j.getObjVal? "candidate").getBool?
   let accepted := decide (pre nums)
+  if let .ok rawCertificate := j.getObjVal? "certificate" then
+    let p ← (← (← rawCertificate.getObjVal? "path").getArr?).toList.mapM natural
+    return verdict id accepted (if accepted then some (decide (valid p nums)) else none)
+  if let .ok rawDirect := j.getObjVal? "direct_boundary" then
+    if ← rawDirect.getBool? then
+      if accepted && !(decide (valid [0, nums.length - 1] nums)) then
+        throw "large-input direct witness is invalid"
+      return verdict id accepted (if accepted then some (decide (directPost nums result)) else none)
   pure (verdict id accepted (if accepted then some (decide (post nums result)) else none))
 
 end DiffTest

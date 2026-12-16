@@ -36,9 +36,12 @@ with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Text_IO;
 with Cycle_Detection; use Cycle_Detection;
+with SPARK.Big_Integers; use SPARK.Big_Integers;
 with Candidate_State;
 with Judge_IO;
 procedure Judge is
+   use type Usize;
+
    function Read_Graph return Graph is
       N : constant Count := Count'Value (Ada.Text_IO.Get_Line);
       --  Number of adjacency rows.
@@ -88,6 +91,23 @@ procedure Judge is
       return Candidate_State.Candidate;
    end Weak;
 
+   procedure Check_Certificate (G : Graph; Omit : String)
+     with Ghost,
+       Post => Paths.Length (Candidate_State.Path) > 0
+         and then (Omit = "steps" or else Is_Path (G, Candidate_State.Path))
+         and then (Omit = "length" or else Paths.Length (Candidate_State.Path) > 1)
+         and then (Omit = "closed" or else Paths.Get (Candidate_State.Path, 1)
+           = Paths.Get (Candidate_State.Path, Paths.Last (Candidate_State.Path)));
+   --  Check every original cycle clause except the selected weakening.
+   --  @param G Original directed graph.
+   --  @param Omit Single independently weakened cycle clause.
+
+   procedure Check_Certificate (G : Graph; Omit : String) is
+   begin
+      null;
+   end Check_Certificate;
+   --  Execute the weakened supplied-cycle postcondition.
+
    Control : constant Boolean := Ada.Command_Line.Argument_Count > 0
      and then Ada.Command_Line.Argument (1) = "control";
    --  Whether this invocation uses the weakened contract.
@@ -99,6 +119,8 @@ begin
       declare
          Id : constant String := Ada.Text_IO.Get_Line;
          --  Stable case identifier.
+         Mode : constant String := Ada.Text_IO.Get_Line;
+         --  Scalar comparison or omitted certificate conjunct.
       begin
          Judge_IO.Entered := False;
          begin
@@ -111,7 +133,14 @@ begin
                Candidate_State.Candidate := Boolean'Value (Ada.Text_IO.Get_Line);
                Read_Path;
                begin
-                  if Control then
+                  if Mode /= "scalar" then
+                     Result := Has_Cycle (G);
+                     if Control then
+                        Check_Certificate (G, Mode);
+                     else
+                        Candidate_State.Path := Witness_Cycle (G);
+                     end if;
+                  elsif Control then
                      Result := Weak (G);
                   else
                      Result := Has_Cycle (G);
