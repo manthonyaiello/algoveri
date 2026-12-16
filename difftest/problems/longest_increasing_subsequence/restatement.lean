@@ -68,17 +68,17 @@ theorem post_equiv (seq : List Int) (result : Nat)
       ⟨sub, valid_enumerated seq sub hf, hf, heq⟩⟩
 
 /-- Decide the original predicate for a supplied witness or competitor. -/
-def certificate (seq : List Int) (result : Nat) (sub : List Nat) (lemma : Bool) : Prop :=
-  valid seq sub ∧ (if lemma then sub.length ≤ result else sub.length = result)
+def certificate (seq : List Int) (result : Nat) (sub : List Nat) (competitor : Bool) : Prop :=
+  valid seq sub ∧ (if competitor then sub.length ≤ result else sub.length = result)
 
 /-- Supplied finite certificates have executable decisions. -/
-instance certificateDecidable (seq : List Int) (result : Nat) (sub : List Nat) (lemma : Bool) : Decidable (certificate seq result sub lemma) := by
+instance certificateDecidable (seq : List Int) (result : Nat) (sub : List Nat) (competitor : Bool) : Decidable (certificate seq result sub competitor) := by
   unfold certificate
   infer_instance
 
 /-- The supplied certificate instantiates the original quantified body. -/
-theorem certificate_equiv (seq : List Int) (result : Nat) (sub : List Nat) (lemma : Bool) :
-    certificate seq result sub lemma ↔ is_valid_is seq sub ∧ (if lemma then sub.length ≤ result else sub.length = result) := by
+theorem certificate_equiv (seq : List Int) (result : Nat) (sub : List Nat) (competitor : Bool) :
+    certificate seq result sub competitor ↔ is_valid_is seq sub ∧ (if competitor then sub.length ≤ result else sub.length = result) := by
   exact and_congr (valid_equiv seq sub) Iff.rfl
 
 #print axioms pre_equiv
