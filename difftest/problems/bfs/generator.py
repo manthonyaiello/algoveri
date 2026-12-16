@@ -180,3 +180,6 @@ def encode_spark(cases):
         path = shortest_vertices(case["input"]) or []
         lines.append(replace_path(scalar_wire([case]), path, case))
     return "".join(lines)
+
+CERTIFICATE_THEOREMS = ("DiffTest.supplied_equiv",)
+"""Equivalence roots for supplied-path comparisons."""
