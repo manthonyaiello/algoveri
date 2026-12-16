@@ -206,6 +206,23 @@ requiring equality with the single illustrative `correct` candidate. The Lean
 decision checks that oracle. Cases without the field retain the original
 equality check; binary_search's cases are unchanged.
 
+Problems may add a separate supplied-certificate mode that instantiates the
+matching part of the original Lean predicate. Existing scalar cases retain their
+original comparison. For each independent certificate conjunct, an isolated
+negative case carries a nonempty string `control_target` naming the weakening
+selected by that case in the control arm. The report lists detections by target.
+The gate requires every target to have a case accepted on Pre by all three arms,
+rejected on Post by Lean and original SPARK, and accepted by weakened SPARK.
+A detection for another target cannot satisfy this requirement. Case metadata
+such as `certificate_checks` can record each original conjunct's truth value.
+Each problem's README records dependencies between conjuncts and clauses without
+an original Lean counterpart.
+
+`--baseline-results` also accepts an earlier population contained in the current
+population. Every retained case must have identical fields and an identical
+verdict in each arm. New cases are assessed separately; removing or changing an
+earlier case fails the baseline comparison.
+
 The shared Lean protocol decodes JSON and returns an ID, Boolean `pre`, and
 Boolean or null `post`. A rejected precondition has an unevaluated null
 postcondition. The Ada adapter uses a simple line protocol and emits the same
