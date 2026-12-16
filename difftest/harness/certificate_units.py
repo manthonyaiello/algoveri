@@ -61,7 +61,7 @@ def run(args):
         save(args.state, state)
     result = collect(attempts[-1]["job_id"])
     attempts[-1]["result"] = result
-    cost(result, "certificate unit", result.get("action_wall_seconds"), args.problem, args.tick)
+    cost(result, "certificate unit", result.get("action_wall_seconds"), "1 action; " + args.problem, args.tick)
     save(args.state, state)
     print(json.dumps(result))
     return int(result.get("status") != "pass")
@@ -90,7 +90,7 @@ def main():
     result = run(args)
     seconds = round(time.monotonic() - started, 3)
     measured = {}
-    cost(measured, "certificate unit orchestration", seconds, args.problem, args.tick)
+    cost(measured, "certificate unit orchestration", seconds, "1 orchestration; " + args.problem, args.tick)
     return result
 
 
