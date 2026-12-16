@@ -218,6 +218,33 @@ such as `certificate_checks` can record each original conjunct's truth value.
 Each problem's README records dependencies between conjuncts and clauses without
 an original Lean counterpart.
 
+Adapters opt into bounded certificate smokes with `CERTIFICATE_SMOKE = True`.
+Their generated named-control probes and records carrying `smoke_probe: true`
+join the ordinary environment fixtures. `CERTIFICATE_SMOKE_START` may identify
+the first appended input index, including accepted certificates and boundary
+cases, so rejecting every supplied certificate cannot satisfy the smoke.
+These checks execute the selected fixtures alongside the mandatory acceptance,
+rejection, recovery and exception-path checks. They do not execute retained
+scalar batch populations.
+
+`python3 -m difftest.harness.certificate_units run --problem <problem> --state
+<checkpoint> --sparklib <release>` runs a separate FSF integration unit containing
+only the named control probes. It checks that every weakening accepts its
+isolated counterexample. The checkpoint retains failed and successful attempts.
+Use `--retry` to resubmit an unchanged failed check. No batch shards run in this
+command.
+
+`CERTIFICATE_THEOREMS` lists additional `DiffTest` bridge declarations for the
+same admission audit as `pre_equiv` and `post_equiv`. Keep the two existing
+`#print axioms` commands; the extra roots are checked through the structured
+audit records. Adapters importing shared source helpers list their repo-relative
+paths in `EXTRA_SOURCES`, which adds those files to source fingerprints.
+
+`python3 -m difftest.harness.manifest <problems...> --output <file>` counts the
+exact planned population, shards, arm actions and checks without running any
+judges. It verifies that every case in each committed report retains identical
+fields and reports all appended identifiers and named controls.
+
 `--baseline-results` also accepts an earlier population contained in the current
 population. Every retained case must have identical fields and an identical
 verdict in each arm. New cases are assessed separately; removing or changing an

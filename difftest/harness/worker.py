@@ -108,12 +108,12 @@ def runtime_library(work, sparklib):
             "source_selection": {"SPARK": "sparklib/src/spark__exec.ads"}}
 
 
-def adapter(problem):
+def adapter(problem, root=None):
     """Load the three-file problem's Python generation and wire adapter."""
     if not re.fullmatch(r"[a-z][a-z0-9_]*", problem):
         raise ValueError("invalid problem name")
     spec = importlib.util.spec_from_file_location(
-        "problem_generator", ROOT / "difftest/problems" / problem / "generator.py")
+        "problem_generator", (ROOT if root is None else root) / "difftest/problems" / problem / "generator.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -427,7 +427,8 @@ def execute(problem, arm, shard, seed, smoke=False, case_ids=None, process_timeo
     probes = []
     if smoke and getattr(module, "CERTIFICATE_SMOKE", False):
         probes = [case for case in module.generate(seed)
-                  if case.get("control_target") or case.get("smoke_probe")]
+                  if case.get("control_target") or case.get("smoke_probe")
+                  or case["input_index"] >= getattr(module, "CERTIFICATE_SMOKE_START", float("inf"))]
         if not probes:
             raise ValueError("certificate smoke declared without target cases")
         cases += probes
@@ -450,10 +451,10 @@ def execute(problem, arm, shard, seed, smoke=False, case_ids=None, process_timeo
         if arm not in total_arms:
             expected["smoke-pre"] = (False, None)
         for case in probes:
-            if type(case.get("expected_post")) is not bool:
+            if case.get("expected_pre", True) and type(case.get("expected_post")) is not bool:
                 raise ValueError("certificate smoke requires an explicit Post oracle")
             accepted = case.get("expected_pre", True)
-            expected[case["id"]] = (accepted, (True if arm == "control" else case["expected_post"])
+            expected[case["id"]] = (accepted, (True if arm == "control" else case.get("expected_post"))
                                     if accepted else None)
         if actual != expected or errors != {"smoke-malformed"}:
             raise RuntimeError("environment smoke failed its contract controls")

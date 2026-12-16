@@ -37,7 +37,7 @@ def provenance():
 def sources(problem, arm):
     """Fingerprint inputs that can affect an arm without invalidating reporting-only edits."""
     paths = [ROOT / "difftest/harness/worker.py", ROOT / "difftest/problems" / problem / "generator.py"]
-    for extra in getattr(adapter(problem), "EXTRA_SOURCES", ()):
+    for extra in getattr(adapter(problem, ROOT), "EXTRA_SOURCES", ()):
         path = Path(extra)
         if path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] != "difftest":
             raise ValueError("extra source must be a difftest-relative path")
@@ -61,6 +61,8 @@ def sources(problem, arm):
                   ROOT / "difftest/harness/run.py", ROOT / "difftest/harness/axiom_audit.lean",
                   *sorted((ROOT / "difftest/harness").glob("test_*.py")),
                   *sorted((ROOT / "difftest/harness/fixtures").glob("*.ada"))]
+        paths += [path for name in ("manifest.py", "certificate_units.py")
+                  if (path := ROOT / "difftest/harness" / name).is_file()]
     return {str(path.relative_to(ROOT)): digest(path.read_bytes()) for path in paths}
 
 
