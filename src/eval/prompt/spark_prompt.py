@@ -16,6 +16,7 @@ bindings, disabled SPARK, suppressed checks or warnings, or unchecked conversion
 Only GNATprove Hide_Info and Unhide_Info annotations are allowed.
 Ada.Unchecked_Deallocation is allowed.
 Generic answers cannot depend on an element type's representation or reflection.
+Generic answers cannot declare operator functions.
 Their only allowed attributes are Old, Result, Loop_Entry, First, Last, Range,
 Length, Pos, Val, Succ, Pred, Min, Max, Base, Update, Mod and Modulus.
 Representation aspects and pragmas are also rejected in generic answers."""

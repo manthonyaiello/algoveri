@@ -160,6 +160,47 @@ S : String := "Element_Type'Size";
     assert not source_errors(source, opaque_elements=True)
 
 
+@pytest.mark.parametrize("declaration", [
+    'function "=" (Left, Right : Element_Type) return Boolean is (True);',
+    'function "=" (Left, Right : Sequences.Sequence) return Boolean is (True);',
+    'function\n-- operator\n"=" (Left, Right : Element_Type) return Boolean;',
+    'function "/=" (Left, Right : Element_Type) return Boolean renames Equal;',
+    'with function "=" (Left, Right : Element_Type) return Boolean is <>;',
+    'function "+" (Left, Right : Element_Type) return Element_Type;',
+])
+def test_generic_operator_declarations(declaration):
+    """Reject operator declarations that can change contract name resolution."""
+    assert any("Operator declaration" in error
+               for error in source_errors(declaration, opaque_elements=True))
+    assert not source_errors(declaration)
+
+
+@pytest.mark.parametrize("source", [
+    'Value := Sequences."=" (Left, Right);',
+    '-- function "=" (Left, Right : Element_Type) return Boolean;',
+    'Text : String := "function ""="" (Left, Right : Element_Type)";',
+    'function Label return String is ("=");',
+    'function -- "=" is a label\nLabel return String is ("=");',
+])
+def test_generic_operator_calls_and_literals(source):
+    """Keep calls and quoted text distinct from operator declarations."""
+    assert not source_errors(source, opaque_elements=True)
+
+
+@pytest.mark.parametrize("problem,element_type", [
+    ("stack_push", "Sequences.Sequence"), ("ringbuffer_enqueue", "Element_Type"),
+])
+def test_generic_equality_override_rejected_before_tools(local_verifier, problem, element_type):
+    """Reject contract equality overrides before Ada splitting or proof."""
+    template = (ROOT / "algoveri_data" / problem / "spark_spec.ada").read_text()
+    helper = f'function "=" (Left, Right : {element_type}) return Boolean is (True);'
+    source = assemble_answer(template, answer("null;", helper))
+    with patch("subprocess.run") as run:
+        result = local_verifier.verify(source, problem)
+    assert not result["ok"] and "Operator declaration forbidden" in result["reason"]
+    run.assert_not_called()
+
+
 def test_generic_representation_rejected_before_tools(local_verifier):
     """Reject a representation-dependent generic answer before splitting it."""
     template = (ROOT / "algoveri_data/stack_push/spark_spec.ada").read_text()

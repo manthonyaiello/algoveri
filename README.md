@@ -113,8 +113,8 @@ in `test/binary_search_solution.ada`.
 Generic problems supply a fixed `spark_instance.ada`, which the verifier adds
 after checking the answer's units. Its instance uses a private element type
 whose full view is outside SPARK, so proofs see opaque values and equality.
-Generic answers also exclude representation and reflection attributes, aspects
-and pragmas; the prompt lists the allowed attributes.
+Generic answers also exclude operator declarations and representation and
+reflection attributes, aspects and pragmas; the prompt lists the allowed attributes.
 The generic contract and answer sections stay in `spark_spec.ada`.
 The generic unit's analysis stop is accepted only with complete results and
 at least one proved check in its supplied instance. The compiler and

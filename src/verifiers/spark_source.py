@@ -162,6 +162,12 @@ def source_errors(source, *, opaque_elements=False):
     sites.extend(aspect_sites(text))
     hits = []
     if opaque_elements:
+        for match in re.finditer(r"\bfunction\b", text, re.I):
+            following = source[match.end():].lstrip()
+            while following.startswith("--"):
+                following = following.partition("\n")[2].lstrip()
+            if following.startswith('"'):
+                hits.append((match.start(), "Operator declaration forbidden in generic answers"))
         attributes = {"old", "result", "loop_entry", "first", "last", "range", "length",
                       "pos", "val", "succ", "pred", "min", "max", "base", "update",
                       "mod", "modulus"}
