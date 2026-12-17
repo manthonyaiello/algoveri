@@ -122,8 +122,9 @@ a comment at some of them.
 A verdict rests on two things. The source and name checks keep the meaning of
 the contract fixed. Beyond that, a verdict relies on GNATprove being sound.
 The verifier rejects the known patterns that break this: a package-level variable
-without an initial value, volatile objects, the `Iterable` aspect, and code that
-GNATprove warns will raise an exception at run time.
+without an initial value, volatile objects, the `Iterable` aspect, the `Access`,
+`Unchecked_Access` and `Unrestricted_Access` attributes, and code that GNATprove
+warns will raise an exception at run time.
 
 Generic problems supply a fixed `spark_instance.ada`, which the verifier adds
 after checking the answer's units. Its instance uses a private element type

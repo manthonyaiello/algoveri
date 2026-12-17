@@ -184,6 +184,10 @@ def source_errors(source, *, opaque_elements=False):
         operator = re.match(r'''(?:\s|--[^\n]*\n)*(["%][^"%\n]*["%])''', source[match.end():])
         if operator:
             hits.append((match.start(), "Operator declaration forbidden: function " + operator[1]))
+    # A call through an access value can reach a body before its elaboration
+    # without a warning.
+    for match in re.finditer(r"'\s*((?:unchecked_|unrestricted_)?access)\b", text, re.I):
+        hits.append((match.start(), "Attribute forbidden: " + match[1]))
     if opaque_elements:
         attributes = {"old", "result", "loop_entry", "first", "last", "range", "length",
                       "pos", "val", "succ", "pred", "min", "max", "base", "update",

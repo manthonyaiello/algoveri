@@ -242,6 +242,18 @@ def test_unsound_aspects(aspect):
         assert source_errors(source) == ["line 1: " + aspect]
 
 
+@pytest.mark.parametrize("opaque", [False, True])
+@pytest.mark.parametrize("attribute", ["Access", "Unchecked_Access", "Unrestricted_Access", "ACCESS"])
+def test_access_attributes(attribute, opaque):
+    """Reject access values, whose calls can precede a body without a warning."""
+    for separator in ("", " ", "\n  ", " -- comment\n"):
+        source = f"C : constant Boolean := H (F'{separator}{attribute});"
+        errors = source_errors(source, opaque_elements=opaque)
+        assert "line 1: Attribute forbidden: " + attribute in errors
+    assert source_errors("type P is access Integer; -- F'Access\nS : String := \"F'Access\";",
+                         opaque_elements=opaque) == []
+
+
 @pytest.mark.parametrize("declaration,variables,initialized,names", [
     ("G : Empty;", ["p__g"], [], ["g"]),
     ("package N is\n G : Empty;\nend N;", ["p__n__g"], [], ["g"]),
@@ -252,6 +264,13 @@ def test_unsound_aspects(aspect):
      "procedure Q (G : Integer; H : Integer);", ["p__g"], [], []),
     ("type R is null record; G : R; type S is record X : Integer; end record;", ["p__g"], [], ["g"]),
     ("G : R;", ["p__g"], ["p__g"], []),
+    *((f"type N is {null};\nG : Empty;\ntype R is record\n X : Integer := 0;\nend record;\n"
+       "function F return Integer is\n G : constant Integer := 1;\nbegin\n return G;\nend F;",
+       ["p__g"], [], ["g"])
+      for null in ("null record", "null\n     record", "null   record", "null\trecord",
+                   "NULL -- end\n record", "new Root with null\n record", "tagged null\n record")),
+    ("for R use record\n X at 0 range 0 .. 31;\nend record;\nG : Empty;\n"
+     "type S is record\n G : Integer := 0;\nend record;", ["p__g"], [], ["g"]),
     ("package N with Abstract_State => S is end N;", ["p__n__s"], [], ["s"]),
 ])
 def test_package_state_needs_initial_values(tmp_path, declaration, variables, initialized, names):

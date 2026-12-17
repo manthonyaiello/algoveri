@@ -107,7 +107,9 @@ def state_errors(directory, source_directory, units):
         text, nested = mask_ada(path.read_text()), 1
         while nested:
             text, nested = re.subn(r"\([^()]*\)", " ", text)
-        sources.append(re.sub(r"(?<!null )\brecord\b.*?\bend\s+record\b", " ", text, flags=re.I | re.S))
+        # A null record has no "end record"; every other record does.
+        text = re.sub(r"\bnull\s+record\b", " ", text, flags=re.I)
+        sources.append(re.sub(r"\brecord\b.*?\bend\s+record\b", " ", text, flags=re.I | re.S))
     text, errors = "\n".join(sources), []
     for unit in sorted(units):
         path = Path(directory) / (unit + ".ali")

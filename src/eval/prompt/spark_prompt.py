@@ -24,7 +24,8 @@ declare a name that hides a predefined or imported name the template uses,
 such as Boolean, Natural or Big_Integer. Names local to a body are free.
 Give every package-level variable an initial value. Do not use the Iterable,
 Volatile, Atomic, Async_Readers, Async_Writers, Effective_Reads or Effective_Writes
-aspects. Elaboration must raise no exception: do not call a function or
+aspects, or the Access, Unchecked_Access or Unrestricted_Access attributes.
+Elaboration must raise no exception: do not call a function or
 instantiate a generic before its body.
 Use only newlines, spaces and tabs as control characters.
 Generic answers cannot depend on an element type's representation or reflection.
