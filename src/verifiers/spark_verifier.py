@@ -11,15 +11,18 @@ import tempfile
 import yaml
 
 from .base import BaseVerifier
-from .spark_source import SLOTS, check_fragment, regions, source_errors
+from .spark_source import SLOTS, check_fragment, mask_ada, regions, source_errors
 
 
-def proof_results(directory, units):
+def proof_results(directory, units, generic_unit=None, instance_unit=None, source_directory=None):
     """Require complete proof results after the source gate excludes disabled SPARK.
 
+    A generic placeholder requires its fixed instance's complete analysis.
     The analyzed declaration status `spec` is allowed; every `no` status fails.
     """
-    checks, errors = 0, []
+    checks, errors, instance_checks = 0, [], 0
+    if generic_unit is not None and (generic_unit not in units or instance_unit not in units):
+        errors.append("Missing generic unit or verification instance")
     for unit in sorted(units):
         paths = list(Path(directory).rglob(unit + ".spark"))
         if len(paths) != 1:
@@ -28,31 +31,55 @@ def proof_results(directory, units):
         try:
             doc = json.loads(paths[0].read_text())
             status = doc["spark"]
-            if not isinstance(status, dict) or not status or any(v not in {"all", "spec"} for v in status.values()):
+            generic = unit == generic_unit and doc.get("stop_reason") == "STOP_REASON_GENERIC_UNIT"
+            if generic:
+                if status != {} or doc.get("progress") != "PROGRESS_NONE":
+                    errors.append(f"Invalid generic placeholder in {unit}")
+            elif not isinstance(status, dict) or not status or any(v not in {"all", "spec"} for v in status.values()):
                 errors.append(f"Skipped or unanalyzed entities in {unit}")
             if doc.get("skip_proof") or doc.get("skip_flow_proof"):
                 errors.append(f"Skipped proof or flow in {unit}")
-            if doc.get("stop_reason", "STOP_REASON_NONE") != "STOP_REASON_NONE":
+            if not generic and doc.get("stop_reason", "STOP_REASON_NONE") != "STOP_REASON_NONE":
                 errors.append(f"Incomplete analysis in {unit}")
+            if unit == instance_unit and doc.get("progress") != "PROGRESS_PROOF":
+                errors.append(f"Incomplete instance analysis in {unit}")
+            if unit == instance_unit and source_directory is not None:
+                if not status.keys() <= doc["entities"].keys():
+                    errors.append(f"Incomplete instance entity coverage in {unit}")
+                for key, entity in doc["entities"].items():
+                    location = entity["sloc"][0]
+                    filename = location["file"]
+                    if Path(filename).name != filename or Path(filename).stem not in units:
+                        continue
+                    text = mask_ada((Path(source_directory) / filename).read_text())
+                    lines = text.splitlines(keepends=True)
+                    offset = sum(map(len, lines[:location["line"] - 1])) + location["column"] - 1
+                    if (re.search(r"\b(?:procedure|function)\s*$", text[:offset], re.I)
+                            and status.get(key) != "all"):
+                        errors.append(f"Skipped instance subprogram: {entity['name']}")
             if doc.get("pragma_assume"):
                 errors.append(f"Assumptions in {unit}")
             if any(entry["severity"] == "error" for entry in doc.get("warn_error", [])):
                 errors.append(f"Analysis error in {unit}")
             for kind in ("flow", "proof"):
-                for entry in doc[kind]:
+                for entry in (doc.get(kind, []) if generic else doc[kind]):
                     severity = entry["severity"]
                     if "suppressed" in entry:
                         errors.append(f"Justified check in {unit}")
                     elif severity == "info":
                         checks += 1
+                        if unit == instance_unit:
+                            instance_checks += 1
                     elif severity in {"low", "medium", "high", "error"}:
                         errors.append(f"Unproved check in {unit}: {entry.get('rule', kind)}")
                     elif severity != "warning":
                         errors.append(f"Unknown check severity in {unit}: {severity}")
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
             errors.append(f"Invalid results for {unit}: {type(exc).__name__}")
     if not checks:
         errors.append("GNATprove proved no checks")
+    if instance_unit is not None and not instance_checks:
+        errors.append(f"GNATprove proved no checks in {instance_unit}")
     return checks, errors
 
 
@@ -102,6 +129,7 @@ class SparkVerifier(BaseVerifier):
                 raise ValueError("Provide a problem name as spec")
             problem = self.problems_dir / spec
             template = (problem / "spark_spec.ada").read_text()
+            instance = problem / "spark_instance.ada"
             original, candidate = regions(template), regions(source)
             rebuilt = template
             for tag in sorted(SLOTS, key=lambda t: original[t][0], reverse=True):
@@ -111,7 +139,7 @@ class SparkVerifier(BaseVerifier):
                 rebuilt = rebuilt[:start] + content + rebuilt[end:]
             if rebuilt != source:
                 raise ValueError("Only helpers, proofs and code may change")
-            errors = source_errors(source)
+            errors = source_errors(source, opaque_elements=instance.is_file())
             if errors:
                 raise ValueError("Source check failed:\n" + "\n".join(errors))
             self.results_dir.mkdir(parents=True, exist_ok=True)
@@ -153,11 +181,18 @@ class SparkVerifier(BaseVerifier):
             if not expected or actual != expected:
                 raise ValueError("Separate compilation units are forbidden; put nested packages "
                                  "inside helpers, proofs or code.")
+            generic_unit = instance_unit = None
+            if instance.is_file():
+                shutil.copyfile(instance, work / "instance.ada")
+                run(["gnatchop", "-gnat2022", "instance.ada", "src"])
+                actual = {p.name for p in (work / "src").iterdir()}
+                generic_unit, instance_unit = spec, spec + "_verification"
             version = run(["gnatprove", "--version"])
             if not re_version(version):
                 raise ValueError("FSF GNATprove 16.1.0 is required")
             run(["gnatprove", "-P", "spark.gpr", "--output-header"], require_success=False)
-            checks, errors = proof_results(work / "obj", {Path(p).stem for p in actual})
+            checks, errors = proof_results(work / "obj", {Path(p).stem for p in actual},
+                                          generic_unit, instance_unit, work / "src")
             if result["raw"]["returncode"]:
                 errors.insert(0, f"GNATprove exited with code {result['raw']['returncode']}")
             result["checks"] = checks

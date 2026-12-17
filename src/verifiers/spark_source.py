@@ -140,7 +140,7 @@ def aspect_sites(text):
             cursor = end + 1
 
 
-def source_errors(source):
+def source_errors(source, *, opaque_elements=False):
     """Return construct names and source lines for proof bypasses in Ada text."""
     text = mask_ada(source)
     forbidden = {name.lower(): name for name in (
@@ -148,12 +148,26 @@ def source_errors(source):
         "Unreferenced", "Unmodified", "Unused", "Overflow_Mode", "Assume_No_Invalid_Values",
         "Restrictions", "Unsuppress", "Initialize_Scalars", "Address", "Import", "Export",
         "Interface", "Convention", "Rename_Pragma")}
+    if opaque_elements:
+        forbidden.update({name.lower(): name for name in (
+            "Size", "Object_Size", "Value_Size", "Alignment", "Component_Size",
+            "Storage_Size", "Storage_Pool", "Simple_Storage_Pool", "Stream_Size",
+            "Bit_Order", "Scalar_Storage_Order", "Pack", "Atomic", "Atomic_Components",
+            "Volatile", "Volatile_Components", "Independent", "Independent_Components",
+            "Unchecked_Union")})
     sites = []
     for match in re.finditer(r"\bpragma\s+(\w+)\b", text, re.I):
         end = text.find(";", match.end())
         sites.append((match[1], match.start(), text[match.end():end if end >= 0 else len(text)]))
     sites.extend(aspect_sites(text))
     hits = []
+    if opaque_elements:
+        attributes = {"old", "result", "loop_entry", "first", "last", "range", "length",
+                      "pos", "val", "succ", "pred", "min", "max", "base", "update",
+                      "mod", "modulus"}
+        for match in re.finditer(r"'\s*(\w+)", text):
+            if match[1].lower() not in attributes:
+                hits.append((match.start(), "Attribute forbidden in generic answers: " + match[1]))
     for name, offset, value in sites:
         name = name.lower()
         if name in forbidden:

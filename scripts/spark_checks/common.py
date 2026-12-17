@@ -163,6 +163,12 @@ def prepare(source: Path, directory: Path) -> list[Path]:
                       str(directory.resolve())], directory, directory / 'chop.log')
     if result.returncode or result.stdout.strip():
         raise ValueError(f'{source.parent.name}: source splitting failed')
+    instance = source.parent / 'spark_instance.ada'
+    if instance.is_file():
+        result = command(['gnatchop', '-gnat2022', '-q', str(instance.resolve()),
+                          str(directory.resolve())], directory, directory / 'instance-chop.log')
+        if result.returncode or result.stdout.strip():
+            raise ValueError(f'{source.parent.name}: instance splitting failed')
     units = sorted(directory.glob('*.ad[bs]'))
     if not units or not any(p.suffix == '.ads' for p in units):
         raise ValueError(f'{source.parent.name}: no spec units produced')

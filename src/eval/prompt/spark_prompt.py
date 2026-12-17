@@ -14,7 +14,11 @@ the preamble, contract, context clauses and package SPARK_Mode.
 Prove every check without assumptions, justifications, skipped proofs, foreign
 bindings, disabled SPARK, suppressed checks or warnings, or unchecked conversions.
 Only GNATprove Hide_Info and Unhide_Info annotations are allowed.
-Ada.Unchecked_Deallocation is allowed."""
+Ada.Unchecked_Deallocation is allowed.
+Generic answers cannot depend on an element type's representation or reflection.
+Their only allowed attributes are Old, Result, Loop_Entry, First, Last, Range,
+Length, Pos, Val, Succ, Pred, Min, Max, Base, Update, Mod and Modulus.
+Representation aspects and pragmas are also rejected in generic answers."""
 
 SPARK_INITIAL_PROMPT = """Problem:\n{natural_language}\n\nTemplate:\n{formal_code}"""
 SPARK_REVISION_PROMPT = """Revise the three tagged sections to address this feedback.

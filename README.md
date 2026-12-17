@@ -110,6 +110,16 @@ every submission unit, at least one proved check, and no unproved or justified
 checks, assumptions or skipped entities. The public binary-search solution is
 in `test/binary_search_solution.ada`.
 
+Generic problems supply a fixed `spark_instance.ada`, which the verifier adds
+after checking the answer's units. Its instance uses a private element type
+whose full view is outside SPARK, so proofs see opaque values and equality.
+Generic answers also exclude representation and reflection attributes, aspects
+and pragmas; the prompt lists the allowed attributes.
+The generic contract and answer sections stay in `spark_spec.ada`.
+The generic unit's analysis stop is accepted only with complete results and
+at least one proved check in its supplied instance. The compiler and
+documentation checks include the fixed units.
+
 SPARK submission directories are removed after verification. Set
 `spark.keep_workdir: true` in the configuration passed to Runner to retain
 submission directories and their per-unit `.spark` and `.out` proof files

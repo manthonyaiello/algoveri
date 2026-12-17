@@ -125,6 +125,51 @@ procedure Free is new Ada.Unchecked_Deallocation (Node, Tree);
 ''')
 
 
+@pytest.mark.parametrize("attribute", [
+    "Size", "Object_Size", "Value_Size", "Alignment", "Image", "Wide_Image",
+    "Wide_Wide_Image", "Type_Class", "Constrained", "Has_Access_Values",
+    "Definite", "Passed_By_Reference", "Address",
+])
+def test_opaque_element_attributes(attribute):
+    """Block representation and reflection through direct names and aliases."""
+    for prefix in ("Element_Type", "Alias", "Object"):
+        source = f"if {prefix}'\n-- attribute\n{attribute} = 32 then null; end if;"
+        assert source_errors(source, opaque_elements=True)
+        assert not source_errors(source)
+
+
+@pytest.mark.parametrize("construct", [
+    "type Alias is new Element_Type with Size => 32;",
+    "type Alias is new Element_Type with Alignment => 4;",
+    "pragma Pack (Alias);", "for Alias'Size use 32;",
+])
+def test_opaque_element_representation_clauses(construct):
+    """Reject representation constraints that specialize an otherwise private type."""
+    assert source_errors(construct, opaque_elements=True)
+
+
+def test_generic_proof_attributes_and_qualification():
+    """Keep contract, scalar, array and qualified-expression syntax available."""
+    source = """
+X := Usize'Last;
+pragma Assert (X = X'Loop_Entry);
+Y := Element_Type'(Value);
+S : String := "Element_Type'Size";
+--  Alias'Alignment
+"""
+    assert not source_errors(source, opaque_elements=True)
+
+
+def test_generic_representation_rejected_before_tools(local_verifier):
+    """Reject a representation-dependent generic answer before splitting it."""
+    template = (ROOT / "algoveri_data/stack_push/spark_spec.ada").read_text()
+    source = template.replace("raise Program_Error;", "if Element_Type'Size = 32 then null; end if;")
+    with patch("subprocess.run") as run:
+        result = local_verifier.verify(source, "stack_push")
+    assert not result["ok"] and "Attribute forbidden" in result["reason"]
+    run.assert_not_called()
+
+
 def test_assembly_keeps_fixed_template():
     """Keep all immutable text when an answer supplies replacement sections."""
     result = assemble_answer(TEMPLATE, "```ada\n" + answer("null;", "X : Integer;") + "\n```")
@@ -197,6 +242,163 @@ def test_complete_results_and_missing_unit(tmp_path):
     assert proof_results(tmp_path, {"binary_search", "extra"})[1]
     result_file(tmp_path, spark={"1": "all", "2": "spec"})
     assert proof_results(tmp_path, {"binary_search"}) == (1, [])
+
+
+def generic_results(directory, **updates):
+    """Write a generic placeholder and the fixed instance's proof document."""
+    generic = {"spark": {}, "progress": "PROGRESS_NONE",
+               "stop_reason": "STOP_REASON_GENERIC_UNIT",
+               "skip_proof": [], "skip_flow_proof": [], "warn_error": []}
+    (directory / "stack_push.spark").write_text(json.dumps(generic))
+    instance = {"spark": {"1": "all", "2": "spec"}, "progress": "PROGRESS_PROOF",
+                "stop_reason": "STOP_REASON_NONE", "pragma_assume": [],
+                "flow": [], "proof": [{"severity": "info", "rule": "VC_POSTCONDITION"}]}
+    instance.update(updates)
+    (directory / "stack_push_verification.spark").write_text(json.dumps(instance))
+
+
+def read_generic_results(directory):
+    """Require the template's generic and its immutable verification instance."""
+    return proof_results(directory, {"stack_push", "stack_push_verification"},
+                         "stack_push", "stack_push_verification")
+
+
+def test_generic_with_complete_instance(tmp_path):
+    """Accept the generic placeholder only alongside a proved fixed instance."""
+    generic_results(tmp_path)
+    assert read_generic_results(tmp_path) == (1, [])
+
+
+@pytest.mark.parametrize("updates", [
+    {"spark": {}}, {"spark": {"1": "all", "2": "no"}},
+    {"progress": "PROGRESS_FLOW"}, {"progress": "PROGRESS_NONE"},
+    {"stop_reason": "STOP_REASON_ERROR"}, {"stop_reason": "STOP_REASON_GENERIC_UNIT"},
+    {"proof": []}, {"proof": [{"severity": "medium", "rule": "VC_POSTCONDITION"}]},
+    {"proof": [{"severity": "info", "suppressed": {}}]},
+    {"flow": [{"severity": "high"}]}, {"flow": [{"severity": "info", "suppressed": {}}]},
+    {"pragma_assume": [{}]}, {"skip_proof": [1]}, {"skip_flow_proof": [1]},
+    {"warn_error": [{"severity": "error"}]},
+])
+def test_incomplete_generic_instance(tmp_path, updates):
+    """Reject empty, partial, skipped, assumed, justified and unproved instances."""
+    generic_results(tmp_path, **updates)
+    assert read_generic_results(tmp_path)[1]
+
+
+def test_generic_missing_or_ambiguous_instance(tmp_path):
+    """Require one result document for the supplied instance."""
+    generic_results(tmp_path)
+    instance = tmp_path / "stack_push_verification.spark"
+    other = tmp_path / "other"
+    other.mkdir()
+    shutil.copyfile(instance, other / instance.name)
+    assert read_generic_results(tmp_path)[1]
+    instance.unlink()
+    (other / instance.name).unlink()
+    assert read_generic_results(tmp_path)[1]
+
+
+def test_other_unit_checks_cannot_replace_instance_checks(tmp_path):
+    """Require checks in the instance even when another unit proves checks."""
+    generic_results(tmp_path, proof=[])
+    result_file(tmp_path)
+    checks, errors = proof_results(tmp_path, {"stack_push", "stack_push_verification", "binary_search"},
+                                  "stack_push", "stack_push_verification")
+    assert checks == 1 and "GNATprove proved no checks in stack_push_verification" in errors
+
+
+@pytest.mark.parametrize("updates", [
+    {"stop_reason": "STOP_REASON_ERROR"}, {"spark": {"1": "no"}},
+    {"skip_proof": [1]}, {"skip_flow_proof": [1]}, {"pragma_assume": [{}]},
+    {"warn_error": [{"severity": "error"}]},
+    {"proof": [{"severity": "info", "suppressed": {}}]},
+    {"flow": [{"severity": "high"}]},
+])
+def test_generic_placeholder_keeps_other_failures(tmp_path, updates):
+    """Limit the generic exception to its expected unanalyzed placeholder."""
+    generic_results(tmp_path)
+    path = tmp_path / "stack_push.spark"
+    doc = json.loads(path.read_text())
+    doc.update(updates)
+    path.write_text(json.dumps(doc))
+    assert read_generic_results(tmp_path)[1]
+
+
+def test_generic_stop_in_nongeneric_problem(tmp_path):
+    """Keep nongeneric verdicts strict even if another unit proves checks."""
+    generic_results(tmp_path)
+    assert proof_results(tmp_path, {"stack_push", "stack_push_verification"})[1]
+    assert proof_results(tmp_path, {"stack_push"}, "stack_push", "absent")[1]
+
+
+def test_spec_only_instance_subprogram_is_skipped(tmp_path):
+    """Detect a disabled local body even when library checks still prove."""
+    generic_results(tmp_path, spark={"1": "spec", "2": "spec"}, entities={
+        "1": {"name": "Stack_Push_Verification.Instance.Push",
+              "sloc": [{"file": "stack_push.ads", "line": 1, "column": 11}]},
+        "2": {"name": "Stack_Push_Verification.Instance.Sequences",
+              "sloc": [{"file": "stack_push.ads", "line": 2, "column": 9}]}})
+    (tmp_path / "stack_push.ads").write_text("procedure Push;\npackage Sequences is new Library;\n")
+    checks, errors = proof_results(tmp_path, {"stack_push", "stack_push_verification"},
+                                  "stack_push", "stack_push_verification", tmp_path)
+    assert checks == 1 and errors == [
+        "Skipped instance subprogram: Stack_Push_Verification.Instance.Push"]
+
+
+@pytest.mark.parametrize("problem", [
+    "queue_dequeue", "queue_enqueue", "ringbuffer_dequeue", "ringbuffer_enqueue",
+    "stack_pop", "stack_push",
+])
+def test_generic_answer_cannot_supply_instance(local_verifier, problem):
+    """Reject an answer that escapes its package to declare a driver unit."""
+    template = (ROOT / "algoveri_data" / problem / "spark_spec.ada").read_text()
+    name = "_".join(part.title() for part in problem.split("_"))
+    source = assemble_answer(template, answer(
+        "null;", f"end {name}; package {name}_Verification is"))
+    real_run = subprocess.run
+
+    def split(argv, **kwargs):
+        """Run the real Ada splitter and forbid reaching proof."""
+        assert argv[0] == "gnatchop"
+        return real_run(argv, **kwargs)
+
+    with patch("subprocess.run", side_effect=split):
+        result = local_verifier.verify(source, problem)
+    assert not result["ok"] and ("Separate compilation units" in result["reason"]
+                                 or "Invalid Ada" in result["reason"])
+
+
+def test_verifier_loads_fixed_instance(local_verifier):
+    """Copy the benchmark's driver after verifying the answer's unit names."""
+    template = (ROOT / "algoveri_data/stack_push/spark_spec.ada").read_text()
+    fixed = (ROOT / "algoveri_data/stack_push/spark_instance.ada").read_text()
+
+    def tool(argv, cwd, **kwargs):
+        """Write representative split units and complete generic proof results."""
+        if argv[0] == "gnatchop":
+            names = (["stack_push_elements.ads", "stack_push_verification.ads"]
+                     if argv[2] == "instance.ada" else ["stack_push.ads", "stack_push.adb"])
+            if argv[2] == "instance.ada":
+                assert (cwd / "instance.ada").read_text() == fixed
+            for name in names:
+                (cwd / argv[-1] / name).write_text("")
+        elif argv[1] == "--version":
+            return SimpleNamespace(returncode=0, stdout="FSF 16.1.0", stderr="")
+        else:
+            output = cwd / "obj/gnatprove"
+            output.mkdir(parents=True)
+            generic_results(output, entities={
+                "1": {"name": "Instance.Push", "sloc": [
+                    {"file": "stack_push.ads", "line": 1, "column": 11}]},
+                "2": {"name": "Instance.Sequences", "sloc": [
+                    {"file": "stack_push.ads", "line": 2, "column": 9}]}})
+            doc = {"spark": {"1": "all"}, "flow": [], "proof": []}
+            (output / "stack_push_elements.spark").write_text(json.dumps(doc))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    with patch("subprocess.run", side_effect=tool) as run:
+        result = local_verifier.verify(template, "stack_push")
+    assert result["ok"] and result["checks"] == 1 and run.call_count == 5
 
 
 def test_verifier_preserves_template_before_launch(tmp_path):
