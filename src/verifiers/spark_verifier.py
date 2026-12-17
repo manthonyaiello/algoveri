@@ -146,7 +146,7 @@ class SparkVerifier(BaseVerifier):
         config = yaml.safe_load(path.read_text()) if path.exists() else {}
         config = config or {}
         self.cfg = config.get("spark", {})
-        self.timeout = self.cfg.get("timeout", 3600)
+        self.timeout = self.cfg.get("timeout", 10800)
         self.method = self.cfg.get("method", "local")
         self.results_dir = Path(config.get("results_dir") or os.environ.get("RESULTS_DIR") or "results/spark")
         self.problems_dir = Path(self.cfg.get("problems_dir", root / "algoveri_data"))

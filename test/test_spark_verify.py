@@ -871,6 +871,19 @@ def test_pinned_gnatprove_version(banner, expected):
     assert re_version(banner) == expected
 
 
+@pytest.mark.parametrize("settings,expected", [
+    ({}, 10800),
+    ({"spark": {}}, 10800),
+    ({"spark": {"timeout": 3600}}, 3600),
+    ({"spark": {"timeout": 21600}}, 21600),
+])
+def test_timeout_configuration(tmp_path, settings, expected):
+    """Default to three hours and honor explicit SPARK timeout settings."""
+    config = tmp_path / "config.yaml"
+    config.write_text(yaml.safe_dump(settings))
+    assert SparkVerifier(config).timeout == expected
+
+
 @pytest.fixture
 def local_verifier(tmp_path):
     """Configure an isolated verifier with a pinned library manifest."""
