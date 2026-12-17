@@ -4,10 +4,11 @@ import re
 
 
 SLOTS = ("helpers", "proofs", "code")
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
 TAG = re.compile(r"^[ \t]*--[ \t]*<(/?\w+)>[ \t]*$", re.M)
 
 
-def mask_ada(source, *, alternative_strings=False):
+def mask_ada(source):
     """Blank comments, strings and character literals while preserving offsets."""
     reserved = set("abort abs abstract accept access aliased all and array at begin body case "
                    "constant declare delay delta digits do else elsif end entry exception exit "
@@ -15,10 +16,7 @@ def mask_ada(source, *, alternative_strings=False):
                    "of or others out overriding package parallel pragma private procedure protected "
                    "raise range record rem renames requeue return reverse select separate some "
                    "subtype synchronized tagged task terminate then type until use when while with xor".split())
-    strings = r'"(?:[^"\n]|"")*"'
-    if alternative_strings:
-        strings += r'|%(?:[^%\n]|%%)*%'
-    token = re.compile(r'--[^\n]*|' + strings + r'|\w+|\s+|.', re.S)
+    token = re.compile(r'--[^\n]*|"(?:[^"\n]|"")*"|%(?:[^%\n]|%%)*%|\w+|\s+|.', re.S)
     masked, offset, prefix = [], 0, False
     while offset < len(source):
         if (not prefix and source[offset] == "'" and offset + 2 < len(source)
@@ -28,7 +26,7 @@ def mask_ada(source, *, alternative_strings=False):
             prefix = True
             continue
         value = token.match(source, offset)[0]
-        if value.startswith(("--", '"')) or (alternative_strings and value.startswith("%")):
+        if value.startswith(("--", '"', "%")):
             masked.append(re.sub(r"[^\n]", " ", value))
             if not value.startswith("--"):
                 prefix = True
@@ -60,7 +58,12 @@ def regions(source):
 
 
 def check_fragment(source):
-    """Reject context clauses and subunits in an editable template fragment."""
+    """Reject hidden lines, context clauses and subunits in an editable fragment."""
+    control = CONTROL.search(source)
+    if control:
+        raise ValueError(f"Control character U+{ord(control[0]):04X} forbidden on line "
+                         f"{source.count(chr(10), 0, control.start())} of its block; "
+                         "use newlines, spaces and tabs.")
     text = mask_ada(source)
     context = re.search(r"(?:\A|;)\s*(?:(?:limited|private)\s+){0,2}with\s+"
                         r"[\w.]+(?:\s*,\s*[\w.]+)*\s*;", text, re.I)
@@ -143,9 +146,15 @@ def aspect_sites(text):
             cursor = end + 1
 
 
+# Any other pragma could attach a property to a fixed declaration, such as a
+# predicate that excludes values the contract covers.
+PRAGMAS = {"assert", "assert_and_cut", "loop_invariant", "loop_variant", "annotate",
+           "unevaluated_use_of_old", "inline", "spark_mode", "warnings"}
+
+
 def source_errors(source, *, opaque_elements=False):
     """Return construct names and source lines for proof bypasses in Ada text."""
-    text = mask_ada(source, alternative_strings=opaque_elements)
+    text = mask_ada(source)
     forbidden = {name.lower(): name for name in (
         "Assume", "Suppress", "Suppress_All", "Assertion_Policy", "Check_Policy",
         "Unreferenced", "Unmodified", "Unused", "Overflow_Mode", "Assume_No_Invalid_Values",
@@ -162,15 +171,14 @@ def source_errors(source, *, opaque_elements=False):
     for match in re.finditer(r"\bpragma\s+(\w+)\b", text, re.I):
         end = text.find(";", match.end())
         sites.append((match[1], match.start(), text[match.end():end if end >= 0 else len(text)]))
+    hits = [(offset, "Pragma forbidden: " + name) for name, offset, _ in sites
+            if name.lower() not in PRAGMAS | forbidden.keys()]
     sites.extend(aspect_sites(text))
-    hits = []
+    for match in re.finditer(r"\bfunction\b", text, re.I):
+        operator = re.match(r'''(?:\s|--[^\n]*\n)*(["%][^"%\n]*["%])''', source[match.end():])
+        if operator:
+            hits.append((match.start(), "Operator declaration forbidden: function " + operator[1]))
     if opaque_elements:
-        for match in re.finditer(r"\bfunction\b", text, re.I):
-            following = source[match.end():].lstrip()
-            while following.startswith("--"):
-                following = following.partition("\n")[2].lstrip()
-            if following.startswith(('"', '%')):
-                hits.append((match.start(), "Operator declaration forbidden in generic answers"))
         attributes = {"old", "result", "loop_entry", "first", "last", "range", "length",
                       "pos", "val", "succ", "pred", "min", "max", "base", "update",
                       "mod", "modulus"}

@@ -11,6 +11,7 @@ import tempfile
 import yaml
 
 from .base import BaseVerifier
+from .spark_names import pad_units, reference_errors
 from .spark_source import SLOTS, check_fragment, mask_ada, regions, source_errors
 
 
@@ -190,9 +191,27 @@ class SparkVerifier(BaseVerifier):
             version = run(["gnatprove", "--version"])
             if not re_version(version):
                 raise ValueError("FSF GNATprove 16.1.0 is required")
+            for target in ("expected", "src"):
+                names = work / "names" / target
+                pad_units(work / target, names / "src")
+                shutil.copyfile(problem / "spark.gpr", names / "spark.gpr")
+                resolved = subprocess.run(
+                    self._command(work, ["gnatprove", "-P", f"names/{target}/spark.gpr",
+                                         "--mode=check", "-XSPARK_SOURCE_DIR=src"]),
+                    cwd=work, env=env, capture_output=True, text=True, timeout=self.timeout).returncode == 0
+                if not resolved and target == "expected":
+                    raise ValueError("Cannot resolve the template's names")
+            if resolved:
+                errors = reference_errors(work / "expected", work / "src",
+                                          *(work / "names" / target / "obj/gnatprove"
+                                            for target in ("expected", "src")))
+                if errors:
+                    raise ValueError("The answer changes what the fixed text means:\n" + "\n".join(errors))
             run(["gnatprove", "-P", "spark.gpr", "--output-header"], require_success=False)
             checks, errors = proof_results(work / "obj", {Path(p).stem for p in actual},
                                           generic_unit, instance_unit, work / "src")
+            if not resolved:
+                errors.insert(0, "GNATprove cannot resolve the answer's names")
             if result["raw"]["returncode"]:
                 errors.insert(0, f"GNATprove exited with code {result['raw']['returncode']}")
             result["checks"] = checks

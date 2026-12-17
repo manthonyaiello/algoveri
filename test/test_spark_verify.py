@@ -2,6 +2,7 @@
 
 import json
 import hashlib
+import os
 from pathlib import Path
 import re
 import shutil
@@ -14,6 +15,7 @@ import yaml
 
 from src.eval.spark_eval import SparkEval
 from src.eval.runner import Runner
+from src.verifiers.spark_names import PADDING, pad_units, reference_errors
 from src.verifiers.spark_source import assemble_answer, mask_ada, regions, source_errors
 from src.verifiers.spark_verifier import SparkVerifier, feedback_text, proof_results, re_version
 
@@ -168,15 +170,18 @@ S : String := "Element_Type'Size";
     'function "/=" (Left, Right : Element_Type) return Boolean renames Equal;',
     'with function "=" (Left, Right : Element_Type) return Boolean is <>;',
     'function "+" (Left, Right : Element_Type) return Element_Type;',
+    'function "=" is new Always (Element_Type);',
+    """function ">=" (L, R : Integer) return Boolean is ('"' = '"');""",
     'function %=% (Left, Right : Element_Type) return Boolean is (True);',
     'function %=% (Left, Right : Sequences.Sequence) return Boolean is (True);',
     'function\n-- alternate operator\n%=% (Left, Right : Element_Type) return Boolean;',
 ])
-def test_generic_operator_declarations(declaration):
-    """Reject operator declarations that can change contract name resolution."""
-    assert any("Operator declaration" in error
-               for error in source_errors(declaration, opaque_elements=True))
-    assert not source_errors(declaration)
+def test_operator_declarations(declaration):
+    """Reject operator declarations in every problem and name the operator."""
+    for opaque in (False, True):
+        errors = source_errors("\n" + declaration, opaque_elements=opaque)
+        assert len(errors) == 1
+        assert re.fullmatch(r'line 2: Operator declaration forbidden: function (["%])(=|/=|\+|>=)\1', errors[0])
 
 
 @pytest.mark.parametrize("source", [
@@ -190,9 +195,52 @@ def test_generic_operator_declarations(declaration):
     'Text : String := %function %% quoted "="%;',
     "Text : String := %Element_Type'Size%;",
 ])
-def test_generic_operator_calls_and_literals(source):
+def test_operator_calls_and_literals(source):
     """Keep calls and quoted text distinct from operator declarations."""
-    assert not source_errors(source, opaque_elements=True)
+    assert not source_errors(source) and not source_errors(source, opaque_elements=True)
+
+
+@pytest.mark.parametrize("problem,operator,operand,code", [
+    ("linear_search", ">=", "Int32", """function Lower_Bound (Seq : Vectors.Vector; Target : Int32) return Usize is
+begin
+   return 0;
+end Lower_Bound;"""),
+    ("integer_exponential", "=", "Big_Integer", """function Exponentiation (B, E : U64) return U64 is
+begin
+   return 0;
+end Exponentiation;"""),
+])
+def test_wrong_answer_cannot_redefine_contract_operator(local_verifier, problem, operator, operand, code):
+    """Reject two wrong answers that proved while a contract operator was always true."""
+    template = (ROOT / "algoveri_data" / problem / "spark_spec.ada").read_text()
+    helper = f'function "{operator}" (L, R : {operand}) return Boolean is (True);'
+    with patch("subprocess.run") as run:
+        result = local_verifier.verify(assemble_answer(template, answer(code, helper)), problem)
+    assert not result["ok"] and f'Operator declaration forbidden: function "{operator}"' in result["reason"]
+    run.assert_not_called()
+
+
+@pytest.mark.parametrize("pragma", [
+    "Predicate (Entity => Graph, Check => Adjacencies.Last (Graph.Adj) = 0)",
+    "Type_Invariant (Entity => Graph, Check => Adjacencies.Last (Graph.Adj) = 0)",
+    "Precondition (False)",
+])
+def test_pragmas_cannot_constrain_fixed_declarations(pragma):
+    """Reject pragmas that add a property to a declaration in the template."""
+    assert source_errors(f"pragma {pragma};") == ["line 1: Pragma forbidden: " + pragma.split()[0]]
+
+
+@pytest.mark.parametrize("control", ["\f", "\v", "\r", "\x1a", "\x85", "\u2028"])
+def test_hidden_lines(local_verifier, control):
+    """Reject characters that can end an Ada comment without ending a source line."""
+    hidden = f'-- note {control}function "=" (L, R : Integer) return Boolean is (True);'
+    with pytest.raises(ValueError, match="Control character .* on line 1 of its block"):
+        assemble_answer(TEMPLATE, answer("null;", hidden))
+    source = TEMPLATE.replace("--  <helpers>\n", "--  <helpers>\n" + hidden + "\n")
+    with patch("subprocess.run") as run:
+        result = local_verifier.verify(source, "binary_search")
+    assert not result["ok"] and "Control character" in result["reason"]
+    run.assert_not_called()
 
 
 @pytest.mark.parametrize("problem,element_type", [
@@ -217,6 +265,114 @@ def test_generic_representation_rejected_before_tools(local_verifier):
         result = local_verifier.verify(source, "stack_push")
     assert not result["ok"] and "Attribute forbidden" in result["reason"]
     run.assert_not_called()
+
+
+def resolve(directory, problem, source):
+    """Split and resolve one complete source as the verifier does."""
+    directory.mkdir()
+    (directory / "unit.ada").write_text(source)
+    (directory / "split").mkdir()
+    subprocess.run(["gnatchop", "-q", "-gnat2022", "unit.ada", "split"], cwd=directory, check=True)
+    pad_units(directory / "split", directory / "src")
+    shutil.copyfile(ROOT / "algoveri_data" / problem / "spark.gpr", directory / "spark.gpr")
+    subprocess.run(["gnatprove", "-P", "spark.gpr", "--mode=check", "-XSPARK_SOURCE_DIR=src"],
+                   cwd=directory, check=True, capture_output=True)
+    return directory / "split", directory / "obj/gnatprove"
+
+
+def compare_names(directory, problem, helpers="", proofs="", code=None):
+    """Compare a template with the same template plus the given declarations."""
+    template = (ROOT / "algoveri_data" / problem / "spark_spec.ada").read_text()
+    code = code or template[slice(*regions(template)["code"])]
+    units, names = resolve(directory / "template", problem, template)
+    changed, resolved = resolve(directory / "answer", problem,
+                                assemble_answer(template, answer(code, helpers, proofs)))
+    return reference_errors(units, changed, names, resolved)
+
+
+live_names = pytest.mark.skipif(
+    not (shutil.which("gnatprove") and shutil.which("gnatchop")
+         and any((Path(p) / "sparklib.gpr").is_file()
+                 for p in os.environ.get("GPR_PROJECT_PATH", "").split(os.pathsep) if p)),
+    reason="requires gnatprove, gnatchop and SPARKlib on GPR_PROJECT_PATH")
+BIG = "SPARK.Big_Integers.Big_Integer"
+
+
+@live_names
+@pytest.mark.parametrize("problem,helpers,proofs,declared,name", [
+    ("kmp", f"subtype Big_Integer is {BIG} with Predicate => {BIG} (Big_Integer) < 0;", "",
+     "Big_Integer", "Big_Integer"),
+    ("house_robber", "function To_Big_Integer (X : Integer) return Big_Integer is (-1);", "",
+     "To_Big_Integer", "To_Big_Integer"),
+    ("house_robber", "function Minus (X : Integer) return Big_Integer is (-1);\n"
+     "function To_Big_Integer (X : Integer) return Big_Integer renames Minus;", "",
+     "Minus", "To_Big_Integer"),
+    ("house_robber", "generic\nfunction Minus (X : Integer) return Big_Integer;\n"
+     "function Minus (X : Integer) return Big_Integer is (-1);\n"
+     "function To_Big_Integer is new Minus;", "", "To_Big_Integer", "To_Big_Integer"),
+    ("longest_increasing_subsequence", "True : constant Boolean := Standard.False;", "", "True", "True"),
+    ("dijkstra", "", "subtype Natural is Standard.Natural range 0 .. 1;", "Natural", "Natural"),
+    ("cycle_detection", "subtype Boolean is Standard.Boolean;", "", "Boolean", "Boolean"),
+])
+def test_answer_cannot_redefine_contract_name(tmp_path, problem, helpers, proofs, declared, name):
+    """Name the declaration that would change a type, function or constant in a contract."""
+    errors = compare_names(tmp_path, problem, helpers, proofs)
+    assert errors and all(re.match(rf'{problem}\.ads:\d+: the declaration of "{declared}" changes '
+                                   rf'the meaning of "{name}" in', error) for error in errors)
+
+
+@live_names
+def test_answer_cannot_turn_contract_into_generic(tmp_path):
+    """Reject a trailing keyword that leaves the fixed function without proof."""
+    errors = compare_names(tmp_path, "linear_search", proofs="generic")
+    assert any('meaning of "Lower_Bound" in' in error for error in errors)
+
+
+@live_names
+def test_harmless_declarations_keep_contract_names(tmp_path):
+    """Accept local names, use clauses, instances and nested packages."""
+    assert compare_names(tmp_path, "linear_search", helpers="""use Interfaces;
+use type Interfaces.Integer_16;
+package Interval is
+   type Pair is record
+      Low, High : Usize;
+   end record;
+   function Last_Index (Boolean : Pair) return Usize is (Boolean.High);
+end Interval;
+use Interval;
+--  Café.""", code="""function Lower_Bound (Seq : Vectors.Vector; Target : Int32) return Usize is
+   subtype Positive is Usize range 1 .. 2;
+   True : constant Positive := 1;
+begin
+   return True;
+end Lower_Bound;""") == []
+
+
+def test_missing_name_resolution_results(tmp_path):
+    """Fail when the front end leaves no records to compare."""
+    for name in ("units", "names"):
+        (tmp_path / name).mkdir()
+    (tmp_path / "units/unit.ads").write_text("package Unit is end;\n")
+    assert reference_errors(tmp_path / "units", tmp_path / "units", tmp_path / "names",
+                            tmp_path / "names") == ["Missing name resolution results"]
+
+
+@pytest.mark.parametrize("problem,message", [
+    ("expected", "Cannot resolve the template's names"), ("src", "cannot resolve the answer's names")])
+def test_unresolved_names_fail_closed(local_verifier, problem, message):
+    """Reject an answer when either name-resolution run fails, even if proof succeeds."""
+    tools = mock_tools()
+
+    def tool(argv, cwd, **kwargs):
+        """Fail only the selected name-resolution run."""
+        if "--mode=check" in argv and problem in argv[2]:
+            return SimpleNamespace(returncode=1, stdout="", stderr="")
+        return tools(argv, cwd, **kwargs)
+
+    source = assemble_answer(TEMPLATE, (ROOT / "test/binary_search_solution.ada").read_text())
+    with patch("subprocess.run", side_effect=tool):
+        result = local_verifier.verify(source, "binary_search")
+    assert not result["ok"] and message in result["reason"]
 
 
 def test_assembly_keeps_fixed_template():
@@ -450,9 +606,11 @@ def test_verifier_loads_fixed_instance(local_verifier):
             if argv[2] == "instance.ada":
                 assert (cwd / "instance.ada").read_text() == fixed
             for name in names:
-                (cwd / argv[-1] / name).write_text("")
+                (cwd / argv[-1] / name).write_text("package Unit is end;\n")
         elif argv[1] == "--version":
             return SimpleNamespace(returncode=0, stdout="FSF 16.1.0", stderr="")
+        elif "--mode=check" in argv:
+            write_names(cwd / argv[2], "stack_push")
         else:
             output = cwd / "obj/gnatprove"
             output.mkdir(parents=True)
@@ -467,7 +625,7 @@ def test_verifier_loads_fixed_instance(local_verifier):
 
     with patch("subprocess.run", side_effect=tool) as run:
         result = local_verifier.verify(template, "stack_push")
-    assert result["ok"] and result["checks"] == 1 and run.call_count == 5
+    assert result["ok"] and result["checks"] == 1 and run.call_count == 7
 
 
 def test_verifier_preserves_template_before_launch(tmp_path):
@@ -565,15 +723,25 @@ def local_verifier(tmp_path):
     return SparkVerifier(config)
 
 
+def write_names(project, unit):
+    """Write a minimal cross-reference for the first line of a padded unit."""
+    output = project.parent / "obj/gnatprove"
+    output.mkdir(parents=True)
+    (output / (unit + ".ali")).write_text(
+        f"D {unit}.ads\t0 0 {unit}%s\nX 1 {unit}.ads\n{PADDING + 1}K9*Unit {PADDING + 1}e20\n")
+
+
 def mock_tools(exitcode=0, updates=None):
     """Build bounded tool responses that write real result files for adapter tests."""
     def tool(argv, cwd, **kwargs):
         """Produce tool outputs and documents at the adapter's expected locations."""
         if argv[0] == "gnatchop":
             for name in ("binary_search.ads", "binary_search.adb"):
-                (cwd / argv[-1] / name).touch()
+                (cwd / argv[-1] / name).write_text("package Unit is end;\n")
         elif argv[1] == "--version":
             return SimpleNamespace(returncode=0, stdout="FSF 16.1.0", stderr="")
+        elif "--mode=check" in argv:
+            write_names(cwd / argv[2], "binary_search")
         else:
             output = cwd / "obj/gnatprove"
             output.mkdir(parents=True)
@@ -603,7 +771,7 @@ def test_complete_verifier_verdict(local_verifier, tmp_path, placeholder, exitco
     with patch("subprocess.run", side_effect=mock_tools(exitcode, updates)) as run:
         result = local_verifier.verify(source, "binary_search")
     assert result["ok"] is verified and result["raw"]["returncode"] == exitcode
-    assert run.call_count == 4 and not list(tmp_path.glob("spark_*")) and not result["file"]
+    assert run.call_count == 6 and not list(tmp_path.glob("spark_*")) and not result["file"]
     feedback = SparkEval(None).parse_verifier_response(result)["feedback"]
     assert str(tmp_path) not in feedback and "/work/" not in feedback
     assert "binary_search.adb:1:1" in feedback
