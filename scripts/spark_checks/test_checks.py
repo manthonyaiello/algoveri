@@ -6,10 +6,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import json
+import hashlib
 import sys
 
 from . import compile, doc_patterns, docs, tokens
-from .common import ROOT, lex, placement, problems, safe_output
+from .common import ROOT, digest, lex, placement, prepare, problems, safe_output
 
 
 class CompilerAllowances(unittest.TestCase):
@@ -140,6 +141,51 @@ class TokenProtection(unittest.TestCase):
         with self.assertRaises(ValueError):
             tokens.compare(before, before.replace('use type A, B;\n', ''), allowed)
 
+    def test_baseline_companion_presence_and_contents(self):
+        """Bind companion contents and absence while accepting older nongeneric logs."""
+        for companion in (None, b'package Instance is new Generic_Package;'):
+            with self.subTest(companion=companion), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                unit = output / 'sample/sample.ads'
+                unit.parent.mkdir()
+                unit.write_bytes(b'package Sample is end Sample;')
+                log = unit.with_name('build.log')
+                log.write_bytes(b'')
+                inputs = {'spark_spec.ada': unit.read_bytes(), 'spark.gpr': b'project Sample is end Sample;'}
+                if companion is not None:
+                    inputs['spark_instance.ada'] = companion
+                record = dict(problem='sample', source_sha256=hashlib.sha256(inputs['spark_spec.ada']).hexdigest(),
+                              project_sha256=hashlib.sha256(inputs['spark.gpr']).hexdigest(),
+                              unit_sha256={unit.name: digest(unit)}, log_sha256=digest(log))
+                if companion is not None:
+                    record['instance_sha256'] = hashlib.sha256(companion).hexdigest()
+
+                def git_output(argv, **kwargs):
+                    """Serve the requested revision's immutable source inputs."""
+                    if argv[1] == 'rev-parse':
+                        return 'revision\n'
+                    if argv[1] == 'ls-tree':
+                        return argv[-1] + '\n' if companion is not None else ''
+                    return inputs[Path(argv[-1]).name]
+
+                def write_record():
+                    """Retain the diagnostic record being authenticated."""
+                    (output / 'summary.json').write_text(json.dumps(
+                        dict(head='revision', results=[record])))
+
+                write_record()
+                with patch.object(tokens.subprocess, 'check_output', side_effect=git_output):
+                    self.assertIn('sample', tokens.baseline_records(ROOT, 'revision', output))
+                    record['instance_sha256'] = hashlib.sha256(b'different companion').hexdigest()
+                    write_record()
+                    with self.assertRaisesRegex(ValueError, 'baseline instance differs'):
+                        tokens.baseline_records(ROOT, 'revision', output)
+                    if companion is not None:
+                        del record['instance_sha256']
+                        write_record()
+                        with self.assertRaisesRegex(ValueError, 'baseline instance differs'):
+                            tokens.baseline_records(ROOT, 'revision', output)
+
 
 class PlantedToolFindings(unittest.TestCase):
     """Prove real tool diagnostics propagate into the two gate results."""
@@ -150,6 +196,29 @@ class PlantedToolFindings(unittest.TestCase):
         for tool in ('gnatchop', 'gprbuild', 'gnatdoc'):
             if not shutil.which(tool):
                 raise RuntimeError(f'required tool is absent from PATH: {tool}')
+
+    def test_prepare_includes_fixed_instance(self):
+        """Split the original generic and both fixed companion units together."""
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'prepared'
+            units = prepare(ROOT / 'algoveri_data/stack_push/spark_spec.ada', output)
+            self.assertEqual({p.name for p in units}, {
+                'stack_push.ads', 'stack_push.adb', 'stack_push_elements.ads',
+                'stack_push_verification.ads'})
+            self.assertIn('package Stack_Push_Elements',
+                          (output / 'stack_push_elements.ads').read_text())
+            self.assertIn('new Stack_Push',
+                          (output / 'stack_push_verification.ads').read_text())
+
+    def test_compile_records_fixed_instance(self):
+        """Record the actual companion input used by a successful compile."""
+        with tempfile.TemporaryDirectory() as directory:
+            source = ROOT / 'algoveri_data/stack_push/spark_spec.ada'
+            result = compile.check(source, Path(directory) / 'compiled')
+            self.assertEqual(result['exit'], 0)
+            self.assertEqual(result['findings'] + result['stale'], [])
+            self.assertEqual(result['instance_sha256'],
+                             digest(source.with_name('spark_instance.ada')))
 
     def test_compiler_finding(self):
         """Plant an unused import into an otherwise passing pilot spec."""

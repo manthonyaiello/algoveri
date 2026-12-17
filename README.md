@@ -110,6 +110,32 @@ every submission unit, at least one proved check, and no unproved or justified
 checks, assumptions or skipped entities. The public binary-search solution is
 in `test/binary_search_solution.ada`.
 
+In every problem, an answer must not change what the fixed text means: every
+name and operator in it must refer to the same declaration. The verifier
+rejects every operator declaration in an answer, and every pragma that could
+constrain a fixed declaration; the prompt lists the allowed pragmas. It then runs GNATprove's front end on the template and on the answer,
+and compares the declaration recorded for each fixed name. A difference fails
+the answer before proof, and the message names the declaration that caused it.
+Control characters other than newlines and tabs are rejected, because Ada ends
+a comment at some of them.
+
+A verdict rests on two things. The source and name checks keep the meaning of
+the contract fixed. Beyond that, a verdict relies on GNATprove being sound.
+The verifier rejects the known patterns that break this: a package-level variable
+without an initial value, volatile objects, the `Iterable` aspect, the `Access`,
+`Unchecked_Access` and `Unrestricted_Access` attributes, and code that GNATprove
+warns will raise an exception at run time.
+
+Generic problems supply a fixed `spark_instance.ada`, which the verifier adds
+after checking the answer's units. Its instance uses a private element type
+whose full view is outside SPARK, so proofs see opaque values and equality.
+Generic answers also exclude representation and reflection attributes,
+aspects and pragmas; the prompt lists the allowed attributes.
+The generic contract and answer sections stay in `spark_spec.ada`.
+The generic unit's analysis stop is accepted only with complete results and
+at least one proved check in its supplied instance. The compiler and
+documentation checks include the fixed units.
+
 SPARK submission directories are removed after verification. Set
 `spark.keep_workdir: true` in the configuration passed to Runner to retain
 submission directories and their per-unit `.spark` and `.out` proof files

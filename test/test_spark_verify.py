@@ -1,6 +1,8 @@
 """Exercise SPARK assembly and proof verdicts without launching a prover."""
 
 import json
+import hashlib
+import os
 from pathlib import Path
 import re
 import shutil
@@ -13,8 +15,10 @@ import yaml
 
 from src.eval.spark_eval import SparkEval
 from src.eval.runner import Runner
+from src.verifiers.spark_names import PADDING, pad_units, reference_errors
 from src.verifiers.spark_source import assemble_answer, mask_ada, regions, source_errors
-from src.verifiers.spark_verifier import SparkVerifier, feedback_text, proof_results, re_version
+from src.verifiers.spark_verifier import (SparkVerifier, feedback_text, proof_results, re_version,
+                                          runtime_errors, state_errors)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -125,6 +129,396 @@ procedure Free is new Ada.Unchecked_Deallocation (Node, Tree);
 ''')
 
 
+@pytest.mark.parametrize("attribute", [
+    "Size", "Object_Size", "Value_Size", "Alignment", "Image", "Wide_Image",
+    "Wide_Wide_Image", "Type_Class", "Constrained", "Has_Access_Values",
+    "Definite", "Passed_By_Reference", "Address",
+])
+def test_opaque_element_attributes(attribute):
+    """Block representation and reflection through direct names and aliases."""
+    for prefix in ("Element_Type", "Alias", "Object"):
+        source = f"if {prefix}'\n-- attribute\n{attribute} = 32 then null; end if;"
+        assert source_errors(source, opaque_elements=True)
+        assert not source_errors(source)
+
+
+@pytest.mark.parametrize("construct", [
+    "type Alias is new Element_Type with Size => 32;",
+    "type Alias is new Element_Type with Alignment => 4;",
+    "pragma Pack (Alias);", "for Alias'Size use 32;",
+])
+def test_opaque_element_representation_clauses(construct):
+    """Reject representation constraints that specialize an otherwise private type."""
+    assert source_errors(construct, opaque_elements=True)
+
+
+def test_generic_proof_attributes_and_qualification():
+    """Keep contract, scalar, array and qualified-expression syntax available."""
+    source = """
+X := Usize'Last;
+pragma Assert (X = X'Loop_Entry);
+Y := Element_Type'(Value);
+S : String := "Element_Type'Size";
+--  Alias'Alignment
+"""
+    assert not source_errors(source, opaque_elements=True)
+
+
+@pytest.mark.parametrize("declaration", [
+    'function "=" (Left, Right : Element_Type) return Boolean is (True);',
+    'function "=" (Left, Right : Sequences.Sequence) return Boolean is (True);',
+    'function\n-- operator\n"=" (Left, Right : Element_Type) return Boolean;',
+    'function "/=" (Left, Right : Element_Type) return Boolean renames Equal;',
+    'with function "=" (Left, Right : Element_Type) return Boolean is <>;',
+    'function "+" (Left, Right : Element_Type) return Element_Type;',
+    'function "=" is new Always (Element_Type);',
+    """function ">=" (L, R : Integer) return Boolean is ('"' = '"');""",
+    'function %=% (Left, Right : Element_Type) return Boolean is (True);',
+    'function %=% (Left, Right : Sequences.Sequence) return Boolean is (True);',
+    'function\n-- alternate operator\n%=% (Left, Right : Element_Type) return Boolean;',
+])
+def test_operator_declarations(declaration):
+    """Reject operator declarations in every problem and name the operator."""
+    for opaque in (False, True):
+        errors = source_errors("\n" + declaration, opaque_elements=opaque)
+        assert len(errors) == 1
+        assert re.fullmatch(r'line 2: Operator declaration forbidden: function (["%])(=|/=|\+|>=)\1', errors[0])
+
+
+@pytest.mark.parametrize("source", [
+    'Value := Sequences."=" (Left, Right);',
+    '-- function "=" (Left, Right : Element_Type) return Boolean;',
+    'Text : String := "function ""="" (Left, Right : Element_Type)";',
+    'function Label return String is ("=");',
+    'function -- "=" is a label\nLabel return String is ("=");',
+    'Value := Sequences.%=% (Left, Right);',
+    'Text : String := %function "=" (Left, Right : Element_Type)%;',
+    'Text : String := %function %% quoted "="%;',
+    "Text : String := %Element_Type'Size%;",
+])
+def test_operator_calls_and_literals(source):
+    """Keep calls and quoted text distinct from operator declarations."""
+    assert not source_errors(source) and not source_errors(source, opaque_elements=True)
+
+
+@pytest.mark.parametrize("problem,operator,operand,code", [
+    ("linear_search", ">=", "Int32", """function Lower_Bound (Seq : Vectors.Vector; Target : Int32) return Usize is
+begin
+   return 0;
+end Lower_Bound;"""),
+    ("integer_exponential", "=", "Big_Integer", """function Exponentiation (B, E : U64) return U64 is
+begin
+   return 0;
+end Exponentiation;"""),
+])
+def test_wrong_answer_cannot_redefine_contract_operator(local_verifier, problem, operator, operand, code):
+    """Reject two wrong answers that proved while a contract operator was always true."""
+    template = (ROOT / "algoveri_data" / problem / "spark_spec.ada").read_text()
+    helper = f'function "{operator}" (L, R : {operand}) return Boolean is (True);'
+    with patch("subprocess.run") as run:
+        result = local_verifier.verify(assemble_answer(template, answer(code, helper)), problem)
+    assert not result["ok"] and f'Operator declaration forbidden: function "{operator}"' in result["reason"]
+    run.assert_not_called()
+
+
+@pytest.mark.parametrize("pragma", [
+    "Predicate (Entity => Graph, Check => Adjacencies.Last (Graph.Adj) = 0)",
+    "Type_Invariant (Entity => Graph, Check => Adjacencies.Last (Graph.Adj) = 0)",
+    "Precondition (False)",
+])
+def test_pragmas_cannot_constrain_fixed_declarations(pragma):
+    """Reject pragmas that add a property to a declaration in the template."""
+    assert source_errors(f"pragma {pragma};") == ["line 1: Pragma forbidden: " + pragma.split()[0]]
+
+
+@pytest.mark.parametrize("aspect", [
+    "Iterable", "Volatile", "Volatile_Components", "Volatile_Full_Access", "Atomic",
+    "Atomic_Components", "Async_Readers", "Async_Writers", "Effective_Reads", "Effective_Writes",
+])
+def test_unsound_aspects(aspect):
+    """Reject aspects whose proof assumptions an answer can make false."""
+    for value in ("", " => True", " => (First => F, Next => N, Has_Element => H)"):
+        source = f"type T is new Integer with Size => 32, {aspect}{value};"
+        assert source_errors(source) == ["line 1: " + aspect]
+
+
+@pytest.mark.parametrize("opaque", [False, True])
+@pytest.mark.parametrize("attribute", ["Access", "Unchecked_Access", "Unrestricted_Access", "ACCESS"])
+def test_access_attributes(attribute, opaque):
+    """Reject access values, whose calls can precede a body without a warning."""
+    for separator in ("", " ", "\n  ", " -- comment\n"):
+        source = f"C : constant Boolean := H (F'{separator}{attribute});"
+        errors = source_errors(source, opaque_elements=opaque)
+        assert "line 1: Attribute forbidden: " + attribute in errors
+    assert source_errors("type P is access Integer; -- F'Access\nS : String := \"F'Access\";",
+                         opaque_elements=opaque) == []
+
+
+@pytest.mark.parametrize("declaration,variables,initialized,names", [
+    ("G : Empty;", ["p__g"], [], ["g"]),
+    ("package N is\n G : Empty;\nend N;", ["p__n__g"], [], ["g"]),
+    ("A, G : R; H : Integer := 1;", ["p__a", "p__g", "p__h"], ["p__h"], ["a", "g"]),
+    ("G : array (1 .. 2) of Empty;", ["p__g"], [], ["g"]),
+    ("G : constant Integer := 1; H : aliased Integer := 2;", ["p__g", "p__h"], ["p__h"], []),
+    ("G : constant Integer := 1; type R is record\n G : Integer;\nend record;\n"
+     "procedure Q (G : Integer; H : Integer);", ["p__g"], [], []),
+    ("type R is null record; G : R; type S is record X : Integer; end record;", ["p__g"], [], ["g"]),
+    ("G : R;", ["p__g"], ["p__g"], []),
+    *((f"type N is {null};\nG : Empty;\ntype R is record\n X : Integer := 0;\nend record;\n"
+       "function F return Integer is\n G : constant Integer := 1;\nbegin\n return G;\nend F;",
+       ["p__g"], [], ["g"])
+      for null in ("null record", "null\n     record", "null   record", "null\trecord",
+                   "NULL -- end\n record", "new Root with null\n record", "tagged null\n record")),
+    ("for R use record\n X at 0 range 0 .. 31;\nend record;\nG : Empty;\n"
+     "type S is record\n G : Integer := 0;\nend record;", ["p__g"], [], ["g"]),
+    ("package N with Abstract_State => S is end N;", ["p__n__s"], [], ["s"]),
+])
+def test_package_state_needs_initial_values(tmp_path, declaration, variables, initialized, names):
+    """Reject variables without values, but accept constants and defaulted objects."""
+    (tmp_path / "p.ads").write_text(f"package P is\n{declaration}\nend P;\n")
+    write_state(tmp_path, "p", variables, initialized)
+    assert state_errors(tmp_path, tmp_path, {"p"}) == [
+        f'Package-level variable "{name}" has no initial value' for name in names]
+
+
+def test_missing_package_state(tmp_path):
+    """Fail when GNATprove leaves no state record for a unit."""
+    assert state_errors(tmp_path, tmp_path, {"p"}) == ["Missing package state results for p"]
+
+
+@pytest.mark.parametrize("diagnostic,expected", [
+    ('cannot call "F" before body seen\n      + Program_Error will be raised at run time\n', 1),
+    ("warning: Constraint_Error would have been raised at run time [enabled by default]", 1),
+    ('+ possible explanation: "Program_Error" might be unexpectedly raised', 0),
+    ("info: raise statement or expression proved unreachable", 0),
+])
+def test_runtime_exception_warnings(diagnostic, expected):
+    """Recognize certain run-time exceptions in either output layout."""
+    errors = runtime_errors(diagnostic)
+    assert len(errors) == expected
+    assert all(re.fullmatch(r"GNATprove warns: .*raised at run time", error) for error in errors)
+
+
+def test_runtime_warning_fails_proved_answer(local_verifier):
+    """Reject a fully proved answer whose elaboration raises an exception."""
+    tools = mock_tools()
+
+    def tool(argv, cwd, **kwargs):
+        """Add the elaboration warning to a successful proof run."""
+        result = tools(argv, cwd, **kwargs)
+        if "--output-header" in argv:
+            result.stderr += "\n + Program_Error will be raised at run time\n"
+        return result
+
+    source = assemble_answer(TEMPLATE, (ROOT / "test/binary_search_solution.ada").read_text())
+    with patch("subprocess.run", side_effect=tool):
+        result = local_verifier.verify(source, "binary_search")
+    assert not result["ok"] and "Program_Error will be raised" in result["reason"]
+
+
+def test_crlf_answer(local_verifier):
+    """Accept an answer whose lines end with a carriage return and newline."""
+    solution = (ROOT / "test/binary_search_solution.ada").read_text()
+    source = assemble_answer(TEMPLATE, solution)
+    assert assemble_answer(TEMPLATE, solution.replace("\n", "\r\n")) == source
+    with patch("subprocess.run", side_effect=mock_tools()):
+        assert local_verifier.verify(source.replace("\n", "\r\n"), "binary_search")["ok"]
+
+
+@pytest.mark.parametrize("control", ["\f", "\v", "\r", "\x1a", "\x85", "\u2028"])
+def test_hidden_lines(local_verifier, control):
+    """Reject characters that can end an Ada comment without ending a source line."""
+    hidden = f'-- note {control}function "=" (L, R : Integer) return Boolean is (True);'
+    with pytest.raises(ValueError, match="Control character .* on line 1 of its block"):
+        assemble_answer(TEMPLATE, answer("null;", hidden))
+    source = TEMPLATE.replace("--  <helpers>\n", "--  <helpers>\n" + hidden + "\n")
+    with patch("subprocess.run") as run:
+        result = local_verifier.verify(source, "binary_search")
+    assert not result["ok"] and "Control character" in result["reason"]
+    run.assert_not_called()
+
+
+@pytest.mark.parametrize("problem,element_type", [
+    ("stack_push", "Sequences.Sequence"), ("ringbuffer_enqueue", "Element_Type"),
+])
+def test_generic_equality_override_rejected_before_tools(local_verifier, problem, element_type):
+    """Reject contract equality overrides before Ada splitting or proof."""
+    template = (ROOT / "algoveri_data" / problem / "spark_spec.ada").read_text()
+    helper = f'function "=" (Left, Right : {element_type}) return Boolean is (True);'
+    source = assemble_answer(template, answer("null;", helper))
+    with patch("subprocess.run") as run:
+        result = local_verifier.verify(source, problem)
+    assert not result["ok"] and "Operator declaration forbidden" in result["reason"]
+    run.assert_not_called()
+
+
+def test_generic_representation_rejected_before_tools(local_verifier):
+    """Reject a representation-dependent generic answer before splitting it."""
+    template = (ROOT / "algoveri_data/stack_push/spark_spec.ada").read_text()
+    source = template.replace("raise Program_Error;", "if Element_Type'Size = 32 then null; end if;")
+    with patch("subprocess.run") as run:
+        result = local_verifier.verify(source, "stack_push")
+    assert not result["ok"] and "Attribute forbidden" in result["reason"]
+    run.assert_not_called()
+
+
+def resolve(directory, problem, source):
+    """Split and resolve one complete source as the verifier does."""
+    directory.mkdir()
+    (directory / "unit.ada").write_text(source)
+    (directory / "split").mkdir()
+    subprocess.run(["gnatchop", "-q", "-gnat2022", "unit.ada", "split"], cwd=directory, check=True)
+    pad_units(directory / "split", directory / "src")
+    shutil.copyfile(ROOT / "algoveri_data" / problem / "spark.gpr", directory / "spark.gpr")
+    subprocess.run(["gnatprove", "-P", "spark.gpr", "--mode=check", "-XSPARK_SOURCE_DIR=src"],
+                   cwd=directory, check=True, capture_output=True)
+    return directory / "split", directory / "obj/gnatprove"
+
+
+def compare_names(directory, problem, helpers="", proofs="", code=None):
+    """Compare a template with the same template plus the given declarations."""
+    template = (ROOT / "algoveri_data" / problem / "spark_spec.ada").read_text()
+    code = code or template[slice(*regions(template)["code"])]
+    units, names = resolve(directory / "template", problem, template)
+    changed, resolved = resolve(directory / "answer", problem,
+                                assemble_answer(template, answer(code, helpers, proofs)))
+    return reference_errors(units, changed, names, resolved)
+
+
+live_names = pytest.mark.skipif(
+    not (shutil.which("gnatprove") and shutil.which("gnatchop")
+         and any((Path(p) / "sparklib.gpr").is_file()
+                 for p in os.environ.get("GPR_PROJECT_PATH", "").split(os.pathsep) if p)),
+    reason="requires gnatprove, gnatchop and SPARKlib on GPR_PROJECT_PATH")
+BIG = "SPARK.Big_Integers.Big_Integer"
+
+
+@live_names
+@pytest.mark.parametrize("problem,helpers,proofs,declared,name", [
+    ("kmp", f"subtype Big_Integer is {BIG} with Predicate => {BIG} (Big_Integer) < 0;", "",
+     "Big_Integer", "Big_Integer"),
+    ("house_robber", "function To_Big_Integer (X : Integer) return Big_Integer is (-1);", "",
+     "To_Big_Integer", "To_Big_Integer"),
+    ("house_robber", "function Minus (X : Integer) return Big_Integer is (-1);\n"
+     "function To_Big_Integer (X : Integer) return Big_Integer renames Minus;", "",
+     "Minus", "To_Big_Integer"),
+    ("house_robber", "generic\nfunction Minus (X : Integer) return Big_Integer;\n"
+     "function Minus (X : Integer) return Big_Integer is (-1);\n"
+     "function To_Big_Integer is new Minus;", "", "To_Big_Integer", "To_Big_Integer"),
+    ("longest_increasing_subsequence", "True : constant Boolean := Standard.False;", "", "True", "True"),
+    ("dijkstra", "", "subtype Natural is Standard.Natural range 0 .. 1;", "Natural", "Natural"),
+    ("cycle_detection", "subtype Boolean is Standard.Boolean;", "", "Boolean", "Boolean"),
+])
+def test_answer_cannot_redefine_contract_name(tmp_path, problem, helpers, proofs, declared, name):
+    """Name the declaration that would change a type, function or constant in a contract."""
+    errors = compare_names(tmp_path, problem, helpers, proofs)
+    assert errors and all(re.match(rf'{problem}\.ads:\d+: the declaration of "{declared}" changes '
+                                   rf'the meaning of "{name}" in', error) for error in errors)
+
+
+@live_names
+def test_answer_cannot_turn_contract_into_generic(tmp_path):
+    """Reject a trailing keyword that leaves the fixed function without proof."""
+    errors = compare_names(tmp_path, "linear_search", proofs="generic")
+    assert any('meaning of "Lower_Bound" in' in error for error in errors)
+
+
+@live_names
+def test_harmless_declarations_keep_contract_names(tmp_path):
+    """Accept local names, use clauses, instances and nested packages."""
+    assert compare_names(tmp_path, "linear_search", helpers="""use Interfaces;
+use type Interfaces.Integer_16;
+package Interval is
+   type Pair is record
+      Low, High : Usize;
+   end record;
+   function Last_Index (Boolean : Pair) return Usize is (Boolean.High);
+end Interval;
+use Interval;
+--  Café.""", code="""function Lower_Bound (Seq : Vectors.Vector; Target : Int32) return Usize is
+   subtype Positive is Usize range 1 .. 2;
+   True : constant Positive := 1;
+begin
+   return True;
+end Lower_Bound;""") == []
+
+
+def test_instance_references_stay_in_their_file(tmp_path):
+    """Ignore body lines that an instance records against the specification."""
+    units, names = tmp_path / "units", tmp_path / "names"
+    units.mkdir()
+    names.mkdir()
+    (units / "unit.ads").write_text("package Unit is\n   type Item is private;\n"
+                                    "--  <helpers>\nX\n--  </helpers>\nend Unit;\n")
+    base = (f"D unit.ads\t0 0 unit%s\nX 1 unit.ads\n{PADDING + 1}K9*Unit {PADDING + 6}e5\n"
+            f"{PADDING + 4}+12 Item {PADDING + 4}r38")
+    (names / "unit.ali").write_text(base + "\n")
+    changed = tmp_path / "changed"
+    changed.mkdir()
+    (changed / "unit.ali").write_text(base + f" {PADDING + 2}r9[{PADDING + 4}]\n")
+    assert reference_errors(units, units, names, changed) == []
+
+
+def test_package_state_reads_the_generic_unit(tmp_path):
+    """Accept a generic unit's constants, recorded only for its instance."""
+    (tmp_path / "g.ads").write_text("package G is\nLo : constant Integer := Id (1);\nV : Empty;\nend G;\n")
+    write_state(tmp_path, "p", ["p__instance__lo"])
+    assert state_errors(tmp_path, tmp_path, {"p"}) == []
+    write_state(tmp_path, "p", ["p__instance__lo", "p__instance__v"])
+    assert state_errors(tmp_path, tmp_path, {"p"}) == ['Package-level variable "v" has no initial value']
+
+
+@live_names
+def test_generic_helper_instance_keeps_contract_names(tmp_path):
+    """Compare an instance in helpers whose generic body is in code."""
+    template = (ROOT / "algoveri_data/stack_pop/spark_spec.ada").read_text()
+    body = """package body Holder is
+   procedure Copy (From : Item; To : out Item) is
+   begin
+      To := From;
+      Act (To);
+   end Copy;
+end Holder;
+procedure Keep (X : in out Element_Type) is null;
+"""
+    assert compare_names(tmp_path, "stack_pop", helpers="""generic
+   type Item is private;
+   with procedure Act (X : in out Item);
+package Holder is
+   procedure Copy (From : Item; To : out Item);
+end Holder;
+procedure Keep (X : in out Element_Type);
+package Held is new Holder (Element_Type, Keep);""",
+                         code=body + template[slice(*regions(template)["code"])]) == []
+
+
+def test_missing_name_resolution_results(tmp_path):
+    """Fail when the front end leaves no records to compare."""
+    for name in ("units", "names"):
+        (tmp_path / name).mkdir()
+    (tmp_path / "units/unit.ads").write_text("package Unit is end;\n")
+    assert reference_errors(tmp_path / "units", tmp_path / "units", tmp_path / "names",
+                            tmp_path / "names") == ["Missing name resolution results"]
+
+
+@pytest.mark.parametrize("problem,message", [
+    ("expected", "Cannot resolve the template's names"), ("src", "cannot resolve the answer's names")])
+def test_unresolved_names_fail_closed(local_verifier, problem, message):
+    """Reject an answer when either name-resolution run fails, even if proof succeeds."""
+    tools = mock_tools()
+
+    def tool(argv, cwd, **kwargs):
+        """Fail only the selected name-resolution run."""
+        if "--mode=check" in argv and problem in argv[2]:
+            return SimpleNamespace(returncode=1, stdout="", stderr="")
+        return tools(argv, cwd, **kwargs)
+
+    source = assemble_answer(TEMPLATE, (ROOT / "test/binary_search_solution.ada").read_text())
+    with patch("subprocess.run", side_effect=tool):
+        result = local_verifier.verify(source, "binary_search")
+    assert not result["ok"] and message in result["reason"]
+
+
 def test_assembly_keeps_fixed_template():
     """Keep all immutable text when an answer supplies replacement sections."""
     result = assemble_answer(TEMPLATE, "```ada\n" + answer("null;", "X : Integer;") + "\n```")
@@ -197,6 +591,201 @@ def test_complete_results_and_missing_unit(tmp_path):
     assert proof_results(tmp_path, {"binary_search", "extra"})[1]
     result_file(tmp_path, spark={"1": "all", "2": "spec"})
     assert proof_results(tmp_path, {"binary_search"}) == (1, [])
+
+
+def generic_results(directory, **updates):
+    """Write a generic placeholder and the fixed instance's proof document."""
+    generic = {"spark": {}, "progress": "PROGRESS_NONE",
+               "stop_reason": "STOP_REASON_GENERIC_UNIT",
+               "skip_proof": [], "skip_flow_proof": [], "warn_error": []}
+    (directory / "stack_push.spark").write_text(json.dumps(generic))
+    instance = {"spark": {"1": "all", "2": "spec"}, "progress": "PROGRESS_PROOF",
+                "stop_reason": "STOP_REASON_NONE", "pragma_assume": [],
+                "flow": [], "proof": [{"severity": "info", "rule": "VC_POSTCONDITION"}]}
+    instance.update(updates)
+    (directory / "stack_push_verification.spark").write_text(json.dumps(instance))
+
+
+def read_generic_results(directory):
+    """Require the template's generic and its immutable verification instance."""
+    return proof_results(directory, {"stack_push", "stack_push_verification"},
+                         "stack_push", "stack_push_verification")
+
+
+def test_generic_with_complete_instance(tmp_path):
+    """Accept the generic placeholder only alongside a proved fixed instance."""
+    generic_results(tmp_path)
+    assert read_generic_results(tmp_path) == (1, [])
+
+
+@pytest.mark.parametrize("problem", [
+    "queue_dequeue", "queue_enqueue", "ringbuffer_dequeue", "ringbuffer_enqueue",
+    "stack_pop", "stack_push",
+])
+def test_untouched_generic_templates_fail_unproved_checks(tmp_path, problem):
+    """Replay sampled real template results and reject their unproved checks."""
+    fixture = json.loads((ROOT / "test/fixtures/spark_generic_stubs.json").read_text())
+    case = fixture["cases"][problem]
+    template = ROOT / "algoveri_data" / problem / "spark_spec.ada"
+    assert hashlib.sha256(template.read_bytes()).hexdigest() == case["template_sha256"]
+    for unit, doc in case["units"].items():
+        (tmp_path / (unit + ".spark")).write_text(json.dumps(doc))
+    checks, errors = proof_results(tmp_path, set(case["units"]),
+                                  problem, problem + "_verification")
+    assert checks > 0 and errors
+    assert all(error.startswith("Unproved check in " + problem + "_verification:")
+               for error in errors)
+    assert any("VC_RAISE" in error for error in errors)
+
+
+@pytest.mark.parametrize("updates", [
+    {"spark": {}}, {"spark": {"1": "all", "2": "no"}},
+    {"progress": "PROGRESS_FLOW"}, {"progress": "PROGRESS_NONE"},
+    {"stop_reason": "STOP_REASON_ERROR"}, {"stop_reason": "STOP_REASON_GENERIC_UNIT"},
+    {"proof": []}, {"proof": [{"severity": "medium", "rule": "VC_POSTCONDITION"}]},
+    {"proof": [{"severity": "info", "suppressed": {}}]},
+    {"flow": [{"severity": "high"}]}, {"flow": [{"severity": "info", "suppressed": {}}]},
+    {"pragma_assume": [{}]}, {"skip_proof": [1]}, {"skip_flow_proof": [1]},
+    {"warn_error": [{"severity": "error"}]},
+])
+def test_incomplete_generic_instance(tmp_path, updates):
+    """Reject empty, partial, skipped, assumed, justified and unproved instances."""
+    generic_results(tmp_path, **updates)
+    assert read_generic_results(tmp_path)[1]
+
+
+def test_generic_missing_or_ambiguous_instance(tmp_path):
+    """Require one result document for the supplied instance."""
+    generic_results(tmp_path)
+    instance = tmp_path / "stack_push_verification.spark"
+    other = tmp_path / "other"
+    other.mkdir()
+    shutil.copyfile(instance, other / instance.name)
+    assert read_generic_results(tmp_path)[1]
+    instance.unlink()
+    (other / instance.name).unlink()
+    assert read_generic_results(tmp_path)[1]
+
+
+def test_other_unit_checks_cannot_replace_instance_checks(tmp_path):
+    """Require checks in the instance even when another unit proves checks."""
+    generic_results(tmp_path, proof=[])
+    result_file(tmp_path)
+    checks, errors = proof_results(tmp_path, {"stack_push", "stack_push_verification", "binary_search"},
+                                  "stack_push", "stack_push_verification")
+    assert checks == 1 and "GNATprove proved no checks in stack_push_verification" in errors
+
+
+@pytest.mark.parametrize("updates", [
+    {"stop_reason": "STOP_REASON_ERROR"}, {"spark": {"1": "no"}},
+    {"skip_proof": [1]}, {"skip_flow_proof": [1]}, {"pragma_assume": [{}]},
+    {"warn_error": [{"severity": "error"}]},
+    {"proof": [{"severity": "info", "suppressed": {}}]},
+    {"flow": [{"severity": "high"}]},
+])
+def test_generic_placeholder_keeps_other_failures(tmp_path, updates):
+    """Limit the generic exception to its expected unanalyzed placeholder."""
+    generic_results(tmp_path)
+    path = tmp_path / "stack_push.spark"
+    doc = json.loads(path.read_text())
+    doc.update(updates)
+    path.write_text(json.dumps(doc))
+    assert read_generic_results(tmp_path)[1]
+
+
+def test_generic_stop_in_nongeneric_problem(tmp_path):
+    """Keep nongeneric verdicts strict even if another unit proves checks."""
+    generic_results(tmp_path)
+    assert proof_results(tmp_path, {"stack_push", "stack_push_verification"})[1]
+    assert proof_results(tmp_path, {"stack_push"}, "stack_push", "absent")[1]
+
+
+@pytest.mark.parametrize("indent,column", [("\t", 18), ("  \t", 18), ("   ", 13)])
+def test_instance_subprogram_column_expands_tabs(tmp_path, indent, column):
+    """Find a skipped subprogram whose declaration follows a tab."""
+    (tmp_path / "queue.ads").write_text("\n" + indent + "procedure Run;\n")
+    results = tmp_path / "results"
+    results.mkdir()
+    (results / "queue_verification.spark").write_text(json.dumps({
+        "spark": {"1": "spec"}, "progress": "PROGRESS_PROOF", "flow": [],
+        "proof": [{"severity": "info"}],
+        "entities": {"1": {"name": "Run", "sloc": [{"file": "queue.ads", "line": 2, "column": column + 1}]}}}))
+    errors = proof_results(results, {"queue_verification", "queue"}, "queue", "queue_verification", tmp_path)[1]
+    assert "Skipped instance subprogram: Run" in errors
+
+
+def test_spec_only_instance_subprogram_is_skipped(tmp_path):
+    """Detect a disabled local body even when library checks still prove."""
+    generic_results(tmp_path, spark={"1": "spec", "2": "spec"}, entities={
+        "1": {"name": "Stack_Push_Verification.Instance.Push",
+              "sloc": [{"file": "stack_push.ads", "line": 1, "column": 11}]},
+        "2": {"name": "Stack_Push_Verification.Instance.Sequences",
+              "sloc": [{"file": "stack_push.ads", "line": 2, "column": 9}]}})
+    (tmp_path / "stack_push.ads").write_text("procedure Push;\npackage Sequences is new Library;\n")
+    checks, errors = proof_results(tmp_path, {"stack_push", "stack_push_verification"},
+                                  "stack_push", "stack_push_verification", tmp_path)
+    assert checks == 1 and errors == [
+        "Skipped instance subprogram: Stack_Push_Verification.Instance.Push"]
+
+
+@pytest.mark.parametrize("problem", [
+    "queue_dequeue", "queue_enqueue", "ringbuffer_dequeue", "ringbuffer_enqueue",
+    "stack_pop", "stack_push",
+])
+def test_generic_answer_cannot_supply_instance(local_verifier, problem):
+    """Reject an answer that escapes its package to declare a driver unit."""
+    template = (ROOT / "algoveri_data" / problem / "spark_spec.ada").read_text()
+    name = "_".join(part.title() for part in problem.split("_"))
+    source = assemble_answer(template, answer(
+        "null;", f"end {name}; package {name}_Verification is"))
+    real_run = subprocess.run
+
+    def split(argv, **kwargs):
+        """Run the real Ada splitter and forbid reaching proof."""
+        assert argv[0] == "gnatchop"
+        return real_run(argv, **kwargs)
+
+    with patch("subprocess.run", side_effect=split):
+        result = local_verifier.verify(source, problem)
+    assert not result["ok"] and ("Separate compilation units" in result["reason"]
+                                 or "Invalid Ada" in result["reason"])
+
+
+def test_verifier_loads_fixed_instance(local_verifier):
+    """Copy the benchmark's driver after verifying the answer's unit names."""
+    template = (ROOT / "algoveri_data/stack_push/spark_spec.ada").read_text()
+    fixed = (ROOT / "algoveri_data/stack_push/spark_instance.ada").read_text()
+
+    def tool(argv, cwd, **kwargs):
+        """Write representative split units and complete generic proof results."""
+        if argv[0] == "gnatchop":
+            names = (["stack_push_elements.ads", "stack_push_verification.ads"]
+                     if argv[2] == "instance.ada" else ["stack_push.ads", "stack_push.adb"])
+            if argv[2] == "instance.ada":
+                assert (cwd / "instance.ada").read_text() == fixed
+            for name in names:
+                (cwd / argv[-1] / name).write_text("package Unit is\nend;\n")
+        elif argv[1] == "--version":
+            return SimpleNamespace(returncode=0, stdout="FSF 16.1.0", stderr="")
+        elif "--mode=check" in argv:
+            write_names(cwd / argv[2], "stack_push")
+        else:
+            output = cwd / "obj/gnatprove"
+            output.mkdir(parents=True)
+            generic_results(output, entities={
+                "1": {"name": "Instance.Push", "sloc": [
+                    {"file": "stack_push.ads", "line": 1, "column": 11}]},
+                "2": {"name": "Instance.Sequences", "sloc": [
+                    {"file": "stack_push.ads", "line": 2, "column": 9}]}})
+            doc = {"spark": {"1": "all"}, "flow": [], "proof": []}
+            (output / "stack_push_elements.spark").write_text(json.dumps(doc))
+            for unit in ("stack_push_elements", "stack_push_verification"):
+                write_state(output, unit)
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    with patch("subprocess.run", side_effect=tool) as run:
+        result = local_verifier.verify(template, "stack_push")
+    assert result["ok"] and result["checks"] == 1 and run.call_count == 7
 
 
 def test_verifier_preserves_template_before_launch(tmp_path):
@@ -294,19 +883,39 @@ def local_verifier(tmp_path):
     return SparkVerifier(config)
 
 
+def write_state(output, unit, variables=(), initialized=()):
+    """Write GNATprove's record of one package's variables and initialized variables."""
+    (output / (unit + ".ali")).write_text(
+        f"GG EK_GLOBALS {unit} local FALSE E_PACKAGE TRUE ORIGIN_FLOW 0 "
+        f"initializes {' '.join([str(len(initialized)), *initialized])} "
+        f"refined_initializes 0 calls 0 local_packages 0 "
+        f"local_var {' '.join([str(len(variables)), *variables])} TRUE FALSE\n")
+
+
+def write_names(project, unit):
+    """Write a minimal cross-reference for the first line of a padded unit."""
+    output = project.parent / "obj/gnatprove"
+    output.mkdir(parents=True)
+    (output / (unit + ".ali")).write_text(
+        f"D {unit}.ads\t0 0 {unit}%s\nX 1 {unit}.ads\n{PADDING + 1}K9*Unit {PADDING + 1}e20\n")
+
+
 def mock_tools(exitcode=0, updates=None):
     """Build bounded tool responses that write real result files for adapter tests."""
     def tool(argv, cwd, **kwargs):
         """Produce tool outputs and documents at the adapter's expected locations."""
         if argv[0] == "gnatchop":
             for name in ("binary_search.ads", "binary_search.adb"):
-                (cwd / argv[-1] / name).touch()
+                (cwd / argv[-1] / name).write_text("package Unit is end;\n")
         elif argv[1] == "--version":
             return SimpleNamespace(returncode=0, stdout="FSF 16.1.0", stderr="")
+        elif "--mode=check" in argv:
+            write_names(cwd / argv[2], "binary_search")
         else:
             output = cwd / "obj/gnatprove"
             output.mkdir(parents=True)
             result_file(output, **(updates or {}))
+            write_state(output, "binary_search")
             (output / "gnatprove.out").write_text("result summary")
             diagnostic = 'divide by zero might fail: (Hi + Lo)/2 and Total /Count (A)/B'
             return SimpleNamespace(returncode=exitcode,
@@ -332,7 +941,7 @@ def test_complete_verifier_verdict(local_verifier, tmp_path, placeholder, exitco
     with patch("subprocess.run", side_effect=mock_tools(exitcode, updates)) as run:
         result = local_verifier.verify(source, "binary_search")
     assert result["ok"] is verified and result["raw"]["returncode"] == exitcode
-    assert run.call_count == 4 and not list(tmp_path.glob("spark_*")) and not result["file"]
+    assert run.call_count == 6 and not list(tmp_path.glob("spark_*")) and not result["file"]
     feedback = SparkEval(None).parse_verifier_response(result)["feedback"]
     assert str(tmp_path) not in feedback and "/work/" not in feedback
     assert "binary_search.adb:1:1" in feedback

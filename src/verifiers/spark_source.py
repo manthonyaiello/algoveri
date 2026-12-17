@@ -4,6 +4,7 @@ import re
 
 
 SLOTS = ("helpers", "proofs", "code")
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
 TAG = re.compile(r"^[ \t]*--[ \t]*<(/?\w+)>[ \t]*$", re.M)
 
 
@@ -15,7 +16,7 @@ def mask_ada(source):
                    "of or others out overriding package parallel pragma private procedure protected "
                    "raise range record rem renames requeue return reverse select separate some "
                    "subtype synchronized tagged task terminate then type until use when while with xor".split())
-    token = re.compile(r'--[^\n]*|"(?:[^"\n]|"")*"|\w+|\s+|.', re.S)
+    token = re.compile(r'--[^\n]*|"(?:[^"\n]|"")*"|%(?:[^%\n]|%%)*%|\w+|\s+|.', re.S)
     masked, offset, prefix = [], 0, False
     while offset < len(source):
         if (not prefix and source[offset] == "'" and offset + 2 < len(source)
@@ -25,9 +26,9 @@ def mask_ada(source):
             prefix = True
             continue
         value = token.match(source, offset)[0]
-        if value.startswith(("--", '"')):
+        if value.startswith(("--", '"', "%")):
             masked.append(re.sub(r"[^\n]", " ", value))
-            if value.startswith('"'):
+            if not value.startswith("--"):
                 prefix = True
         else:
             masked.append(value)
@@ -57,7 +58,12 @@ def regions(source):
 
 
 def check_fragment(source):
-    """Reject context clauses and subunits in an editable template fragment."""
+    """Reject hidden lines, context clauses and subunits in an editable fragment."""
+    control = CONTROL.search(source)
+    if control:
+        raise ValueError(f"Control character U+{ord(control[0]):04X} forbidden on line "
+                         f"{source.count(chr(10), 0, control.start())} of its block; "
+                         "use newlines, spaces and tabs.")
     text = mask_ada(source)
     context = re.search(r"(?:\A|;)\s*(?:(?:limited|private)\s+){0,2}with\s+"
                         r"[\w.]+(?:\s*,\s*[\w.]+)*\s*;", text, re.I)
@@ -71,6 +77,7 @@ def assemble_answer(template, response):
     """Replace only the template's editable regions with tagged answer contents."""
     fenced = re.findall(r"```(?:ada|spark)?[ \t]*\n(.*?)```", response, re.S | re.I)
     answer = "\n".join(fenced) if fenced else response
+    answer = answer.replace("\r\n", "\n")
     expected, supplied = regions(template), regions(answer)
     if "code" not in supplied or not answer[slice(*supplied["code"])].strip():
         raise ValueError("Missing code block; include -- <code> and -- </code> "
@@ -140,7 +147,13 @@ def aspect_sites(text):
             cursor = end + 1
 
 
-def source_errors(source):
+# Any other pragma could attach a property to a fixed declaration, such as a
+# predicate that excludes values the contract covers.
+PRAGMAS = {"assert", "assert_and_cut", "loop_invariant", "loop_variant", "annotate",
+           "unevaluated_use_of_old", "inline", "spark_mode", "warnings"}
+
+
+def source_errors(source, *, opaque_elements=False):
     """Return construct names and source lines for proof bypasses in Ada text."""
     text = mask_ada(source)
     forbidden = {name.lower(): name for name in (
@@ -148,12 +161,40 @@ def source_errors(source):
         "Unreferenced", "Unmodified", "Unused", "Overflow_Mode", "Assume_No_Invalid_Values",
         "Restrictions", "Unsuppress", "Initialize_Scalars", "Address", "Import", "Export",
         "Interface", "Convention", "Rename_Pragma")}
+    # GNATprove assumes that a volatile read returns a value of its type and
+    # that iteration through an Iterable aspect ends.
+    forbidden.update({name.lower(): name for name in (
+        "Iterable", "Volatile", "Volatile_Components", "Volatile_Full_Access", "Atomic",
+        "Atomic_Components", "Async_Readers", "Async_Writers", "Effective_Reads",
+        "Effective_Writes")})
+    if opaque_elements:
+        forbidden.update({name.lower(): name for name in (
+            "Size", "Object_Size", "Value_Size", "Alignment", "Component_Size",
+            "Storage_Size", "Storage_Pool", "Simple_Storage_Pool", "Stream_Size",
+            "Bit_Order", "Scalar_Storage_Order", "Pack", "Independent", "Independent_Components",
+            "Unchecked_Union")})
     sites = []
     for match in re.finditer(r"\bpragma\s+(\w+)\b", text, re.I):
         end = text.find(";", match.end())
         sites.append((match[1], match.start(), text[match.end():end if end >= 0 else len(text)]))
+    hits = [(offset, "Pragma forbidden: " + name) for name, offset, _ in sites
+            if name.lower() not in PRAGMAS | forbidden.keys()]
     sites.extend(aspect_sites(text))
-    hits = []
+    for match in re.finditer(r"\bfunction\b", text, re.I):
+        operator = re.match(r'''(?:\s|--[^\n]*\n)*(["%][^"%\n]*["%])''', source[match.end():])
+        if operator:
+            hits.append((match.start(), "Operator declaration forbidden: function " + operator[1]))
+    # A call through an access value can reach a body before its elaboration
+    # without a warning.
+    for match in re.finditer(r"'\s*((?:unchecked_|unrestricted_)?access)\b", text, re.I):
+        hits.append((match.start(), "Attribute forbidden: " + match[1]))
+    if opaque_elements:
+        attributes = {"old", "result", "loop_entry", "first", "last", "range", "length",
+                      "pos", "val", "succ", "pred", "min", "max", "base", "update",
+                      "mod", "modulus"}
+        for match in re.finditer(r"'\s*(\w+)", text):
+            if match[1].lower() not in attributes:
+                hits.append((match.start(), "Attribute forbidden in generic answers: " + match[1]))
     for name, offset, value in sites:
         name = name.lower()
         if name in forbidden:
