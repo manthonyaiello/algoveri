@@ -15,7 +15,7 @@ from .spark_source import SLOTS, regions
 # declares them. Blank lines put the unit's own lines beyond every such number.
 PADDING = 100_000
 ENTITY = re.compile(r'(\d+)(\S)(\d+)([*+ ])("[^"]*"|[^\s{<(=\[]+)(.*)')
-REFERENCE = re.compile(r"(?:(\d+)\|)?(\d+)\D(\d+)")
+REFERENCE = re.compile(r"(?:(\d+)\|)?(\d+)(\D)(\d+)")
 
 
 def pad_units(source, target):
@@ -68,7 +68,8 @@ def read_references(directory, units):
                     # Inside an instance of a generic in these units, the file is
                     # that of the instantiation and the line that of the generic.
                     if not (target in units and item[match.end():].startswith("[")):
-                        record(current, int(match[2]), int(match[3]), "uses", entity)
+                        role = "calls" if match[3] == "s" else "uses"
+                        record(current, int(match[2]), int(match[4]), role, entity)
     return found
 
 
@@ -116,6 +117,13 @@ def reference_errors(template, answer, template_results, answer_results):
             continue
         name, ordinal, column = key
         text = fixed[name][ordinal]
+        # A call through a formal subprogram names the actual one and may carry
+        # the wrong file. It is harmless beside the template's own declaration.
+        here = text[column - 1:].lstrip('"').lower()
+        if expected[key] <= actual[key] and all(
+                role == "calls" and place[0] == "answer" and not here.startswith(entity.lower())
+                for role, _, place, entity, *_ in actual[key] - expected[key]):
+            continue
         token = re.match(r"\w+|[^\w\s]+", text[column - 1:])
         added = [r for r in actual[key] if r[2][0] == "answer"]
         where = f'"{token[0] if token else ""}" in the fixed line "{text.strip()}"'

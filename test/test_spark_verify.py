@@ -440,6 +440,15 @@ def test_instance_references_stay_in_their_file(tmp_path):
     assert reference_errors(units, units, names, changed) == []
 
 
+def test_package_state_reads_the_generic_unit(tmp_path):
+    """Accept a generic unit's constants, recorded only for its instance."""
+    (tmp_path / "g.ads").write_text("package G is\nLo : constant Integer := Id (1);\nV : Empty;\nend G;\n")
+    write_state(tmp_path, "p", ["p__instance__lo"])
+    assert state_errors(tmp_path, tmp_path, {"p"}) == []
+    write_state(tmp_path, "p", ["p__instance__lo", "p__instance__v"])
+    assert state_errors(tmp_path, tmp_path, {"p"}) == ['Package-level variable "v" has no initial value']
+
+
 @live_names
 def test_generic_helper_instance_keeps_contract_names(tmp_path):
     """Compare an instance in helpers whose generic body is in code."""
@@ -448,15 +457,19 @@ def test_generic_helper_instance_keeps_contract_names(tmp_path):
    procedure Copy (From : Item; To : out Item) is
    begin
       To := From;
+      Act (To);
    end Copy;
 end Holder;
+procedure Keep (X : in out Element_Type) is null;
 """
     assert compare_names(tmp_path, "stack_pop", helpers="""generic
    type Item is private;
+   with procedure Act (X : in out Item);
 package Holder is
    procedure Copy (From : Item; To : out Item);
 end Holder;
-package Held is new Holder (Element_Type);""",
+procedure Keep (X : in out Element_Type);
+package Held is new Holder (Element_Type, Keep);""",
                          code=body + template[slice(*regions(template)["code"])]) == []
 
 

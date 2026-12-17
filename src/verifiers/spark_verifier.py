@@ -103,12 +103,11 @@ def state_errors(directory, source_directory, units):
     input are in the first list only, so the declaration settles those.
     """
     sources = []
-    for unit in units:
-        for path in Path(source_directory).glob(unit + ".ad[sb]"):
-            text, nested = mask_ada(path.read_text()), 1
-            while nested:
-                text, nested = re.subn(r"\([^()]*\)", " ", text)
-            sources.append(re.sub(r"(?<!null )\brecord\b.*?\bend\s+record\b", " ", text, flags=re.I | re.S))
+    for path in Path(source_directory).glob("*.ad[sb]"):
+        text, nested = mask_ada(path.read_text()), 1
+        while nested:
+            text, nested = re.subn(r"\([^()]*\)", " ", text)
+        sources.append(re.sub(r"(?<!null )\brecord\b.*?\bend\s+record\b", " ", text, flags=re.I | re.S))
     text, errors = "\n".join(sources), []
     for unit in sorted(units):
         path = Path(directory) / (unit + ".ali")
