@@ -1,6 +1,7 @@
 """Exercise SPARK assembly and proof verdicts without launching a prover."""
 
 import json
+import hashlib
 from pathlib import Path
 import re
 import shutil
@@ -308,6 +309,26 @@ def test_generic_with_complete_instance(tmp_path):
     """Accept the generic placeholder only alongside a proved fixed instance."""
     generic_results(tmp_path)
     assert read_generic_results(tmp_path) == (1, [])
+
+
+@pytest.mark.parametrize("problem", [
+    "queue_dequeue", "queue_enqueue", "ringbuffer_dequeue", "ringbuffer_enqueue",
+    "stack_pop", "stack_push",
+])
+def test_untouched_generic_templates_fail_unproved_checks(tmp_path, problem):
+    """Replay sampled real template results and reject their unproved checks."""
+    fixture = json.loads((ROOT / "test/fixtures/spark_generic_stubs.json").read_text())
+    case = fixture["cases"][problem]
+    template = ROOT / "algoveri_data" / problem / "spark_spec.ada"
+    assert hashlib.sha256(template.read_bytes()).hexdigest() == case["template_sha256"]
+    for unit, doc in case["units"].items():
+        (tmp_path / (unit + ".spark")).write_text(json.dumps(doc))
+    checks, errors = proof_results(tmp_path, set(case["units"]),
+                                  problem, problem + "_verification")
+    assert checks > 0 and errors
+    assert all(error.startswith("Unproved check in " + problem + "_verification:")
+               for error in errors)
+    assert any("VC_RAISE" in error for error in errors)
 
 
 @pytest.mark.parametrize("updates", [
