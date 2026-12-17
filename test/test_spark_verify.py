@@ -168,6 +168,9 @@ S : String := "Element_Type'Size";
     'function "/=" (Left, Right : Element_Type) return Boolean renames Equal;',
     'with function "=" (Left, Right : Element_Type) return Boolean is <>;',
     'function "+" (Left, Right : Element_Type) return Element_Type;',
+    'function %=% (Left, Right : Element_Type) return Boolean is (True);',
+    'function %=% (Left, Right : Sequences.Sequence) return Boolean is (True);',
+    'function\n-- alternate operator\n%=% (Left, Right : Element_Type) return Boolean;',
 ])
 def test_generic_operator_declarations(declaration):
     """Reject operator declarations that can change contract name resolution."""
@@ -182,6 +185,10 @@ def test_generic_operator_declarations(declaration):
     'Text : String := "function ""="" (Left, Right : Element_Type)";',
     'function Label return String is ("=");',
     'function -- "=" is a label\nLabel return String is ("=");',
+    'Value := Sequences.%=% (Left, Right);',
+    'Text : String := %function "=" (Left, Right : Element_Type)%;',
+    'Text : String := %function %% quoted "="%;',
+    "Text : String := %Element_Type'Size%;",
 ])
 def test_generic_operator_calls_and_literals(source):
     """Keep calls and quoted text distinct from operator declarations."""

@@ -7,7 +7,7 @@ SLOTS = ("helpers", "proofs", "code")
 TAG = re.compile(r"^[ \t]*--[ \t]*<(/?\w+)>[ \t]*$", re.M)
 
 
-def mask_ada(source):
+def mask_ada(source, *, alternative_strings=False):
     """Blank comments, strings and character literals while preserving offsets."""
     reserved = set("abort abs abstract accept access aliased all and array at begin body case "
                    "constant declare delay delta digits do else elsif end entry exception exit "
@@ -15,7 +15,10 @@ def mask_ada(source):
                    "of or others out overriding package parallel pragma private procedure protected "
                    "raise range record rem renames requeue return reverse select separate some "
                    "subtype synchronized tagged task terminate then type until use when while with xor".split())
-    token = re.compile(r'--[^\n]*|"(?:[^"\n]|"")*"|\w+|\s+|.', re.S)
+    strings = r'"(?:[^"\n]|"")*"'
+    if alternative_strings:
+        strings += r'|%(?:[^%\n]|%%)*%'
+    token = re.compile(r'--[^\n]*|' + strings + r'|\w+|\s+|.', re.S)
     masked, offset, prefix = [], 0, False
     while offset < len(source):
         if (not prefix and source[offset] == "'" and offset + 2 < len(source)
@@ -25,9 +28,9 @@ def mask_ada(source):
             prefix = True
             continue
         value = token.match(source, offset)[0]
-        if value.startswith(("--", '"')):
+        if value.startswith(("--", '"')) or (alternative_strings and value.startswith("%")):
             masked.append(re.sub(r"[^\n]", " ", value))
-            if value.startswith('"'):
+            if not value.startswith("--"):
                 prefix = True
         else:
             masked.append(value)
@@ -142,7 +145,7 @@ def aspect_sites(text):
 
 def source_errors(source, *, opaque_elements=False):
     """Return construct names and source lines for proof bypasses in Ada text."""
-    text = mask_ada(source)
+    text = mask_ada(source, alternative_strings=opaque_elements)
     forbidden = {name.lower(): name for name in (
         "Assume", "Suppress", "Suppress_All", "Assertion_Policy", "Check_Policy",
         "Unreferenced", "Unmodified", "Unused", "Overflow_Mode", "Assume_No_Invalid_Values",
@@ -166,7 +169,7 @@ def source_errors(source, *, opaque_elements=False):
             following = source[match.end():].lstrip()
             while following.startswith("--"):
                 following = following.partition("\n")[2].lstrip()
-            if following.startswith('"'):
+            if following.startswith(('"', '%')):
                 hits.append((match.start(), "Operator declaration forbidden in generic answers"))
         attributes = {"old", "result", "loop_entry", "first", "last", "range", "length",
                       "pos", "val", "succ", "pred", "min", "max", "base", "update",
