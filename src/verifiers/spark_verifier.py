@@ -54,8 +54,10 @@ def proof_results(directory, units, generic_unit=None, instance_unit=None, sourc
                         continue
                     text = mask_ada((Path(source_directory) / filename).read_text())
                     lines = text.splitlines(keepends=True)
-                    offset = sum(map(len, lines[:location["line"] - 1])) + location["column"] - 1
-                    if (re.search(r"\b(?:procedure|function)\s*$", text[:offset], re.I)
+                    line = location["line"] - 1
+                    # Reported columns count a tab as the next multiple of eight.
+                    before = "".join(lines[:line]) + lines[line].expandtabs(8)[:location["column"] - 1]
+                    if (re.search(r"\b(?:procedure|function)\s*$", before, re.I)
                             and status.get(key) != "all"):
                         errors.append(f"Skipped instance subprogram: {entity['name']}")
             if doc.get("pragma_assume"):
@@ -82,6 +84,48 @@ def proof_results(directory, units, generic_unit=None, instance_unit=None, sourc
     if instance_unit is not None and not instance_checks:
         errors.append(f"GNATprove proved no checks in {instance_unit}")
     return checks, errors
+
+
+def runtime_errors(output):
+    """Report the front end's warnings that execution will raise an exception.
+
+    GNATprove proves the code as if that exception did not occur.
+    """
+    return sorted({f"GNATprove warns: {match[0]}" for match in re.finditer(
+        r"\b\w+_Error (?:will|would) (?:be|have been) raised[^\n\[]*\b", output)})
+
+
+def state_errors(directory, source_directory, units):
+    """Report package-level variables that elaboration leaves without a value.
+
+    GNATprove assumes that each holds a value of its type. Its library files list
+    every package's variables and those initialized. Constants without variable
+    input are in the first list only, so the declaration settles those.
+    """
+    sources = []
+    for unit in units:
+        for path in Path(source_directory).glob(unit + ".ad[sb]"):
+            text, nested = mask_ada(path.read_text()), 1
+            while nested:
+                text, nested = re.subn(r"\([^()]*\)", " ", text)
+            sources.append(re.sub(r"(?<!null )\brecord\b.*?\bend\s+record\b", " ", text, flags=re.I | re.S))
+    text, errors = "\n".join(sources), []
+    for unit in sorted(units):
+        path = Path(directory) / (unit + ".ali")
+        states = re.findall(r"^GG EK_GLOBALS (\S+) local FALSE E_PACKAGE .*? initializes (\d+)(.*?) "
+                            r"refined_initializes .*? local_var (\d+)(.*)$",
+                            path.read_text(encoding="latin-1") if path.is_file() else "", re.M)
+        if unit not in {state[0] for state in states}:
+            errors.append(f"Missing package state results for {unit}")
+        for _, initialized, names, count, variables in states:
+            missing = set(variables.split()[:int(count)]) - set(names.split()[:int(initialized)])
+            for variable in missing:
+                name = variable.rpartition("__")[2]
+                declarations = re.findall(
+                    rf"(?<![\w.]){name}\s*(?:,[\s\w,]*)?:(?!=)([^;]*);", text, re.I)
+                if not declarations or any(not re.search(r":=|\bconstant\b", d, re.I) for d in declarations):
+                    errors.append(f'Package-level variable "{name}" has no initial value')
+    return sorted(set(errors))
 
 
 def feedback_text(value, work):
@@ -131,6 +175,7 @@ class SparkVerifier(BaseVerifier):
             problem = self.problems_dir / spec
             template = (problem / "spark_spec.ada").read_text()
             instance = problem / "spark_instance.ada"
+            source = source.replace("\r\n", "\n")
             original, candidate = regions(template), regions(source)
             rebuilt = template
             for tag in sorted(SLOTS, key=lambda t: original[t][0], reverse=True):
@@ -210,6 +255,9 @@ class SparkVerifier(BaseVerifier):
             run(["gnatprove", "-P", "spark.gpr", "--output-header"], require_success=False)
             checks, errors = proof_results(work / "obj", {Path(p).stem for p in actual},
                                           generic_unit, instance_unit, work / "src")
+            errors += state_errors(work / "obj/gnatprove", work / "src",
+                                   {Path(p).stem for p in actual} - {generic_unit})
+            errors += runtime_errors(result["raw"]["stdout"] + "\n" + result["raw"]["stderr"])
             if not resolved:
                 errors.insert(0, "GNATprove cannot resolve the answer's names")
             if result["raw"]["returncode"]:

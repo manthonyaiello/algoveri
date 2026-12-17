@@ -65,7 +65,10 @@ def read_references(directory, units):
                 if match := REFERENCE.match(item):
                     if match[1]:
                         current = files[int(match[1]) - 1]
-                    record(current, int(match[2]), int(match[3]), "uses", entity)
+                    # Inside an instance of a generic in these units, the file is
+                    # that of the instantiation and the line that of the generic.
+                    if not (target in units and item[match.end():].startswith("[")):
+                        record(current, int(match[2]), int(match[3]), "uses", entity)
     return found
 
 

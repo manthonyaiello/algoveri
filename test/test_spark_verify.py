@@ -17,7 +17,8 @@ from src.eval.spark_eval import SparkEval
 from src.eval.runner import Runner
 from src.verifiers.spark_names import PADDING, pad_units, reference_errors
 from src.verifiers.spark_source import assemble_answer, mask_ada, regions, source_errors
-from src.verifiers.spark_verifier import SparkVerifier, feedback_text, proof_results, re_version
+from src.verifiers.spark_verifier import (SparkVerifier, feedback_text, proof_results, re_version,
+                                          runtime_errors, state_errors)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -230,6 +231,81 @@ def test_pragmas_cannot_constrain_fixed_declarations(pragma):
     assert source_errors(f"pragma {pragma};") == ["line 1: Pragma forbidden: " + pragma.split()[0]]
 
 
+@pytest.mark.parametrize("aspect", [
+    "Iterable", "Volatile", "Volatile_Components", "Volatile_Full_Access", "Atomic",
+    "Atomic_Components", "Async_Readers", "Async_Writers", "Effective_Reads", "Effective_Writes",
+])
+def test_unsound_aspects(aspect):
+    """Reject aspects whose proof assumptions an answer can make false."""
+    for value in ("", " => True", " => (First => F, Next => N, Has_Element => H)"):
+        source = f"type T is new Integer with Size => 32, {aspect}{value};"
+        assert source_errors(source) == ["line 1: " + aspect]
+
+
+@pytest.mark.parametrize("declaration,variables,initialized,names", [
+    ("G : Empty;", ["p__g"], [], ["g"]),
+    ("package N is\n G : Empty;\nend N;", ["p__n__g"], [], ["g"]),
+    ("A, G : R; H : Integer := 1;", ["p__a", "p__g", "p__h"], ["p__h"], ["a", "g"]),
+    ("G : array (1 .. 2) of Empty;", ["p__g"], [], ["g"]),
+    ("G : constant Integer := 1; H : aliased Integer := 2;", ["p__g", "p__h"], ["p__h"], []),
+    ("G : constant Integer := 1; type R is record\n G : Integer;\nend record;\n"
+     "procedure Q (G : Integer; H : Integer);", ["p__g"], [], []),
+    ("type R is null record; G : R; type S is record X : Integer; end record;", ["p__g"], [], ["g"]),
+    ("G : R;", ["p__g"], ["p__g"], []),
+    ("package N with Abstract_State => S is end N;", ["p__n__s"], [], ["s"]),
+])
+def test_package_state_needs_initial_values(tmp_path, declaration, variables, initialized, names):
+    """Reject variables without values, but accept constants and defaulted objects."""
+    (tmp_path / "p.ads").write_text(f"package P is\n{declaration}\nend P;\n")
+    write_state(tmp_path, "p", variables, initialized)
+    assert state_errors(tmp_path, tmp_path, {"p"}) == [
+        f'Package-level variable "{name}" has no initial value' for name in names]
+
+
+def test_missing_package_state(tmp_path):
+    """Fail when GNATprove leaves no state record for a unit."""
+    assert state_errors(tmp_path, tmp_path, {"p"}) == ["Missing package state results for p"]
+
+
+@pytest.mark.parametrize("diagnostic,expected", [
+    ('cannot call "F" before body seen\n      + Program_Error will be raised at run time\n', 1),
+    ("warning: Constraint_Error would have been raised at run time [enabled by default]", 1),
+    ('+ possible explanation: "Program_Error" might be unexpectedly raised', 0),
+    ("info: raise statement or expression proved unreachable", 0),
+])
+def test_runtime_exception_warnings(diagnostic, expected):
+    """Recognize certain run-time exceptions in either output layout."""
+    errors = runtime_errors(diagnostic)
+    assert len(errors) == expected
+    assert all(re.fullmatch(r"GNATprove warns: .*raised at run time", error) for error in errors)
+
+
+def test_runtime_warning_fails_proved_answer(local_verifier):
+    """Reject a fully proved answer whose elaboration raises an exception."""
+    tools = mock_tools()
+
+    def tool(argv, cwd, **kwargs):
+        """Add the elaboration warning to a successful proof run."""
+        result = tools(argv, cwd, **kwargs)
+        if "--output-header" in argv:
+            result.stderr += "\n + Program_Error will be raised at run time\n"
+        return result
+
+    source = assemble_answer(TEMPLATE, (ROOT / "test/binary_search_solution.ada").read_text())
+    with patch("subprocess.run", side_effect=tool):
+        result = local_verifier.verify(source, "binary_search")
+    assert not result["ok"] and "Program_Error will be raised" in result["reason"]
+
+
+def test_crlf_answer(local_verifier):
+    """Accept an answer whose lines end with a carriage return and newline."""
+    solution = (ROOT / "test/binary_search_solution.ada").read_text()
+    source = assemble_answer(TEMPLATE, solution)
+    assert assemble_answer(TEMPLATE, solution.replace("\n", "\r\n")) == source
+    with patch("subprocess.run", side_effect=mock_tools()):
+        assert local_verifier.verify(source.replace("\n", "\r\n"), "binary_search")["ok"]
+
+
 @pytest.mark.parametrize("control", ["\f", "\v", "\r", "\x1a", "\x85", "\u2028"])
 def test_hidden_lines(local_verifier, control):
     """Reject characters that can end an Ada comment without ending a source line."""
@@ -346,6 +422,42 @@ use Interval;
 begin
    return True;
 end Lower_Bound;""") == []
+
+
+def test_instance_references_stay_in_their_file(tmp_path):
+    """Ignore body lines that an instance records against the specification."""
+    units, names = tmp_path / "units", tmp_path / "names"
+    units.mkdir()
+    names.mkdir()
+    (units / "unit.ads").write_text("package Unit is\n   type Item is private;\n"
+                                    "--  <helpers>\nX\n--  </helpers>\nend Unit;\n")
+    base = (f"D unit.ads\t0 0 unit%s\nX 1 unit.ads\n{PADDING + 1}K9*Unit {PADDING + 6}e5\n"
+            f"{PADDING + 4}+12 Item {PADDING + 4}r38")
+    (names / "unit.ali").write_text(base + "\n")
+    changed = tmp_path / "changed"
+    changed.mkdir()
+    (changed / "unit.ali").write_text(base + f" {PADDING + 2}r9[{PADDING + 4}]\n")
+    assert reference_errors(units, units, names, changed) == []
+
+
+@live_names
+def test_generic_helper_instance_keeps_contract_names(tmp_path):
+    """Compare an instance in helpers whose generic body is in code."""
+    template = (ROOT / "algoveri_data/stack_pop/spark_spec.ada").read_text()
+    body = """package body Holder is
+   procedure Copy (From : Item; To : out Item) is
+   begin
+      To := From;
+   end Copy;
+end Holder;
+"""
+    assert compare_names(tmp_path, "stack_pop", helpers="""generic
+   type Item is private;
+package Holder is
+   procedure Copy (From : Item; To : out Item);
+end Holder;
+package Held is new Holder (Element_Type);""",
+                         code=body + template[slice(*regions(template)["code"])]) == []
 
 
 def test_missing_name_resolution_results(tmp_path):
@@ -556,6 +668,20 @@ def test_generic_stop_in_nongeneric_problem(tmp_path):
     assert proof_results(tmp_path, {"stack_push"}, "stack_push", "absent")[1]
 
 
+@pytest.mark.parametrize("indent,column", [("\t", 18), ("  \t", 18), ("   ", 13)])
+def test_instance_subprogram_column_expands_tabs(tmp_path, indent, column):
+    """Find a skipped subprogram whose declaration follows a tab."""
+    (tmp_path / "queue.ads").write_text("\n" + indent + "procedure Run;\n")
+    results = tmp_path / "results"
+    results.mkdir()
+    (results / "queue_verification.spark").write_text(json.dumps({
+        "spark": {"1": "spec"}, "progress": "PROGRESS_PROOF", "flow": [],
+        "proof": [{"severity": "info"}],
+        "entities": {"1": {"name": "Run", "sloc": [{"file": "queue.ads", "line": 2, "column": column + 1}]}}}))
+    errors = proof_results(results, {"queue_verification", "queue"}, "queue", "queue_verification", tmp_path)[1]
+    assert "Skipped instance subprogram: Run" in errors
+
+
 def test_spec_only_instance_subprogram_is_skipped(tmp_path):
     """Detect a disabled local body even when library checks still prove."""
     generic_results(tmp_path, spark={"1": "spec", "2": "spec"}, entities={
@@ -606,7 +732,7 @@ def test_verifier_loads_fixed_instance(local_verifier):
             if argv[2] == "instance.ada":
                 assert (cwd / "instance.ada").read_text() == fixed
             for name in names:
-                (cwd / argv[-1] / name).write_text("package Unit is end;\n")
+                (cwd / argv[-1] / name).write_text("package Unit is\nend;\n")
         elif argv[1] == "--version":
             return SimpleNamespace(returncode=0, stdout="FSF 16.1.0", stderr="")
         elif "--mode=check" in argv:
@@ -621,6 +747,8 @@ def test_verifier_loads_fixed_instance(local_verifier):
                     {"file": "stack_push.ads", "line": 2, "column": 9}]}})
             doc = {"spark": {"1": "all"}, "flow": [], "proof": []}
             (output / "stack_push_elements.spark").write_text(json.dumps(doc))
+            for unit in ("stack_push_elements", "stack_push_verification"):
+                write_state(output, unit)
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
     with patch("subprocess.run", side_effect=tool) as run:
@@ -723,6 +851,15 @@ def local_verifier(tmp_path):
     return SparkVerifier(config)
 
 
+def write_state(output, unit, variables=(), initialized=()):
+    """Write GNATprove's record of one package's variables and initialized variables."""
+    (output / (unit + ".ali")).write_text(
+        f"GG EK_GLOBALS {unit} local FALSE E_PACKAGE TRUE ORIGIN_FLOW 0 "
+        f"initializes {' '.join([str(len(initialized)), *initialized])} "
+        f"refined_initializes 0 calls 0 local_packages 0 "
+        f"local_var {' '.join([str(len(variables)), *variables])} TRUE FALSE\n")
+
+
 def write_names(project, unit):
     """Write a minimal cross-reference for the first line of a padded unit."""
     output = project.parent / "obj/gnatprove"
@@ -746,6 +883,7 @@ def mock_tools(exitcode=0, updates=None):
             output = cwd / "obj/gnatprove"
             output.mkdir(parents=True)
             result_file(output, **(updates or {}))
+            write_state(output, "binary_search")
             (output / "gnatprove.out").write_text("result summary")
             diagnostic = 'divide by zero might fail: (Hi + Lo)/2 and Total /Count (A)/B'
             return SimpleNamespace(returncode=exitcode,

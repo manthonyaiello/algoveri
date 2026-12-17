@@ -77,6 +77,7 @@ def assemble_answer(template, response):
     """Replace only the template's editable regions with tagged answer contents."""
     fenced = re.findall(r"```(?:ada|spark)?[ \t]*\n(.*?)```", response, re.S | re.I)
     answer = "\n".join(fenced) if fenced else response
+    answer = answer.replace("\r\n", "\n")
     expected, supplied = regions(template), regions(answer)
     if "code" not in supplied or not answer[slice(*supplied["code"])].strip():
         raise ValueError("Missing code block; include -- <code> and -- </code> "
@@ -160,12 +161,17 @@ def source_errors(source, *, opaque_elements=False):
         "Unreferenced", "Unmodified", "Unused", "Overflow_Mode", "Assume_No_Invalid_Values",
         "Restrictions", "Unsuppress", "Initialize_Scalars", "Address", "Import", "Export",
         "Interface", "Convention", "Rename_Pragma")}
+    # GNATprove assumes that a volatile read returns a value of its type and
+    # that iteration through an Iterable aspect ends.
+    forbidden.update({name.lower(): name for name in (
+        "Iterable", "Volatile", "Volatile_Components", "Volatile_Full_Access", "Atomic",
+        "Atomic_Components", "Async_Readers", "Async_Writers", "Effective_Reads",
+        "Effective_Writes")})
     if opaque_elements:
         forbidden.update({name.lower(): name for name in (
             "Size", "Object_Size", "Value_Size", "Alignment", "Component_Size",
             "Storage_Size", "Storage_Pool", "Simple_Storage_Pool", "Stream_Size",
-            "Bit_Order", "Scalar_Storage_Order", "Pack", "Atomic", "Atomic_Components",
-            "Volatile", "Volatile_Components", "Independent", "Independent_Components",
+            "Bit_Order", "Scalar_Storage_Order", "Pack", "Independent", "Independent_Components",
             "Unchecked_Union")})
     sites = []
     for match in re.finditer(r"\bpragma\s+(\w+)\b", text, re.I):

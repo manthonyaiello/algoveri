@@ -22,6 +22,10 @@ An answer must not change what the original template means: every name and
 operator in it must refer to the same declaration. Do not declare operator functions. In helpers and proofs, do not
 declare a name that hides a predefined or imported name the template uses,
 such as Boolean, Natural or Big_Integer. Names local to a body are free.
+Give every package-level variable an initial value. Do not use the Iterable,
+Volatile, Atomic, Async_Readers, Async_Writers, Effective_Reads or Effective_Writes
+aspects. Elaboration must raise no exception: do not call a function or
+instantiate a generic before its body.
 Use only newlines, spaces and tabs as control characters.
 Generic answers cannot depend on an element type's representation or reflection.
 Their only allowed attributes are Old, Result, Loop_Entry, First, Last, Range,
