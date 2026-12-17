@@ -103,9 +103,11 @@ def check(source: Path, output: Path) -> dict:
             *[p.name for p in units], '-cargs:Ada', *SWITCHES]
     result = command(args, directory, directory / 'build.log')
     findings, stale = classify(problem, result.stdout, units)
+    instance = source.parent / 'spark_instance.ada'
     return dict(problem=problem, units=len(units), exit=result.returncode,
                 findings=findings, stale=stale, seconds=time.monotonic() - start,
                 source_sha256=digest(source), project_sha256=digest(source.parent / 'spark.gpr'),
+                instance_sha256=digest(instance) if instance.is_file() else None,
                 unit_sha256={p.name: digest(p) for p in units},
                 log_sha256=digest(directory / 'build.log'), command=args)
 

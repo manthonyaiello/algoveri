@@ -135,6 +135,15 @@ def baseline_records(root: Path, base: str, directory: Path) -> dict[str, dict]:
                 f'{revision}:algoveri_data/{problem}/{filename}'], cwd=root)
             if hashlib.sha256(original).hexdigest() != record[key]:
                 raise ValueError(f'{problem}: baseline input differs from --base')
+        instance = f'algoveri_data/{problem}/spark_instance.ada'
+        present = subprocess.check_output(
+            ['git', 'ls-tree', '--name-only', revision, '--', instance], cwd=root, text=True)
+        expected = None
+        if present.strip():
+            original = subprocess.check_output(['git', 'show', f'{revision}:{instance}'], cwd=root)
+            expected = hashlib.sha256(original).hexdigest()
+        if record.get('instance_sha256') != expected:
+            raise ValueError(f'{problem}: baseline instance differs from --base')
         for filename, expected in record['unit_sha256'].items():
             if digest(directory / problem / filename) != expected:
                 raise ValueError(f'{problem}: baseline split unit changed')
