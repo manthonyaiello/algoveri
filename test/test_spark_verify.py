@@ -405,18 +405,19 @@ def test_library_warning_cannot_hide_another_stream(local_verifier):
     tools = mock_tools()
 
     def tool(argv, cwd, **kwargs):
-        """Put a library warning before an unrelated exception note in the other stream."""
+        """End stdout with a library block and start stderr with an exception note."""
         result = tools(argv, cwd, **kwargs)
         if "--output-header" in argv:
-            result.stdout += ("\n warning: precondition is always False\n"
-                              "--> spark-containers-parameter_checks.ads:60:19\n")
-            result.stderr += "\n + Program_Error will be raised at run time\n"
+            result.stdout = (" warning: precondition is always False\n"
+                             "--> spark-containers-parameter_checks.ads:60:19\n")
+            result.stderr = " + Program_Error will be raised at run time\n"
         return result
 
     source = assemble_answer(TEMPLATE, (ROOT / "test/binary_search_solution.ada").read_text())
     with patch("subprocess.run", side_effect=tool):
         result = local_verifier.verify(source, "binary_search")
     assert not result["ok"] and "Program_Error" in result["reason"]
+    assert result["raw"]["stderr"].lstrip().startswith("+ Program_Error")
 
 
 def test_crlf_answer(local_verifier):
