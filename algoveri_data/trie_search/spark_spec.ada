@@ -126,7 +126,7 @@ package Trie_Search with SPARK_Mode is
 
    --  <spec>
    procedure Search
-     (T : Tree; Key : Keys.Sequence; Result : out Boolean)
+     (T : access constant Node; Key : Keys.Sequence; Result : out Boolean)
      with Always_Terminates,
        Pre => Opt_Well_Formed (T),
        Post => Result = Key_Sets.Contains (View (T)'Old, Key);
@@ -141,7 +141,7 @@ end Trie_Search;
 package body Trie_Search with SPARK_Mode is
    --  <code>
    procedure Search
-     (T : Tree; Key : Keys.Sequence; Result : out Boolean) is
+     (T : access constant Node; Key : Keys.Sequence; Result : out Boolean) is
    begin
       raise Program_Error;
    end Search;
