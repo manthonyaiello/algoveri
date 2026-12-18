@@ -2,7 +2,7 @@
 
 Run as python -m scripts.spark_checks.compile --output <evidence-directory>.
 GPR_PROJECT_PATH supplies SPARKlib; gnatchop and gprbuild must be on PATH.
-Twelve named findings retain the supplied interfaces and context clauses.
+Eight named findings retain the supplied context clauses.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ SWITCHES = ['-gnatc', '-gnatwa', '-gnatw.X', '-gnatVa',
 
 @dataclass(frozen=True)
 class Allowance:
-    """A reviewed unused formal and the complete diagnostic it permits."""
+    """A named compiler diagnostic and the declaration context that permits it."""
 
     problem: str
     unit: str
@@ -36,13 +36,7 @@ class Allowance:
     parameter: str = ''
 
 
-ALLOWANCES = tuple(Allowance(
-    problem, problem + '.ads',
-    f'warning: formal parameter "{parameter}" is not referenced [-gnatwf]',
-    'The formal and literal True body mirror the Verus is_valid predicate.',
-    'is_valid', parameter)
-    for problem, parameter in [('queue_dequeue', 'Q'), ('queue_enqueue', 'Queue'),
-                               ('stack_pop', 'Stack'), ('stack_push', 'Stack')]) + tuple(
+ALLOWANCES = tuple(
     Allowance(problem, problem + suffix,
               'warning: unit "Ada.Unchecked_Deallocation" is not referenced [-gnatwu]',
               'The context clause lets an answer deallocate owned nodes.')

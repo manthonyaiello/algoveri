@@ -23,9 +23,10 @@ package Stack_Pop with SPARK_Mode is
    --  @param Stack Stack whose last one-based sequence position is the logical
    --  top.
    --  @return Bottom-to-top sequence; its last element is the next one popped.
-   function Is_Valid (Stack : Verifiable_Stack) return Boolean is (True);
+   function Is_Valid (Stack : Verifiable_Stack) return Boolean is
+     (Stack in Verifiable_Stack);
    --  Return the unconditional validity predicate of a vector-backed stack.
-   --  @param Stack Ignored by this unconditional validity predicate.
+   --  @param Stack Stack whose subtype membership always holds.
    --  @return True for every backing sequence, including an empty one.
    --  </preamble>
 

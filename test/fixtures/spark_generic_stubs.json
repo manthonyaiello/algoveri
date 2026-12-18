@@ -2,28 +2,28 @@
   "description": "FSF GNATprove 16.1.0 public untouched-template results. Coverage fields, warning severities and every non-info check rule/severity are retained; each flow/proof list samples its first info check.",
   "cases": {
     "queue_dequeue": {
-      "template_sha256": "cb68fd4e67b617d33790beb04373f58ab56b25be69e134b7fa30f26333e4cdd1",
+      "template_sha256": "1a474acb21fcff777b2538ebc475a8d2cb297cec5a63c7e2023d31cc5e52b6af",
       "units": {
-        "queue_dequeue": {
-          "spark": {},
-          "progress": "PROGRESS_NONE",
-          "stop_reason": "STOP_REASON_GENERIC_UNIT",
-          "skip_proof": [],
-          "skip_flow_proof": [],
-          "warn_error": []
-        },
         "queue_dequeue_elements": {
           "spark": {
             " 1": "all"
           },
-          "progress": "PROGRESS_PROOF",
           "stop_reason": "STOP_REASON_NONE",
+          "progress": "PROGRESS_PROOF",
           "skip_proof": [],
           "skip_flow_proof": [],
           "pragma_assume": [],
           "warn_error": [],
           "flow": [],
           "proof": []
+        },
+        "queue_dequeue": {
+          "spark": {},
+          "stop_reason": "STOP_REASON_GENERIC_UNIT",
+          "progress": "PROGRESS_NONE",
+          "skip_proof": [],
+          "skip_flow_proof": [],
+          "warn_error": []
         },
         "queue_dequeue_verification": {
           "spark": {
@@ -86,23 +86,27 @@
             " 8": "all",
             " 9": "all"
           },
-          "progress": "PROGRESS_PROOF",
           "stop_reason": "STOP_REASON_NONE",
+          "progress": "PROGRESS_PROOF",
           "skip_proof": [],
           "skip_flow_proof": [],
           "pragma_assume": [],
           "warn_error": [
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             }
           ],
           "flow": [
@@ -113,10 +117,6 @@
             {
               "severity": "info",
               "rule": "SUBPROGRAM_TERMINATION"
-            },
-            {
-              "severity": "warning",
-              "rule": "UNUSED_VARIABLE"
             }
           ],
           "proof": [
@@ -133,22 +133,14 @@
       }
     },
     "queue_enqueue": {
-      "template_sha256": "e3e8c81b66feb9310c8af0ea7fe62aed8c611eae4d5dadc6706f9ffcb7c511d2",
+      "template_sha256": "cf1bb9b28ba4bd64e0775e994cb36d69eb75f90195734571d883185c4acedd80",
       "units": {
-        "queue_enqueue": {
-          "spark": {},
-          "progress": "PROGRESS_NONE",
-          "stop_reason": "STOP_REASON_GENERIC_UNIT",
-          "skip_proof": [],
-          "skip_flow_proof": [],
-          "warn_error": []
-        },
         "queue_enqueue_elements": {
           "spark": {
             " 1": "all"
           },
-          "progress": "PROGRESS_PROOF",
           "stop_reason": "STOP_REASON_NONE",
+          "progress": "PROGRESS_PROOF",
           "skip_proof": [],
           "skip_flow_proof": [],
           "pragma_assume": [],
@@ -213,116 +205,151 @@
             " 8": "all",
             " 9": "all"
           },
-          "progress": "PROGRESS_PROOF",
           "stop_reason": "STOP_REASON_NONE",
+          "progress": "PROGRESS_PROOF",
           "skip_proof": [],
           "skip_flow_proof": [],
           "pragma_assume": [],
           "warn_error": [
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             }
           ],
           "flow": [
@@ -333,10 +360,6 @@
             {
               "severity": "info",
               "rule": "SUBPROGRAM_TERMINATION"
-            },
-            {
-              "severity": "warning",
-              "rule": "UNUSED_VARIABLE"
             }
           ],
           "proof": [
@@ -349,6 +372,14 @@
               "rule": "VC_RAISE"
             }
           ]
+        },
+        "queue_enqueue": {
+          "spark": {},
+          "stop_reason": "STOP_REASON_GENERIC_UNIT",
+          "progress": "PROGRESS_NONE",
+          "skip_proof": [],
+          "skip_flow_proof": [],
+          "warn_error": []
         }
       }
     },
@@ -805,29 +836,8 @@
       }
     },
     "stack_pop": {
-      "template_sha256": "088b8a54ae825f26cd636527f407867846061f484b09c99239809904899d6629",
+      "template_sha256": "c11f9d93d8c002aedd4a59b70bcb209f2733931b3b5c282665a5e0fda36ddb43",
       "units": {
-        "stack_pop": {
-          "spark": {},
-          "progress": "PROGRESS_NONE",
-          "stop_reason": "STOP_REASON_GENERIC_UNIT",
-          "skip_proof": [],
-          "skip_flow_proof": [],
-          "warn_error": []
-        },
-        "stack_pop_elements": {
-          "spark": {
-            " 1": "all"
-          },
-          "progress": "PROGRESS_PROOF",
-          "stop_reason": "STOP_REASON_NONE",
-          "skip_proof": [],
-          "skip_flow_proof": [],
-          "pragma_assume": [],
-          "warn_error": [],
-          "flow": [],
-          "proof": []
-        },
         "stack_pop_verification": {
           "spark": {
             " 1": "all",
@@ -885,125 +895,163 @@
             " 8": "all",
             " 9": "all"
           },
-          "progress": "PROGRESS_PROOF",
           "stop_reason": "STOP_REASON_NONE",
+          "progress": "PROGRESS_PROOF",
           "skip_proof": [],
           "skip_flow_proof": [],
           "pragma_assume": [],
           "warn_error": [
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             }
           ],
           "flow": [
@@ -1014,10 +1062,6 @@
             {
               "severity": "info",
               "rule": "SUBPROGRAM_TERMINATION"
-            },
-            {
-              "severity": "warning",
-              "rule": "UNUSED_VARIABLE"
             }
           ],
           "proof": [
@@ -1030,26 +1074,13 @@
               "rule": "VC_RAISE"
             }
           ]
-        }
-      }
-    },
-    "stack_push": {
-      "template_sha256": "f8c7e11251b737f68d03aace2032786291ab564f59e5fd72d328de71ca16099f",
-      "units": {
-        "stack_push": {
-          "spark": {},
-          "progress": "PROGRESS_NONE",
-          "stop_reason": "STOP_REASON_GENERIC_UNIT",
-          "skip_proof": [],
-          "skip_flow_proof": [],
-          "warn_error": []
         },
-        "stack_push_elements": {
+        "stack_pop_elements": {
           "spark": {
             " 1": "all"
           },
-          "progress": "PROGRESS_PROOF",
           "stop_reason": "STOP_REASON_NONE",
+          "progress": "PROGRESS_PROOF",
           "skip_proof": [],
           "skip_flow_proof": [],
           "pragma_assume": [],
@@ -1057,6 +1088,19 @@
           "flow": [],
           "proof": []
         },
+        "stack_pop": {
+          "spark": {},
+          "stop_reason": "STOP_REASON_GENERIC_UNIT",
+          "progress": "PROGRESS_NONE",
+          "skip_proof": [],
+          "skip_flow_proof": [],
+          "warn_error": []
+        }
+      }
+    },
+    "stack_push": {
+      "template_sha256": "6d3583d530a7950cd570be27c7b389a2f955c998d51a662c0860899377543b69",
+      "units": {
         "stack_push_verification": {
           "spark": {
             " 1": "all",
@@ -1084,9 +1128,9 @@
             " 3": "all",
             " 30": "spec",
             " 31": "spec",
-            " 32": "all",
+            " 32": "spec",
             " 33": "all",
-            " 34": "spec",
+            " 34": "all",
             " 35": "spec",
             " 36": "spec",
             " 37": "spec",
@@ -1114,116 +1158,151 @@
             " 8": "all",
             " 9": "all"
           },
-          "progress": "PROGRESS_PROOF",
           "stop_reason": "STOP_REASON_NONE",
+          "progress": "PROGRESS_PROOF",
           "skip_proof": [],
           "skip_flow_proof": [],
           "pragma_assume": [],
           "warn_error": [
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             },
             {
-              "severity": "warning"
+              "severity": "warning",
+              "rule": "error"
             }
           ],
           "flow": [
@@ -1234,10 +1313,6 @@
             {
               "severity": "info",
               "rule": "SUBPROGRAM_TERMINATION"
-            },
-            {
-              "severity": "warning",
-              "rule": "UNUSED_VARIABLE"
             }
           ],
           "proof": [
@@ -1246,10 +1321,43 @@
               "rule": "VC_PRECONDITION"
             },
             {
+              "severity": "warning",
+              "rule": "VC_INCONSISTENT_PRE"
+            },
+            {
+              "severity": "warning",
+              "rule": "VC_INCONSISTENT_POST"
+            },
+            {
+              "severity": "warning",
+              "rule": "VC_INCONSISTENT_PRE"
+            },
+            {
               "severity": "medium",
               "rule": "VC_RAISE"
             }
           ]
+        },
+        "stack_push": {
+          "spark": {},
+          "stop_reason": "STOP_REASON_GENERIC_UNIT",
+          "progress": "PROGRESS_NONE",
+          "skip_proof": [],
+          "skip_flow_proof": [],
+          "warn_error": []
+        },
+        "stack_push_elements": {
+          "spark": {
+            " 1": "all"
+          },
+          "stop_reason": "STOP_REASON_NONE",
+          "progress": "PROGRESS_PROOF",
+          "skip_proof": [],
+          "skip_flow_proof": [],
+          "pragma_assume": [],
+          "warn_error": [],
+          "flow": [],
+          "proof": []
         }
       }
     }

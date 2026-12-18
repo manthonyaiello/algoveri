@@ -7,12 +7,12 @@ end Candidate_State;
 with Candidate_State;
 with Judge_IO;
 package body Trie_Search is
-   procedure Search (T : in out Tree; Key : Keys.Sequence; Result : out Boolean) is
+   procedure Search (T : Tree; Key : Keys.Sequence; Result : out Boolean) is
    begin
       Judge_IO.Entered := True;
       Result := Candidate_State.Candidate;
    end Search;
-   --  Return the candidate for evaluation by the unchanged contract.
+   --  Return the candidate for evaluation by the membership contract.
 end Trie_Search;
 
 with Ada.Command_Line;
@@ -57,11 +57,11 @@ procedure Judge is
       end if;
    end Read_Tree;
 
-   procedure Weak (T : in out Tree; Key : Keys.Sequence; Result : out Boolean)
+   procedure Weak (T : Tree; Key : Keys.Sequence; Result : out Boolean)
      with Pre => Opt_Well_Formed (T), Post => True;
    --  Retain structural validity while allowing either Boolean output.
 
-   procedure Weak (T : in out Tree; Key : Keys.Sequence; Result : out Boolean) is
+   procedure Weak (T : Tree; Key : Keys.Sequence; Result : out Boolean) is
    begin
       Judge_IO.Entered := True;
       Result := Candidate_State.Candidate;
