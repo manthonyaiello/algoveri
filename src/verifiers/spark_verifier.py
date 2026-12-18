@@ -298,7 +298,8 @@ class SparkVerifier(BaseVerifier):
                                           generic_unit, instance_unit, work / "src")
             errors += state_errors(work / "obj/gnatprove", work / "src",
                                    {Path(p).stem for p in actual} - {generic_unit})
-            errors += warning_errors(result["raw"]["stdout"] + "\n" + result["raw"]["stderr"])
+            for stream in ("stdout", "stderr"):
+                errors += warning_errors(result["raw"][stream])
             if not resolved:
                 errors.insert(0, "GNATprove cannot resolve the answer's names")
             if result["raw"]["returncode"]:

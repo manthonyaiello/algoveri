@@ -400,6 +400,25 @@ def test_sparklib_alternate_root_location():
     assert warning_errors("spark__exec.ads:9:1: warning: library diagnostic\n") == []
 
 
+def test_library_warning_cannot_hide_another_stream(local_verifier):
+    """Keep unsafe-elaboration detection independent between stdout and stderr."""
+    tools = mock_tools()
+
+    def tool(argv, cwd, **kwargs):
+        """Put a library warning before an unrelated exception note in the other stream."""
+        result = tools(argv, cwd, **kwargs)
+        if "--output-header" in argv:
+            result.stdout += ("\n warning: precondition is always False\n"
+                              "--> spark-containers-parameter_checks.ads:60:19\n")
+            result.stderr += "\n + Program_Error will be raised at run time\n"
+        return result
+
+    source = assemble_answer(TEMPLATE, (ROOT / "test/binary_search_solution.ada").read_text())
+    with patch("subprocess.run", side_effect=tool):
+        result = local_verifier.verify(source, "binary_search")
+    assert not result["ok"] and "Program_Error" in result["reason"]
+
+
 def test_crlf_answer(local_verifier):
     """Accept an answer whose lines end with a carriage return and newline."""
     solution = (ROOT / "test/binary_search_solution.ada").read_text()
