@@ -28,9 +28,10 @@ package Queue_Enqueue with SPARK_Mode is
    --  @return FIFO element sequence, with the oldest value at one-based
    --  position one.
 
-   function Is_Valid (Queue : Verifiable_Queue) return Boolean is (True);
+   function Is_Valid (Queue : Verifiable_Queue) return Boolean is
+     (Queue in Verifiable_Queue);
    --  Every backing sequence represents a valid queue.
-   --  @param Queue Ignored by this unconditional validity predicate.
+   --  @param Queue Queue whose subtype membership always holds.
    --  @return True for every queue state, including the empty queue.
    --  </preamble>
 

@@ -92,7 +92,12 @@ For SPARK, set `spark.method` to `apptainer` and configure `spark.apptainer.imag
 The image build requires Linux x86-64 and Apptainer with fakeroot support.
 For local execution, select `local`, put the FSF 16.1.0 tools on `PATH`, and set
 `spark.local.sparklib_path` to the SPARKlib 16.1.0 source directory containing
-`sparklib.gpr`. The adapter uses each problem's unchanged `spark.gpr` switches.
+`sparklib.gpr`. The adapter uses each problem's unchanged `spark.gpr` switches
+and adds `--proof-warnings=on`. Answers must be warning-free: every compiler,
+flow or proof warning in template or answer code makes the answer not verified.
+Warnings whose primary location is a SPARKlib unit are ignored, including
+instances declared by an answer. An instantiation chain that mentions SPARKlib
+does not exempt a warning whose primary location is in template or answer code.
 The verifier timeout defaults to 10,800 seconds (3 hours) because the slowest problem, `prim`, takes about an hour and a half at its pinned switches.
 
 Run the parser, assembly and source-check tests without launching GNATprove:

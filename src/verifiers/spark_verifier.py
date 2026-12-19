@@ -95,6 +95,45 @@ def runtime_errors(output):
         r"\b\w+_Error (?:will|would) (?:be|have been) raised[^\n\[]*\b", output)})
 
 
+def warning_errors(output):
+    """Reject warnings outside SPARKlib and retain unsafe-elaboration diagnostics.
+
+    The primary location identifies the source unit. Instantiation locations
+    describe callers and cannot exempt a warning whose primary unit is supplied
+    by the benchmark or answer. Unlocated warnings fail closed.
+    """
+    levels = "warning|info|low|medium|high|error|style|check"
+    classic = re.compile(rf"^(.*?):(\d+):(\d+):\s*({levels}):\s*(.*)$")
+    pretty = re.compile(rf"^\s*(?:(?!(?:{levels}):)[^\s:]+:\s*)?({levels}):\s*(.*)$")
+    arrow = re.compile(r"^\s*-->\s*(.*?):(\d+):(\d+)\s*$")
+    blocks = [{"severity": "", "message": "", "location": None, "lines": []}]
+    for line in output.splitlines():
+        located, header = classic.match(line), pretty.match(line)
+        if located:
+            filename, number, column, severity, message = located.groups()
+            blocks.append({"severity": severity, "message": message,
+                           "location": (filename, number, column), "lines": [line]})
+        elif header:
+            blocks.append({"severity": header[1], "message": header[2],
+                           "location": None, "lines": [line]})
+        else:
+            blocks[-1]["lines"].append(line)
+            location = arrow.match(line)
+            if location and blocks[-1]["location"] is None:
+                blocks[-1]["location"] = location.groups()
+    errors = set()
+    for block in blocks:
+        location = block["location"]
+        if block["severity"] == "warning":
+            name = Path(location[0]).name.lower() if location else ""
+            if re.fullmatch(r"spark(?:-[a-z0-9_]+)*\.ad[bs]", name) or name == "spark__exec.ads":
+                continue
+            place = ":".join(location) + ": " if location else ""
+            errors.add(f"GNATprove warning: {place}{block['message']}")
+        errors.update(runtime_errors("\n".join(block["lines"])))
+    return sorted(errors)
+
+
 def state_errors(directory, source_directory, units):
     """Report package-level variables that elaboration leaves without a value.
 
@@ -253,12 +292,14 @@ class SparkVerifier(BaseVerifier):
                                             for target in ("expected", "src")))
                 if errors:
                     raise ValueError("The answer changes what the fixed text means:\n" + "\n".join(errors))
-            run(["gnatprove", "-P", "spark.gpr", "--output-header"], require_success=False)
+            run(["gnatprove", "-P", "spark.gpr", "--output-header", "--proof-warnings=on"],
+                require_success=False)
             checks, errors = proof_results(work / "obj", {Path(p).stem for p in actual},
                                           generic_unit, instance_unit, work / "src")
             errors += state_errors(work / "obj/gnatprove", work / "src",
                                    {Path(p).stem for p in actual} - {generic_unit})
-            errors += runtime_errors(result["raw"]["stdout"] + "\n" + result["raw"]["stderr"])
+            for stream in ("stdout", "stderr"):
+                errors += warning_errors(result["raw"][stream])
             if not resolved:
                 errors.insert(0, "GNATprove cannot resolve the answer's names")
             if result["raw"]["returncode"]:

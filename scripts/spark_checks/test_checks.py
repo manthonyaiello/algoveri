@@ -22,9 +22,14 @@ class CompilerAllowances(unittest.TestCase):
             unit = Path(directory) / 'queue_dequeue.ads'
             unit.write_text('\n\nfunction Is_Valid (Q : Integer) return Boolean is (True);\n')
             allowed = 'queue_dequeue.ads:3:20: warning: formal parameter "Q" is not referenced [-gnatwf]\n'
-            self.assertEqual(compile.classify('queue_dequeue', allowed, [unit]), ([], []))
+            allowance = compile.Allowance('queue_dequeue', unit.name,
+                                         allowed.strip().split(': ', 1)[1],
+                                         'Exercise an exact formal allowance.', 'is_valid', 'Q')
+            with patch.object(compile, 'ALLOWANCES', (allowance,)):
+                self.assertEqual(compile.classify('queue_dequeue', allowed, [unit]), ([], []))
             extra = 'queue_dequeue.ads:3:20: warning: formal parameter "Other" is not referenced [-gnatwf]\n'
-            findings, stale = compile.classify('queue_dequeue', allowed + extra, [unit])
+            with patch.object(compile, 'ALLOWANCES', (allowance,)):
+                findings, stale = compile.classify('queue_dequeue', allowed + extra, [unit])
             self.assertEqual(len(findings), 1)
             self.assertEqual(stale, [])
 
@@ -34,14 +39,19 @@ class CompilerAllowances(unittest.TestCase):
             unit = Path(directory) / 'queue_dequeue.ads'
             unit.write_text('function Other (Q : Integer) return Boolean is (True);\n')
             warning = 'queue_dequeue.ads:1:17: warning: formal parameter "Q" is not referenced [-gnatwf]\n'
-            findings, stale = compile.classify('queue_dequeue', warning, [unit])
+            allowance = compile.Allowance('queue_dequeue', unit.name,
+                                         warning.strip().split(': ', 1)[1],
+                                         'Exercise entity and stale-allowance checks.', 'is_valid', 'Q')
+            with patch.object(compile, 'ALLOWANCES', (allowance,)):
+                findings, stale = compile.classify('queue_dequeue', warning, [unit])
+                self.assertEqual(len(compile.classify('queue_dequeue', '', [unit])[1]), 1)
             self.assertEqual(len(findings), 1)
             self.assertEqual(len(stale), 1)
-            self.assertEqual(len(compile.classify('queue_dequeue', '', [unit])[1]), 1)
 
     def test_retained_import_allowances(self):
-        """Require the twelve approved findings, including their exact unit names."""
-        self.assertEqual(len(compile.ALLOWANCES), 12)
+        """Require the eight approved findings, including their exact unit names."""
+        self.assertEqual(len(compile.ALLOWANCES), 8)
+        self.assertFalse(any(item.entity == 'is_valid' for item in compile.ALLOWANCES))
         with tempfile.TemporaryDirectory() as directory:
             unit = Path(directory) / 'llrbt_delete.adb'
             unit.write_text('with Ada.Unchecked_Deallocation;\n')
